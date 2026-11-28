@@ -1,0 +1,74 @@
+name: iOS build and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and validate the unsigned iPhone IPA
+        id: package
+        env:
+          EXPECTED_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: bash .github/scripts/build_ipa.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WorldWallet-v${{ steps.package.outputs.version }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Run unit, SwiftData and UI tests on an iPhone simulator
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl list devices available -j | python3 .github/scripts/choose_simulator.py)"
+          xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet \
+            -configuration Debug -destination "platform=iOS Simulator,id=$device" \
+            -derivedDataPath "$RUNNER_TEMP/ww-simulator" \
+            -resultBundlePath "$RUNNER_TEMP/WorldWallet.xcresult" \
+            -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/ww-simulator.log"
+      - name: Retain diagnostic results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: iOS-diagnostics
+          path: |
+            ${{ runner.temp }}/ww-*.log
+            ${{ runner.temp }}/WorldWallet.xcresult
+          retention-days: 14
+
+  release:
+    if: ${{ github.ref_type == 'tag' && github.repository == 'yann359/WorldWallet' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: WorldWallet-v${{ needs.build.outputs.version }}
+          path: dist
+      - name: Publish and verify the release assets
+        run: bash .github/scripts/publish_ipa.sh

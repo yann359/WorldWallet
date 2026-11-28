@@ -1,6 +1,6 @@
 # World Wallet · 项目状态
 
-**v0.1.0 基础框架｜2026-11-28｜工程已建立，待 Apple 平台构建验收。**
+**v0.1.0 基础框架｜2026-11-28｜已配置 GitHub 自动构建与发布。**
 
 World Wallet 用于手动管理跨平台、多币种个人资产。正式首次启动仅建立本地设置，默认基准货币为 CNY，总资产为零。用户可从首页创建第一个钱包。
 
@@ -65,6 +65,13 @@ SwiftData 使用 `WalletSchemaV1` 与 `WalletMigrationPlan`，当前版本为 1.
 | Apple 平台 | 缺少 Xcode、iPhone SDK、模拟器及签名环境。App 尚未完成 Apple SDK 类型检查和链接。3 项 SwiftData 集成测试及 1 项 UI 测试已编写，等待在 Mac 上执行。未生成 IPA |
 
 SwiftData 测试使用独立内存容器。UI 测试通过仅 Debug 识别的启动参数使用空白内存容器，并从界面创建自己的测试钱包。
+
+## GitHub 构建与发布
+
+- 推送到 main、发起目标为 main 的 Pull Request 或手动运行时，GitHub Actions 使用 macOS 26 的 Xcode 编译原生应用、生成未签名设备 IPA，并在可用的 iPhone 模拟器运行测试。
+- 推送与应用版本一致的 vX.Y.Z 标签时，模拟器测试成功后，工作流将 IPA 和 SHA-256 校验文件发布到同名 GitHub Release，再下载逐项复核。检查包括 ZIP 完整性、Payload 目录、版本、资源、arm64 iPhone 可执行文件和无签名状态。Actions 同时保留 IPA 30 天及构建日志 14 天。
+- 未签名 IPA 需使用有效证书和描述文件重新签名后安装。
+- 每次完成新版本时，同时更新 Xcode 工程的 MARKETING_VERSION 与 CURRENT_PROJECT_VERSION、设置页的后备版本号及本文件。提交并同步 main 后推送对应的新标签。工作流从实际构建产物读取版本，标签与应用版本不一致时停止发布。
 
 ## 在 Mac 上运行与打包
 
