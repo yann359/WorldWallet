@@ -1,0 +1,92 @@
+# World Wallet · 项目状态
+
+**v0.1.0 基础框架｜2026-11-28｜工程已建立，待 Apple 平台构建验收。**
+
+World Wallet 用于手动管理跨平台、多币种个人资产。正式首次启动仅建立本地设置，默认基准货币为 CNY，总资产为零。用户可从首页创建第一个钱包。
+
+## 本次交付
+
+| 模块 | 已写入工程的功能 |
+| --- | --- |
+| 钱包 | 总资产与隐私开关、基准货币、创建/编辑/删除、图标与颜色、七种账户类型、自定义类型、初始余额、拖动排序、可展开的钱包卡片、详情、快速收入/支出、最近账单、正资产按币种分布 |
+| 汇率 | 155 个货币代码、名称和代码搜索、本地化名称与符号、收藏、最近使用、两侧金额均可编辑、交换方向、报价日期、手动与下拉刷新、离线缓存 |
+| 账单 | 收入、支出、转账、同币种和跨币种转账、实际到账、手续费、自定义分类、详情、编辑与删除、搜索、日期/钱包/币种组合筛选、分币种收支统计与图表 |
+| 设置 | 基准货币、简中/英文/系统语言、浅色/深色/系统外观、金额隐私、触觉、数据数量、二次确认清除、关于和版本 |
+| 工程 | iPhone App、单元测试、UI 测试三个 target，共享 WorldWallet scheme、原生 App 图标、中英文 String Catalog、Foundation 核心的独立 Swift Package |
+
+工程入口为 `WorldWallet.xcodeproj`。业务模块位于 `WorldWallet/Features`，复用界面位于 `Components` 和 `DesignSystem`。本次从空目录建立工程，新增模型、存储与迁移入口、账务规则、汇率服务、视图模型、四个页面、编辑和详情流程、测试及资源。项目使用本地 Git 管理。
+
+## 技术与数据
+
+最低系统为 iOS 17。使用 Swift、SwiftUI、Observation/MVVM、SwiftData、Swift Charts、Swift Concurrency 和 URLSession。工程使用 Swift 5 语言模式，编译时需要包含 iOS 18 或更高版本 SDK 的 Xcode，以识别带可用性判断的缩放转场。应用没有第三方运行时依赖。
+
+| 模型 | 标识、字段与关系 |
+| --- | --- |
+| Wallet | 唯一 UUID、名称、币种、初始金额、图标、颜色、账户类型、备注、排序、创建/更新时间。与转出和转入账单分别建立反向关系 |
+| Currency | 只读值模型，以 ISO 字母代码标识，含小数位数与英文后备名称。与 App 一同版本化，钱包和报价通过代码引用 |
+| Transaction | 唯一 UUID、类型、所属钱包、分类、金额及原币、交易和创建/更新时间、备注。转账保存目标钱包、目标币种、到账额、实际汇率及转出币种手续费 |
+| TransactionCategory | 唯一 UUID、类型、名称、创建时间，与账单一对多。录入新的分类名时随账单一起保存 |
+| ExchangeRateSnapshot | 唯一 UUID、提供方、报价日、获取时间、基准币。每次成功刷新整体替换当前快照 |
+| ExchangeRate | 唯一 UUID、币种、十进制汇率，归属一个快照。删除快照会级联删除报价 |
+| AppSettings | 唯一本地设置记录、基准币、语言、外观、隐私、触觉、收藏、最近项和更新时间 |
+
+**余额的唯一依据是初始余额和账单。** 支出扣减，收入增加。一次转账对应一条账单，转出端扣除本金及手续费，接收端增加实际到账金额，实际汇率等于到账金额除以转出本金。收支统计跳过整条转账。不同币种分别统计。
+
+金额和汇率以规范十进制文本存入 SwiftData，读取后以 Decimal 运算。录入金额按 ISO 最小单位校验，整数部分上限为 15 位。展示按目标币种小数位舍入；只有交付给 Charts 的几何坐标转为 Double。内存余额索引在启动时重建，保存账单成功后仅撤销旧账单影响并应用新账单。更改初始金额会同步改变当前余额。有历史账单的钱包须先处理账单才能删除或变更币种。
+
+SwiftData 使用 `WalletSchemaV1` 与 `WalletMigrationPlan`，当前版本为 1.0.0。所有业务写入由主执行器串行处理并显式保存，保存失败时回滚。打开失败会保留原数据库并提供重试入口。下次改动持久化字段前，应冻结 V1 模型定义、添加 V2 与迁移阶段，并使用已有 V1 数据库副本做升级与余额对账测试。
+
+## 汇率和隐私边界
+
+- 币种目录取自 SIX 发布的 ISO 4217 List One（2026-09-17 版），选取有数字小数位的非基金币种。货币目录的覆盖面独立于报价提供方。[SIX 原始清单](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml)
+- Frankfurter 提供每日参考价。手动刷新发送固定 HTTPS 请求，仅取得公共 EUR 基准报价表。钱包名、金额、币种选择和账单内容都留在设备上。失败时保留上次成功缓存。[Frankfurter API 文档](https://frankfurter.dev/v1/)
+- 同一快照内通过基准币交叉换算，仅同币种使用恒等汇率。按 UTC 报价日，报价当天及后续 7 天内可参与资产估值。更旧报价在汇率页标为历史。只要有非零余额缺少有效汇率，总资产与分布就显示不可用，钱包原币余额继续可见。
+- 本地清除需显式确认，涉及钱包、账单、分类、汇率与偏好。清除前发起的汇率请求即使稍后完成，也不能重新写回缓存。隐私模式遮蔽资产和账单浏览金额及图表，并遮挡应用切到后台的预览。主动编辑时可查看原始录入值。
+- `ExchangeRateProvider` 隔离数据源，服务接受协议注入。后续可增加其他来源、按日期查询与批量换算。当前缓存只保留最后一次成功快照。
+
+## 视觉与动效规范
+
+- 品牌采用折线 W 标识、墨绿资产卡、淡薄荷强调色和暖白背景。深色外观使用独立底色和表面色。金额用系统衬线大字与等宽数字，币种代码采用等宽字体，操作图标使用 SF Symbols。
+- 页面默认边距 20 pt，主要内容区间距 26 pt，卡片圆角 18 pt。列表按实际钱包及账单生成。首页、统计和汇率均有空数据或不可估值状态。
+- `MotionSystem` 集中管理交互弹簧、短淡入、按钮按压和导航能力判断。钱包展开、增删、隐私切换、数字更新、货币交换、搜索和图表变化使用状态驱动动画。导航、键盘、排序与表单弹层使用系统手势；iOS 18 及以上使用钱包卡片共享缩放转场，iOS 17 使用系统导航返回。[Apple 转场 API](https://developer.apple.com/documentation/swiftui/navigationtransition/zoom%28sourceid%3Ain%3A%29)
+- 开启“减弱动态效果”时停用自定义弹簧、页签关键帧、缩放和滚动数字。成功与失败使用可关闭的触觉，操作结果提供 Toast、表单错误或弹窗。
+- 冷启动在后台任务打开容器，加载期间显示骨架与进度。账单搜索使用可取消的后台任务，列表分批展示，余额和筛选输入有内存索引。
+
+## 编译及测试记录
+
+| 检查 | 本次结果 |
+| --- | --- |
+| 工作环境 | Windows / PowerShell。初始无 Swift、Xcode、xcrun 或 Apple SDK。使用临时解包的官方 Swift 6.2.1 Windows 工具链验证可移植代码 |
+| Swift 源码语法 | Swift 前端解析全部 31 个 App 与测试源文件通过 |
+| 账务核心 | 使用 swiftc 实际编译 WalletCore 和 XCTest，运行 7 项测试，7 通过、0 失败。覆盖输入精度、币种目录、缺失与交叉汇率、手续费、无效转账、编辑/删除与重算一致、目标钱包和日期筛选、转账排除 |
+| 汇率服务 | Windows 上实际编译并运行工程的 URLSession 提供方，通过 HTTPS 取得 2026-11-27 的 EUR 基准报价 29 条，并完成 USD 到 CNY 交叉换算。数据按运行时请求获取 |
+| 工程结构 | 解析 project.pbxproj，核对 3 个 target、源文件归属、资源路径及共享 scheme 引用。已检查 Info.plist、1024 × 1024 RGB 图标、颜色资源及中英文目录 |
+| Windows SwiftPM | 临时工具链的 swift test 构建驱动返回 fatalError。改用同一工具链的 swiftc 和 XCTest 直接编译及运行同一份测试文件 |
+| Apple 平台 | 缺少 Xcode、iPhone SDK、模拟器及签名环境。App 尚未完成 Apple SDK 类型检查和链接。3 项 SwiftData 集成测试及 1 项 UI 测试已编写，等待在 Mac 上执行。未生成 IPA |
+
+SwiftData 测试使用独立内存容器。UI 测试通过仅 Debug 识别的启动参数使用空白内存容器，并从界面创建自己的测试钱包。
+
+## 在 Mac 上运行与打包
+
+1. 安装与 macOS 兼容、带 iOS 18 或更高 SDK 的 Xcode，例如 Xcode 16.4 或兼容的更新版，并在 Xcode 设置中安装一个 iPhone 模拟器运行时。[Apple 版本兼容表](https://developer.apple.com/xcode/system-requirements)
+2. 在 Finder 双击 `WorldWallet.xcodeproj`，顶部选择 **WorldWallet** 和一台可用的 iPhone 模拟器。按 **⌘R** 编译启动，按 **⌘U** 运行核心、SwiftData 和 UI 测试。
+3. 真机调试时，在 App target 的 **Signing & Capabilities** 选择自己的 Team，并将 Bundle Identifier 改为团队可用的唯一值。连接已信任的 iPhone、开启开发者模式、选中设备，再按 **⌘R**。
+4. 导出测试 IPA 需要适用的开发者团队、证书及包含测试设备的描述文件。选择真机或通用 iOS 设备，执行 **Product → Archive**。在 Organizer 选择 **Distribute App**，按 Xcode 版本选择面向已注册设备的 **Debugging / Release Testing** 分发方式，完成签名并导出。普通模拟器构建不能直接安装到 iPhone。[Apple 注册设备分发指南](https://developer.apple.com/documentation/xcode/distributing-your-app-to-registered-devices/)
+
+在 Mac 项目根目录可用以下命令重复验证。用第一条命令列出的模拟器标识替换占位符。
+
+```sh
+xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet -showdestinations
+xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet -configuration Debug -destination 'generic/platform=iOS Simulator' build
+xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet -destination 'platform=iOS Simulator,id=<模拟器 UUID>' test
+```
+
+## 已知限制及下一阶段
+
+1. **Apple 平台验收仍待完成。** 首先处理 Xcode 实编译产生的诊断，再验证首启、杀进程重开、转账编辑删除、清空数据、语言切换及断网缓存。当前缺少 Apple 设备运行证据，界面布局和交互效果仍需目测。
+2. **大账本性能待测。** 启动时需要读取已有账单并在主执行器建索引，占用随记录数增长。大数据量下索引的插入和删除仍涉及数组移动。使用隔离的测试数据，在小屏 iPhone 与 ProMotion 真机分别测量冷启动、滚动、搜索、交互返回及内存峰值；用 Instruments 的 Time Profiler、Allocations 和动画卡顿工具定位问题。当前没有 60/120 FPS 实测结论。
+3. **系统兼容与可访问性待测。** 分别覆盖 iOS 17 和 iOS 18 及以上、VoiceOver、大字号、减弱动态效果、深浅色、键盘和小屏横竖屏。发布前补做真实磁盘存储的重启与未来迁移测试。
+4. **汇率依赖。** 当前提供方的 v1 接口已标记为弃用但仍可用。后续切换来源前先确认新接口的报价日、币种覆盖及交叉汇率，沿用已有失败及缺价策略。[提供方版本说明](https://frankfurter.dev/v1/)
+5. **后续能力。** iCloud/CloudKit、身份验证、导入导出、自动记账、预算、定期账单、WidgetKit、Siri/App Intents 和高级分析均留待后续版本。可分别通过持久化配置、App 根视图和独立服务接入。
+
+再次开发前，先阅读本文件、相关源码及 `git status`、`git log`、`git diff`。每次阶段结束时记录改动、实际测试环境与剩余风险。

@@ -1,0 +1,9 @@
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.ipa
+*.xcarchive
+WorldWallet-*-source.zip
+.DS_Store

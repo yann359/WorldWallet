@@ -1,0 +1,330 @@
+import Foundation
+import Observation
+import SwiftData
+
+struct WalletDraft {
+    var name = ""
+    var code = "CNY"
+    var opening = "0"
+    var icon = "wallet.bifold"
+    var tint = "jade"
+    var type = AccountType.cash
+    var customType = ""
+    var note = ""
+
+    init(_ wallet: Wallet? = nil, base: String = "CNY") {
+        code = base
+        guard let wallet else { return }
+        name = wallet.name
+        code = wallet.code
+        opening = wallet.openingText
+        icon = wallet.icon
+        tint = wallet.tint
+        type = AccountType(rawValue: wallet.typeName) ?? .other
+        customType = type == .other ? wallet.typeName : ""
+        note = wallet.note
+    }
+}
+
+struct EntryDraft {
+    var kind: EntryKind
+    var source: UUID?
+    var target: UUID?
+    var amount = ""
+    var received = ""
+    var fee = ""
+    var category = ""
+    var date = Date.now
+    var note = ""
+
+    init(kind: EntryKind = .expense, wallet: UUID? = nil, entry: Transaction? = nil) {
+        self.kind = kind
+        source = wallet
+        guard let entry else { return }
+        self.kind = EntryKind(rawValue: entry.kindName) ?? kind
+        source = entry.wallet?.id
+        target = entry.destination?.id
+        amount = entry.amountText
+        received = entry.receivedText
+        fee = entry.feeText
+        category = entry.category?.name ?? ""
+        date = entry.date
+        note = entry.note
+    }
+}
+
+@MainActor @Observable final class LedgerViewModel {
+    let context: ModelContext
+    let settings: AppSettings
+    private(set) var wallets: [Wallet] = []
+    private(set) var entries: [Transaction] = []
+    private(set) var entriesByID: [UUID: Transaction] = [:]
+    private(set) var searchRows: [SearchEntry] = []
+    private(set) var resetID = UUID()
+    private(set) var categories: [TransactionCategory] = []
+    private(set) var balances: [UUID: Decimal] = [:]
+    private(set) var revision = 0
+    private(set) var quotation: Quotation?
+    private(set) var refreshing = false
+    private(set) var refreshFailed = false
+    private var generation = UUID()
+    private let service: ExchangeRateService
+    var notice: String?
+    var failure: LedgerError?
+
+    init(context: ModelContext, service: ExchangeRateService = ExchangeRateService()) throws {
+        self.context = context
+        self.service = service
+        context.autosaveEnabled = false
+        if let saved = try context.fetch(FetchDescriptor<AppSettings>()).first {
+            settings = saved
+        } else {
+            settings = AppSettings()
+            context.insert(settings)
+            try context.save()
+        }
+        try reload()
+        if let cached = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>()).first {
+            var rates = [String: Decimal]()
+            for quote in cached.quotes {
+                if let value = Decimal(string: quote.value, locale: AmountFormatter.posix), value > 0 {
+                    rates[quote.code] = value
+                }
+            }
+            quotation = Quotation(provider: cached.provider, base: cached.base, quotedDay: cached.quotedDay, values: rates)
+        }
+    }
+
+    private func reload() throws {
+        let accounts = try context.fetch(FetchDescriptor<Wallet>(sortBy: [SortDescriptor(\.rank), SortDescriptor(\.createdAt)]))
+        let records = try context.fetch(FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.date, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]))
+        var sums: [UUID: Decimal] = [:]
+        for wallet in accounts {
+            guard let opening = Decimal(string: wallet.openingText, locale: AmountFormatter.posix),
+                  Currency.accepts(opening, code: wallet.code) else { throw LedgerError.invalidAmount }
+            sums[wallet.id] = opening
+        }
+        var index: [SearchEntry] = []
+        index.reserveCapacity(records.count)
+        for entry in records {
+            let posting = try entry.posting()
+            posting.apply(to: &sums)
+            index.append(searchEntry(entry, posting))
+        }
+        categories = try context.fetch(FetchDescriptor<TransactionCategory>(sortBy: [SortDescriptor(\.name)]))
+        wallets = accounts
+        entries = records
+        entriesByID = Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0) })
+        searchRows = index
+        balances = sums
+        revision += 1
+    }
+
+    private func searchEntry(_ entry: Transaction, _ posting: Posting) -> SearchEntry {
+        let text = [entry.note, entry.wallet?.name, entry.destination?.name, entry.category?.name,
+                    entry.code, entry.destinationCode, entry.amountText, entry.kindName].compactMap { $0 }.joined(separator: " ")
+        return SearchEntry(id: entry.id, source: posting.source, destination: posting.target,
+                           code: entry.code, destinationCode: entry.destinationCode, date: entry.date,
+                           kind: posting.kind, amount: posting.amount, text: text)
+    }
+
+    // Both arrays have the same order. This projection is disposable and rebuilt on launch.
+    private func removeProjection(_ id: UUID, at index: Int?, posting: Posting) {
+        if let index {
+            entries.remove(at: index)
+            searchRows.remove(at: index)
+        }
+        entriesByID[id] = nil
+        posting.apply(to: &balances, reversing: true)
+    }
+
+    private func insertProjection(_ entry: Transaction, posting: Posting) {
+        let index = entries.firstIndex { $0.date < entry.date || ($0.date == entry.date && $0.createdAt < entry.createdAt) } ?? entries.endIndex
+        entries.insert(entry, at: index)
+        searchRows.insert(searchEntry(entry, posting), at: index)
+        entriesByID[entry.id] = entry
+        posting.apply(to: &balances)
+    }
+
+    func persist() throws {
+        do { try context.save() }
+        catch { context.rollback(); throw LedgerError.save }
+    }
+
+    func prefer(_ change: (AppSettings) -> Void) {
+        change(settings)
+        settings.updatedAt = .now
+        do { try persist() } catch { failure = .save }
+    }
+
+    func containsHistory(_ id: UUID) -> Bool {
+        entries.contains { $0.wallet?.id == id || $0.destination?.id == id }
+    }
+
+    func saveWallet(_ draft: WalletDraft, editing existing: Wallet?, locale: Locale) throws {
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw LedgerError.name }
+        guard let currency = Currency.byCode[draft.code] else { throw LedgerError.wallet }
+        let opening = try AmountFormatter.parse(draft.opening, scale: currency.minorUnits, signed: true, locale: locale)
+        if let existing, existing.code != draft.code, containsHistory(existing.id) { throw LedgerError.history }
+        let oldOpening = existing.flatMap { Decimal(string: $0.openingText, locale: AmountFormatter.posix) } ?? 0
+        let renamed = existing.map { $0.name != name } ?? false
+        let wallet = existing ?? Wallet(name: name, code: draft.code, rank: (wallets.last?.rank ?? -1) + 1)
+        wallet.name = name
+        wallet.code = draft.code
+        wallet.openingText = AmountFormatter.storage(opening)
+        wallet.typeName = draft.type == .other && !draft.customType.isEmpty ? draft.customType : draft.type.rawValue
+        wallet.icon = draft.icon
+        wallet.tint = draft.tint
+        wallet.note = draft.note
+        wallet.updatedAt = .now
+        if existing == nil { context.insert(wallet) }
+        try persist()
+        if existing == nil { wallets.append(wallet) }
+        balances[wallet.id, default: 0] += opening - oldOpening
+        if renamed {
+            for i in searchRows.indices where searchRows[i].source == wallet.id || searchRows[i].destination == wallet.id {
+                let entry = entries[i]
+                searchRows[i] = searchEntry(entry, try entry.posting())
+            }
+        }
+        revision += 1
+        notice = "Wallet saved"
+    }
+
+    func deleteWallet(_ wallet: Wallet) throws {
+        guard !containsHistory(wallet.id) else { throw LedgerError.history }
+        let id = wallet.id
+        let index = wallets.firstIndex { $0.id == id }
+        context.delete(wallet)
+        try persist()
+        if let index { wallets.remove(at: index) }
+        balances[id] = nil
+        revision += 1
+        notice = "Wallet deleted"
+    }
+
+    func reorder(_ sorted: [Wallet]) throws {
+        for (rank, wallet) in sorted.enumerated() { wallet.rank = rank }
+        try persist()
+        wallets = sorted
+        revision += 1
+    }
+
+    func saveEntry(_ draft: EntryDraft, editing existing: Transaction?, locale: Locale) throws {
+        let previous = try existing?.posting()
+        guard let wallet = wallets.first(where: { $0.id == draft.source }),
+              let currency = Currency.byCode[wallet.code] else { throw LedgerError.wallet }
+        let amount = try AmountFormatter.parse(draft.amount, scale: currency.minorUnits, locale: locale)
+        let transfer = draft.kind == .transfer
+        let target = transfer ? wallets.first(where: { $0.id == draft.target }) : nil
+        var received: Decimal = 0
+        var fee: Decimal = 0
+        if transfer {
+            guard let target, let targetCurrency = Currency.byCode[target.code] else { throw LedgerError.destination }
+            received = target.code == wallet.code ? amount : try AmountFormatter.parse(draft.received, scale: targetCurrency.minorUnits, locale: locale)
+            fee = draft.fee.isEmpty ? 0 : try AmountFormatter.parse(draft.fee, scale: currency.minorUnits, locale: locale)
+        }
+        let posting = try Posting(kind: draft.kind, source: wallet.id, code: wallet.code, amount: amount,
+                                  target: target?.id, targetCode: target?.code, received: received, fee: fee)
+        let categoryName = draft.category.trimmingCharacters(in: .whitespacesAndNewlines)
+        var category: TransactionCategory?
+        if !transfer {
+            guard !categoryName.isEmpty else { throw LedgerError.category }
+            category = categories.first { $0.kindName == draft.kind.rawValue && $0.name.localizedCaseInsensitiveCompare(categoryName) == .orderedSame }
+            if category == nil {
+                let new = TransactionCategory(name: categoryName, kind: draft.kind)
+                context.insert(new)
+                category = new
+            }
+        }
+        let entry = existing ?? Transaction()
+        if existing == nil { context.insert(entry) }
+        entry.wallet = wallet
+        entry.destination = target
+        entry.category = category
+        entry.kindName = draft.kind.rawValue
+        entry.amountText = AmountFormatter.storage(amount)
+        entry.code = wallet.code
+        entry.destinationCode = target?.code
+        entry.receivedText = AmountFormatter.storage(received)
+        entry.feeText = AmountFormatter.storage(fee)
+        entry.rateText = posting.effectiveRate.map(AmountFormatter.storage)
+        entry.date = draft.date
+        entry.note = draft.note
+        entry.updatedAt = .now
+        try persist()
+        if let previous {
+            removeProjection(entry.id, at: entries.firstIndex { $0.id == entry.id }, posting: previous)
+        }
+        insertProjection(entry, posting: posting)
+        if let category, !categories.contains(where: { $0.id == category.id }) {
+            categories.append(category)
+            categories.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
+        revision += 1
+        notice = "Entry saved"
+    }
+
+    func deleteEntry(_ entry: Transaction) throws {
+        let id = entry.id
+        let posting = try entry.posting()
+        let index = entries.firstIndex { $0.id == id }
+        context.delete(entry)
+        try persist()
+        removeProjection(id, at: index, posting: posting)
+        revision += 1
+        notice = "Entry deleted"
+    }
+
+    func refresh() async {
+        guard !refreshing else { return }
+        refreshing = true
+        let token = generation
+        defer { if generation == token { refreshing = false } }
+        do {
+            let fresh = try await service.refresh()
+            guard generation == token, !Task.isCancelled else { return }
+            if let quotation, fresh.quotedDay < quotation.quotedDay { throw LedgerError.rate }
+            let old = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>())
+            let snapshot = ExchangeRateSnapshot(provider: fresh.provider, base: fresh.base, day: fresh.quotedDay)
+            context.insert(snapshot)
+            for (code, value) in fresh.values {
+                let quote = ExchangeRate(code: code, rate: value)
+                context.insert(quote)
+                quote.snapshot = snapshot
+            }
+            old.forEach { context.delete($0) }
+            try persist()
+            quotation = fresh
+            refreshFailed = false
+            notice = "Rates updated"
+        } catch {
+            if token == generation { refreshFailed = true; failure = (error as? LedgerError) ?? .rate }
+        }
+    }
+
+    func clear() throws {
+        let snapshots = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>())
+        entries.forEach { context.delete($0) }
+        categories.forEach { context.delete($0) }
+        wallets.forEach { context.delete($0) }
+        snapshots.forEach { context.delete($0) }
+        settings.base = "CNY"
+        settings.hidden = false
+        settings.haptics = true
+        settings.language = "System"
+        settings.appearance = "System"
+        settings.favorites = []
+        settings.recent = []
+        settings.updatedAt = .now
+        try persist()
+        generation = UUID()
+        refreshing = false
+        refreshFailed = false
+        quotation = nil
+        try reload()
+        resetID = UUID()
+        notice = "Local data cleared"
+    }
+}

@@ -1,0 +1,821 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		73EBF6644258C120893E685D = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				DEVELOPMENT_LANGUAGE = en;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				CODE_SIGN_STYLE = Automatic;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+			};
+			name = Debug;
+		};
+		0B0C687DF8B6B8DC790B519C = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				DEVELOPMENT_LANGUAGE = en;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				CODE_SIGN_STYLE = Automatic;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_TESTABILITY = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+			};
+			name = Release;
+		};
+		04CCAB9C2FA442C9D2DBD015 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (73EBF6644258C120893E685D, 0B0C687DF8B6B8DC790B519C);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A56D178B3AE2A0903228BFD9 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WorldWalletApp.swift;
+			sourceTree = "<group>";
+		};
+		8C43E0F60EA224A15601B35C = {
+			isa = PBXBuildFile;
+			fileRef = A56D178B3AE2A0903228BFD9;
+		};
+		F96416E11AB815D041102C60 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CurrencyPicker.swift;
+			sourceTree = "<group>";
+		};
+		5F1DA041B6DC2242D74247E9 = {
+			isa = PBXBuildFile;
+			fileRef = F96416E11AB815D041102C60;
+		};
+		2038CA274F33DFF63E345169 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LedgerComponents.swift;
+			sourceTree = "<group>";
+		};
+		B7B96FB619E41949044237C5 = {
+			isa = PBXBuildFile;
+			fileRef = 2038CA274F33DFF63E345169;
+		};
+		BFFE633CCD36437AB531E76D = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Currency.swift;
+			sourceTree = "<group>";
+		};
+		DCBAE6F53840482347C66DEC = {
+			isa = PBXBuildFile;
+			fileRef = BFFE633CCD36437AB531E76D;
+		};
+		011DC2E48753ED97C08A7736 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CurrencyCatalog.swift;
+			sourceTree = "<group>";
+		};
+		3A85EC7285C178B253C70775 = {
+			isa = PBXBuildFile;
+			fileRef = 011DC2E48753ED97C08A7736;
+		};
+		4E38EBAE1C1E7D63AED4C320 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = EntrySearch.swift;
+			sourceTree = "<group>";
+		};
+		24E6C91B29A915ED459F634A = {
+			isa = PBXBuildFile;
+			fileRef = 4E38EBAE1C1E7D63AED4C320;
+		};
+		8C8E19C3A017B97B8DED25B9 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Money.swift;
+			sourceTree = "<group>";
+		};
+		46BCFCFAC06877542AFDC223 = {
+			isa = PBXBuildFile;
+			fileRef = 8C8E19C3A017B97B8DED25B9;
+		};
+		0FCD3872AEEFF6EE4B40735B = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ColorTokens.swift;
+			sourceTree = "<group>";
+		};
+		D7B78EED2EE39F8E04F1C7A4 = {
+			isa = PBXBuildFile;
+			fileRef = 0FCD3872AEEFF6EE4B40735B;
+		};
+		EE7ABB08B9DCC54E53F21DD8 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Brand.swift;
+			sourceTree = "<group>";
+		};
+		275F80ADB4EC544A27FE2384 = {
+			isa = PBXBuildFile;
+			fileRef = EE7ABB08B9DCC54E53F21DD8;
+		};
+		1BEA310DCF6A9869F106B2CE = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MotionSystem.swift;
+			sourceTree = "<group>";
+		};
+		A93315360329E4EE807E9D4E = {
+			isa = PBXBuildFile;
+			fileRef = 1BEA310DCF6A9869F106B2CE;
+		};
+		BE32648F4281D7CEF7238C7F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Layout.swift;
+			sourceTree = "<group>";
+		};
+		D8C558E822744D30AC43CAAE = {
+			isa = PBXBuildFile;
+			fileRef = BE32648F4281D7CEF7238C7F;
+		};
+		FA6A7A1C106B7296D402985B = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Typography.swift;
+			sourceTree = "<group>";
+		};
+		AFC159CE5368116A128BF370 = {
+			isa = PBXBuildFile;
+			fileRef = FA6A7A1C106B7296D402985B;
+		};
+		0FF31E39055DDACCE8D214F2 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ExchangeHome.swift;
+			sourceTree = "<group>";
+		};
+		FC49A99A3C9F6CA00DA2CF33 = {
+			isa = PBXBuildFile;
+			fileRef = 0FF31E39055DDACCE8D214F2;
+		};
+		AE56111E943D1169B4D883EE = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SettingsHome.swift;
+			sourceTree = "<group>";
+		};
+		775EC7C5007AA4BA363DDFB2 = {
+			isa = PBXBuildFile;
+			fileRef = AE56111E943D1169B4D883EE;
+		};
+		D2B893BAB869DC061B1B386B = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = EntryDetail.swift;
+			sourceTree = "<group>";
+		};
+		320F7361C9FA8D17F4EF42E6 = {
+			isa = PBXBuildFile;
+			fileRef = D2B893BAB869DC061B1B386B;
+		};
+		26EC7A08C481046E63941387 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = EntryEditor.swift;
+			sourceTree = "<group>";
+		};
+		715A062855DE8CC92B860516 = {
+			isa = PBXBuildFile;
+			fileRef = 26EC7A08C481046E63941387;
+		};
+		F147A2AFA8151EB5AE3F53BD = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = TransactionsHome.swift;
+			sourceTree = "<group>";
+		};
+		41E95919158D66D4A4E2E578 = {
+			isa = PBXBuildFile;
+			fileRef = F147A2AFA8151EB5AE3F53BD;
+		};
+		987F9968156DE56C84704553 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WalletDetail.swift;
+			sourceTree = "<group>";
+		};
+		5091A1F9044FB7E41E7A8FE4 = {
+			isa = PBXBuildFile;
+			fileRef = 987F9968156DE56C84704553;
+		};
+		B0223F7551077D226195915F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WalletEditor.swift;
+			sourceTree = "<group>";
+		};
+		208592DC599C401D5407B159 = {
+			isa = PBXBuildFile;
+			fileRef = B0223F7551077D226195915F;
+		};
+		700A12B99D837D23EC6AA271 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WalletHome.swift;
+			sourceTree = "<group>";
+		};
+		E2A48F8FB7F2CEE99E3F153D = {
+			isa = PBXBuildFile;
+			fileRef = 700A12B99D837D23EC6AA271;
+		};
+		1CC401B567BAABE89F2E8917 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PreferencesAndRates.swift;
+			sourceTree = "<group>";
+		};
+		1F25B91F14C99AAB715CFAE6 = {
+			isa = PBXBuildFile;
+			fileRef = 1CC401B567BAABE89F2E8917;
+		};
+		1F116DB583AC8DFE20DEC406 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Transaction.swift;
+			sourceTree = "<group>";
+		};
+		AB96D6BD9EA44F2126BA103A = {
+			isa = PBXBuildFile;
+			fileRef = 1F116DB583AC8DFE20DEC406;
+		};
+		E53F8536415ED6AE8E04E406 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Wallet.swift;
+			sourceTree = "<group>";
+		};
+		1AF26FBA5BA2FB6D63602C6D = {
+			isa = PBXBuildFile;
+			fileRef = E53F8536415ED6AE8E04E406;
+		};
+		DBBC95F065ED50DB7BDEE6C2 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LocalStore.swift;
+			sourceTree = "<group>";
+		};
+		99245D2B0866AA010EA73CD5 = {
+			isa = PBXBuildFile;
+			fileRef = DBBC95F065ED50DB7BDEE6C2;
+		};
+		F4D623F47BFD0750D45D9572 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ExchangeRateService.swift;
+			sourceTree = "<group>";
+		};
+		C6A4872B6878D81BFD737246 = {
+			isa = PBXBuildFile;
+			fileRef = F4D623F47BFD0750D45D9572;
+		};
+		BC04802DCA53EC3534718C83 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LedgerCoreTests.swift;
+			sourceTree = "<group>";
+		};
+		36DD5A67215A3690CBA1D99C = {
+			isa = PBXBuildFile;
+			fileRef = BC04802DCA53EC3534718C83;
+		};
+		743EC470CAEFD6E490E19F8B = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LedgerStoreTests.swift;
+			sourceTree = "<group>";
+		};
+		330856953AE019BCA9FC9B7C = {
+			isa = PBXBuildFile;
+			fileRef = 743EC470CAEFD6E490E19F8B;
+		};
+		ED6E05A55383DF0352D98B7E = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WalletUITests.swift;
+			sourceTree = "<group>";
+		};
+		F9061CE3301065E9B0A52A45 = {
+			isa = PBXBuildFile;
+			fileRef = ED6E05A55383DF0352D98B7E;
+		};
+		7D79AEA7EE3EFF0F64875612 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CurrencyFormatter.swift;
+			sourceTree = "<group>";
+		};
+		0395E04EA52E1AA679E1DBAF = {
+			isa = PBXBuildFile;
+			fileRef = 7D79AEA7EE3EFF0F64875612;
+		};
+		E55C06AC6DB672850D4D3E9F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LedgerViewModel.swift;
+			sourceTree = "<group>";
+		};
+		E5ECF63B26CE3C15726D3739 = {
+			isa = PBXBuildFile;
+			fileRef = E55C06AC6DB672850D4D3E9F;
+		};
+		AF677AEFA33AFB836F8CDE81 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Portfolio.swift;
+			sourceTree = "<group>";
+		};
+		D9524B811B05454BC1014E3B = {
+			isa = PBXBuildFile;
+			fileRef = AF677AEFA33AFB836F8CDE81;
+		};
+		2079640014A98E3581177102 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.json.xcstrings;
+			path = Localizable.xcstrings;
+			sourceTree = "<group>";
+		};
+		9DAA83EEAEAFC66AAB717E13 = {
+			isa = PBXBuildFile;
+			fileRef = 2079640014A98E3581177102;
+		};
+		8202A40376DE7959C789A60E = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		8EDA54815A152C08DEE430D5 = {
+			isa = PBXBuildFile;
+			fileRef = 8202A40376DE7959C789A60E;
+		};
+		471D2255793566EDCF832A6E = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		FD231D65700FE962C4003B98 = {
+			isa = PBXGroup;
+			children = (A56D178B3AE2A0903228BFD9);
+			path = App;
+			sourceTree = "<group>";
+		};
+		36B486B01AA75F54D64F892B = {
+			isa = PBXGroup;
+			children = (F96416E11AB815D041102C60, 2038CA274F33DFF63E345169);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		1F31F7B3CCB58A9592C1A05B = {
+			isa = PBXGroup;
+			children = (BFFE633CCD36437AB531E76D, 011DC2E48753ED97C08A7736, 4E38EBAE1C1E7D63AED4C320, 8C8E19C3A017B97B8DED25B9);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		E86CE3969B4A441B3A471CF2 = {
+			isa = PBXGroup;
+			children = (0FCD3872AEEFF6EE4B40735B);
+			path = Colors;
+			sourceTree = "<group>";
+		};
+		F454B8CB77BDFD1DB1072C0D = {
+			isa = PBXGroup;
+			children = (EE7ABB08B9DCC54E53F21DD8);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		DAFE44D9DA754DF83C934145 = {
+			isa = PBXGroup;
+			children = (1BEA310DCF6A9869F106B2CE);
+			path = Motion;
+			sourceTree = "<group>";
+		};
+		CCA1DEF58490024DE45C00C8 = {
+			isa = PBXGroup;
+			children = (BE32648F4281D7CEF7238C7F);
+			path = Spacing;
+			sourceTree = "<group>";
+		};
+		B2CBDAE6A1E94F26839ECD34 = {
+			isa = PBXGroup;
+			children = (FA6A7A1C106B7296D402985B);
+			path = Typography;
+			sourceTree = "<group>";
+		};
+		544E94C1B0665DB7AC5C505C = {
+			isa = PBXGroup;
+			children = (E86CE3969B4A441B3A471CF2, F454B8CB77BDFD1DB1072C0D, DAFE44D9DA754DF83C934145, CCA1DEF58490024DE45C00C8, B2CBDAE6A1E94F26839ECD34);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		34A90380F24F04EE25352416 = {
+			isa = PBXGroup;
+			children = (0FF31E39055DDACCE8D214F2);
+			path = Exchange;
+			sourceTree = "<group>";
+		};
+		B6D9CFDD44C385FEE219D7B2 = {
+			isa = PBXGroup;
+			children = (AE56111E943D1169B4D883EE);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		5AB22C65AC62DE311D6427DB = {
+			isa = PBXGroup;
+			children = (D2B893BAB869DC061B1B386B, 26EC7A08C481046E63941387, F147A2AFA8151EB5AE3F53BD);
+			path = Transactions;
+			sourceTree = "<group>";
+		};
+		0A9AE5147871ECF1FEE6B54C = {
+			isa = PBXGroup;
+			children = (987F9968156DE56C84704553, B0223F7551077D226195915F, 700A12B99D837D23EC6AA271);
+			path = Wallet;
+			sourceTree = "<group>";
+		};
+		DB978F6734EAF07775ACB0E7 = {
+			isa = PBXGroup;
+			children = (34A90380F24F04EE25352416, B6D9CFDD44C385FEE219D7B2, 5AB22C65AC62DE311D6427DB, 0A9AE5147871ECF1FEE6B54C);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		66946182B7CE4B33E4104335 = {
+			isa = PBXGroup;
+			children = (1CC401B567BAABE89F2E8917, 1F116DB583AC8DFE20DEC406, E53F8536415ED6AE8E04E406);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		BA9651A51E06D028FCEF5FDE = {
+			isa = PBXGroup;
+			children = (DBBC95F065ED50DB7BDEE6C2);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		013DC6D795906C4BFB62096A = {
+			isa = PBXGroup;
+			children = (2079640014A98E3581177102, 8202A40376DE7959C789A60E, 471D2255793566EDCF832A6E);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		43C2272730E6EFE269E617A8 = {
+			isa = PBXGroup;
+			children = (F4D623F47BFD0750D45D9572);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		62CB5E04A34352D99E7404EC = {
+			isa = PBXGroup;
+			children = (BC04802DCA53EC3534718C83);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		680F11773E7EAD2F6B041BEE = {
+			isa = PBXGroup;
+			children = (743EC470CAEFD6E490E19F8B);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		E0018275C9C1C6DB8FE07B3F = {
+			isa = PBXGroup;
+			children = (ED6E05A55383DF0352D98B7E);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		B26290183949E96CA00952FE = {
+			isa = PBXGroup;
+			children = (62CB5E04A34352D99E7404EC, 680F11773E7EAD2F6B041BEE, E0018275C9C1C6DB8FE07B3F);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		E89B9C2197739EA9337078AB = {
+			isa = PBXGroup;
+			children = (7D79AEA7EE3EFF0F64875612);
+			path = Utilities;
+			sourceTree = "<group>";
+		};
+		3D80A1CD761ED45C1EB00613 = {
+			isa = PBXGroup;
+			children = (E55C06AC6DB672850D4D3E9F, AF677AEFA33AFB836F8CDE81);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		7E988DE4F5304A806E8A196F = {
+			isa = PBXGroup;
+			children = (FD231D65700FE962C4003B98, 36B486B01AA75F54D64F892B, 1F31F7B3CCB58A9592C1A05B, 544E94C1B0665DB7AC5C505C, DB978F6734EAF07775ACB0E7, 66946182B7CE4B33E4104335, BA9651A51E06D028FCEF5FDE, 013DC6D795906C4BFB62096A, 43C2272730E6EFE269E617A8, B26290183949E96CA00952FE, E89B9C2197739EA9337078AB, 3D80A1CD761ED45C1EB00613);
+			path = WorldWallet;
+			sourceTree = "<group>";
+		};
+		3E2EF9246388A9004559B16D = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = WorldWallet.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		19EF19CAD2B548E5D13248BF = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (8C43E0F60EA224A15601B35C, 5F1DA041B6DC2242D74247E9, B7B96FB619E41949044237C5, DCBAE6F53840482347C66DEC, 3A85EC7285C178B253C70775, 24E6C91B29A915ED459F634A, 46BCFCFAC06877542AFDC223, D7B78EED2EE39F8E04F1C7A4, 275F80ADB4EC544A27FE2384, A93315360329E4EE807E9D4E, D8C558E822744D30AC43CAAE, AFC159CE5368116A128BF370, FC49A99A3C9F6CA00DA2CF33, 775EC7C5007AA4BA363DDFB2, 320F7361C9FA8D17F4EF42E6, 715A062855DE8CC92B860516, 41E95919158D66D4A4E2E578, 5091A1F9044FB7E41E7A8FE4, 208592DC599C401D5407B159, E2A48F8FB7F2CEE99E3F153D, 1F25B91F14C99AAB715CFAE6, AB96D6BD9EA44F2126BA103A, 1AF26FBA5BA2FB6D63602C6D, 99245D2B0866AA010EA73CD5, C6A4872B6878D81BFD737246, 0395E04EA52E1AA679E1DBAF, E5ECF63B26CE3C15726D3739, D9524B811B05454BC1014E3B);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8396C73DA1B44FD785F968B0 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D7ABA819B9B3DBA140973734 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (9DAA83EEAEAFC66AAB717E13, 8EDA54815A152C08DEE430D5);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		342C90F16903D8E54A7447D6 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = "WorldWallet/Resources/Info.plist";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				SUPPORTS_MACCATALYST = NO;
+			};
+			name = Debug;
+		};
+		2EC2AD6A0DDC4E0BE2D89903 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = "WorldWallet/Resources/Info.plist";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				SUPPORTS_MACCATALYST = NO;
+			};
+			name = Release;
+		};
+		65E84EDA04B260F3E082A805 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (342C90F16903D8E54A7447D6, 2EC2AD6A0DDC4E0BE2D89903);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4B7044FD3C2662E38D1660F0 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 65E84EDA04B260F3E082A805;
+			buildPhases = (19EF19CAD2B548E5D13248BF, 8396C73DA1B44FD785F968B0, D7ABA819B9B3DBA140973734);
+			buildRules = ();
+			dependencies = ();
+			name = WorldWallet;
+			productName = WorldWallet;
+			productReference = 3E2EF9246388A9004559B16D;
+			productType = "com.apple.product-type.application";
+		};
+		8012D8987B47436E3110AFFD = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = WorldWalletTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		474E6FEF75800BEC203F5745 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (36DD5A67215A3690CBA1D99C, 330856953AE019BCA9FC9B7C);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EBD565CF18928E505F97A525 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9D63F115CEDE163932957693 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C7C305556E6925892FCA0F53 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F940D862705F6CD0C20E8C92;
+			proxyType = 1;
+			remoteGlobalIDString = 4B7044FD3C2662E38D1660F0;
+			remoteInfo = WorldWallet;
+		};
+		33574CB5D890929E203EE1D3 = {
+			isa = PBXTargetDependency;
+			target = 4B7044FD3C2662E38D1660F0;
+			targetProxy = C7C305556E6925892FCA0F53;
+		};
+		7E8D81C26AF9C524D11C8B9D = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal.tests;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				SKIP_INSTALL = YES;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WorldWallet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WorldWallet";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+			};
+			name = Debug;
+		};
+		A382EC387EB9B2A2843AFA53 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal.tests;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				SKIP_INSTALL = YES;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WorldWallet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WorldWallet";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+			};
+			name = Release;
+		};
+		DAF0F7614CE39F185BB17589 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (7E8D81C26AF9C524D11C8B9D, A382EC387EB9B2A2843AFA53);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3B017A0A68335FDE5A25D074 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DAF0F7614CE39F185BB17589;
+			buildPhases = (474E6FEF75800BEC203F5745, EBD565CF18928E505F97A525, 9D63F115CEDE163932957693);
+			buildRules = ();
+			dependencies = (33574CB5D890929E203EE1D3);
+			name = WorldWalletTests;
+			productName = WorldWalletTests;
+			productReference = 8012D8987B47436E3110AFFD;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		56D5E9DC3D9FE10D002019D2 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = WorldWalletUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		16E7714345FB9047D8E9F0F2 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (F9061CE3301065E9B0A52A45);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B441665E1FD7901E27C0450 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		29581EC2386FA7F82DC9B139 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1492592B9FFC30C6F88B7E3F = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F940D862705F6CD0C20E8C92;
+			proxyType = 1;
+			remoteGlobalIDString = 4B7044FD3C2662E38D1660F0;
+			remoteInfo = WorldWallet;
+		};
+		BD2DECB3B6D4ADFCC7598716 = {
+			isa = PBXTargetDependency;
+			target = 4B7044FD3C2662E38D1660F0;
+			targetProxy = 1492592B9FFC30C6F88B7E3F;
+		};
+		97C631D0365BDCC23569887E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal.uitests;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				SKIP_INSTALL = YES;
+				TEST_TARGET_NAME = WorldWallet;
+			};
+			name = Debug;
+		};
+		6242E272EAD6A63807F5B04F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal.uitests;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				SKIP_INSTALL = YES;
+				TEST_TARGET_NAME = WorldWallet;
+			};
+			name = Release;
+		};
+		87F208B5D41B8FA698B3B97B = {
+			isa = XCConfigurationList;
+			buildConfigurations = (97C631D0365BDCC23569887E, 6242E272EAD6A63807F5B04F);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		413E10DF159BC2304411CDF2 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 87F208B5D41B8FA698B3B97B;
+			buildPhases = (16E7714345FB9047D8E9F0F2, 7B441665E1FD7901E27C0450, 29581EC2386FA7F82DC9B139);
+			buildRules = ();
+			dependencies = (BD2DECB3B6D4ADFCC7598716);
+			name = WorldWalletUITests;
+			productName = WorldWalletUITests;
+			productReference = 56D5E9DC3D9FE10D002019D2;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		0A3E27B8CA818264D75C8D81 = {
+			isa = PBXGroup;
+			children = (3E2EF9246388A9004559B16D, 8012D8987B47436E3110AFFD, 56D5E9DC3D9FE10D002019D2);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		0D6E4079E36703EBD37C0072 = {
+			isa = PBXGroup;
+			children = (7E988DE4F5304A806E8A196F, 0A3E27B8CA818264D75C8D81);
+			sourceTree = "<group>";
+		};
+		F940D862705F6CD0C20E8C92 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					3B017A0A68335FDE5A25D074 = {
+						TestTargetID = 4B7044FD3C2662E38D1660F0;
+					};
+					413E10DF159BC2304411CDF2 = {
+						TestTargetID = 4B7044FD3C2662E38D1660F0;
+					};
+				};
+			};
+			buildConfigurationList = 04CCAB9C2FA442C9D2DBD015;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, "zh-Hans", Base);
+			mainGroup = 0D6E4079E36703EBD37C0072;
+			productRefGroup = 0A3E27B8CA818264D75C8D81;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (4B7044FD3C2662E38D1660F0, 3B017A0A68335FDE5A25D074, 413E10DF159BC2304411CDF2);
+		};
+	};
+	rootObject = F940D862705F6CD0C20E8C92;
+}
