@@ -31,7 +31,9 @@ struct WalletHome: View {
                 if model.wallets.isEmpty {
                     EmptyPanel(icon: "wallet.bifold", title: "Create your first wallet",
                                detail: "Start with cash, a bank card, or a balance you track yourself.")
-                    Button("Add wallet") { sheet = .create }.buttonStyle(.borderedProminent)
+                    Button("Add wallet") { sheet = .create }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("wallet.add.first")
                 } else {
                     ForEach(model.wallets) { wallet in walletCard(wallet) }
                 }

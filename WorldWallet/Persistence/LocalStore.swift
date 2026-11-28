@@ -15,9 +15,13 @@ enum WalletMigrationPlan: SchemaMigrationPlan {
 }
 
 enum LocalStore {
-    static func open(inMemory: Bool = false) throws -> ModelContainer {
+    @MainActor static func open(inMemory: Bool = false) throws -> ModelContainer {
         let schema = Schema(versionedSchema: WalletSchemaV1.self)
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+        if !inMemory {
+            try FileManager.default.createDirectory(at: config.url.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+        }
         return try ModelContainer(for: schema, migrationPlan: WalletMigrationPlan.self, configurations: [config])
     }
 }

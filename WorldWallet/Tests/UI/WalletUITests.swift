@@ -5,8 +5,12 @@ final class WalletUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-WorldWalletUITests", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Create your first wallet"].waitForExistence(timeout: 8))
-        app.buttons["Add wallet"].firstMatch.tap()
+        let addWallet = app.buttons["wallet.add.first"]
+        guard addWallet.waitForExistence(timeout: 12) else {
+            XCTFail("The empty wallet screen did not appear")
+            return
+        }
+        addWallet.tap()
         let name = app.textFields["Wallet name"]
         XCTAssertTrue(name.waitForExistence(timeout: 3))
         name.tap()

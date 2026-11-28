@@ -50,7 +50,7 @@ SwiftData 使用 `WalletSchemaV1` 与 `WalletMigrationPlan`，当前版本为 1.
 - 页面默认边距 20 pt，主要内容区间距 26 pt，卡片圆角 18 pt。列表按实际钱包及账单生成。首页、统计和汇率均有空数据或不可估值状态。
 - `MotionSystem` 集中管理交互弹簧、短淡入、按钮按压和导航能力判断。钱包展开、增删、隐私切换、数字更新、货币交换、搜索和图表变化使用状态驱动动画。导航、键盘、排序与表单弹层使用系统手势；iOS 18 及以上使用钱包卡片共享缩放转场，iOS 17 使用系统导航返回。[Apple 转场 API](https://developer.apple.com/documentation/swiftui/navigationtransition/zoom%28sourceid%3Ain%3A%29)
 - 开启“减弱动态效果”时停用自定义弹簧、页签关键帧、缩放和滚动数字。成功与失败使用可关闭的触觉，操作结果提供 Toast、表单错误或弹窗。
-- 冷启动在后台任务打开容器，加载期间显示骨架与进度。账单搜索使用可取消的后台任务，列表分批展示，余额和筛选输入有内存索引。
+- 冷启动显示骨架与进度，并在主执行器打开和访问 SwiftData 主上下文。账单搜索使用可取消的后台任务，列表分批展示，余额和筛选输入有内存索引。
 
 ## 编译及测试记录
 
@@ -62,7 +62,7 @@ SwiftData 使用 `WalletSchemaV1` 与 `WalletMigrationPlan`，当前版本为 1.
 | 汇率服务 | Windows 上实际编译并运行工程的 URLSession 提供方，通过 HTTPS 取得 2026-11-27 的 EUR 基准报价 29 条，并完成 USD 到 CNY 交叉换算。数据按运行时请求获取 |
 | 工程结构 | 解析 project.pbxproj，核对 3 个 target、源文件归属、资源路径及共享 scheme 引用。已检查 Info.plist、1024 × 1024 RGB 图标、颜色资源及中英文目录 |
 | Windows SwiftPM | 临时工具链的 swift test 构建驱动返回 fatalError。改用同一工具链的 swiftc 和 XCTest 直接编译及运行同一份测试文件 |
-| Apple 平台 | 缺少 Xcode、iPhone SDK、模拟器及签名环境。App 尚未完成 Apple SDK 类型检查和链接。3 项 SwiftData 集成测试及 1 项 UI 测试已编写，等待在 Mac 上执行。未生成 IPA |
+| Apple 平台 | GitHub macOS Runner 使用 Xcode 26.6 完成 iPhone Release 编译，并打包和验证未签名设备 IPA。首次模拟器测试在启动时触发 SwiftData 崩溃。已移除视图根部多余的容器绑定，统一在主执行器打开数据库，并显式创建本地数据库目录。正在复测 |
 
 SwiftData 测试使用独立内存容器。UI 测试通过仅 Debug 识别的启动参数使用空白内存容器，并从界面创建自己的测试钱包。
 

@@ -16,7 +16,7 @@ private struct LocalBootstrap: View {
     var body: some View {
         Group {
             if let model {
-                WalletShell().id(model.resetID).environment(model).modelContainer(model.context.container)
+                WalletShell().id(model.resetID).environment(model)
                     .transition(.opacity)
             } else if problem {
                 ContentUnavailableView {
@@ -43,10 +43,8 @@ private struct LocalBootstrap: View {
                 #else
                 let isolated = false
                 #endif
-                let store = try await Task.detached(priority: .userInitiated) {
-                    try LocalStore.open(inMemory: isolated)
-                }.value
-                guard !Task.isCancelled else { return }
+                // The view model owns the container's main context and all store access.
+                let store = try LocalStore.open(inMemory: isolated)
                 let viewModel = try LedgerViewModel(context: store.mainContext)
                 withAnimation(MotionSystem.fade(reduced)) { model = viewModel }
             } catch { problem = true }
