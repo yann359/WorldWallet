@@ -18,7 +18,7 @@ git push origin vX.Y.Z
 ## Assess the run
 
 - **iOS CI** compiles the app and runs core, SwiftData and first-launch UI tests for main and PRs. **iOS IPA** manually builds an unsigned phone package and hash. **iOS showcase** runs screenshot or video modes independently. The release run combines these phases without building the simulator app twice in that run.
-- The release holds all uploads in a draft until the assets and hashes verify. The published release has the device IPA, checksum, quick/full MP4s, full showcase archive and a source/asset manifest. The workflow re-downloads the assets via public URLs after publication. Inspect them before announcing a release.
+- The release holds all uploads in a draft until the assets and hashes verify. The published release has the device IPA, checksum, quick/full MP4s, full showcase archive and a source/asset manifest. The workflow re-downloads and verifies public assets before marking the release as latest. Inspect them before announcing a release.
 - Timeouts and concurrency limit stalled or duplicate work. No Swift packages currently need a dependency cache. Artifact and test logs have finite retention. Releases preserve downloads and large media long term.
 
 ## Recovery

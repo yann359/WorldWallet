@@ -24,8 +24,9 @@ if ! release="$(gh release view "$TAG" --json databaseId,isDraft,body 2>"$workdi
 fi
 
 release_id="$(jq -r '.databaseId' <<<"$release")"
+expected_body_line="$(printf 'Source commit: `%s`' "$commit")"
+jq -er '.body' <<<"$release" | grep -Fqx "$expected_body_line"
 if [[ "$(jq -r '.isDraft' <<<"$release")" == true ]]; then
-  jq -er '.body' <<<"$release" | grep -Fqx "Source commit: `$commit`"
   while IFS= read -r name; do
     listed="$(gh api --paginate "$repo/releases/$release_id/assets?per_page=100" --jq '.[] | select(.state == "uploaded") | .name')"
     if grep -Fqx "$name" <<<"$listed"; then
@@ -37,7 +38,7 @@ if [[ "$(jq -r '.isDraft' <<<"$release")" == true ]]; then
     fi
   done < <(jq -r '.assets | keys[]' "dist/$manifest"; echo "$manifest")
   python3 .github/scripts/release_manifest.py "$workdir" --verify "$VERSION" "$commit"
-  gh release edit "$TAG" --draft=false --latest
+  gh release edit "$TAG" --draft=false --latest=false
 fi
 
 # Verify the public links and existing bytes on both a first release and a retry.
@@ -50,6 +51,8 @@ while IFS= read -r name; do
     "$base/$name" -o "$workdir/public/$name"
 done <"$workdir/list"
 python3 .github/scripts/release_manifest.py "$workdir/public" --verify "$VERSION" "$commit"
+gh release edit "$TAG" --latest
+[[ "$(gh api "$repo/releases/latest" --jq '.tag_name')" == "$TAG" ]]
 {
   echo "World Wallet $TAG from $commit"
   echo

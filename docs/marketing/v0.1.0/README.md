@@ -12,7 +12,7 @@ World Wallet v0.1.0 introduces native iPhone wallets, an income and expense ledg
 
 ## 中文发布公告
 
-World Wallet v0.1.0 现已公开。它是一款 SwiftUI 原生 iPhone 账本：每个钱包记录自己的币种和余额，日常收支和转账在同一处查看，旅途中也能随手算一下不同币种的金额。账本留在本机，界面支持简体中文、英文和深浅色。GitHub 提供源码、说明和需重新签名的 IPA。
+World Wallet v0.1.0 现已公开。它是一款 SwiftUI 原生 iPhone 账本。每个钱包记录自己的币种和余额，日常收支和转账在同一处查看，旅途中也能随手算一下不同币种的金额。账本留在本机，界面支持简体中文、英文和深浅色。GitHub 提供源码、说明和需重新签名的 IPA。
 
 ## English launch
 
@@ -39,3 +39,7 @@ World Wallet v0.1.0 is available on GitHub. It brings multi-currency wallets, in
 - 钱包首页把可估值总资产、各币种钱包和资产分布排在同一条浏览路径上。点击钱包卡片能展开，再进入详情。
 - 货币转换支持交换方向和编辑任一端金额，使用可用的每日参考报价。离线可以使用已缓存的报价。
 - 收支和转账合在一个本地账本里，可按钱包、日期和币种检索，分币种看收支图表。
+
+## 项目主页更新
+
+World Wallet 的 GitHub 主页现已提供中英文说明、四套真实模拟器截图、操作演示和 Windows 签名安装指南。正式版仍为 v0.1.0，下载时可同时获取 SHA-256 校验文件。封面与原始展示素材见 [项目品牌目录](../../branding/)。

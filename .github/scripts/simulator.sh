@@ -101,7 +101,7 @@ if [[ "$mode" == video || "$mode" == all || "$mode" == release ]]; then
       -c:v libx264 -preset fast -crf 19 -pix_fmt yuv420p -movflags +faststart "$media/previews/$output.mp4"
     if [[ "$length" == Quick ]]; then
       ffmpeg -v error -nostdin -y -i "$media/previews/quick.mp4" -frames:v 1 "$media/previews/cover.png"
-      ffmpeg -v error -nostdin -y -i "$media/previews/quick.mp4" -t 10 \
+      ffmpeg -v error -nostdin -y -ss 3 -i "$media/previews/quick.mp4" -t 20 \
         -vf 'fps=10,scale=290:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer' \
         -loop 0 "$media/previews/preview.gif"
     fi

@@ -16,7 +16,7 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def create(dist):
+def create(dist, media):
     version, build = check("")
     tag = f"v{version}"
     ipa = dist / f"WorldWallet-{tag}.ipa"
@@ -25,24 +25,30 @@ def create(dist):
     if checksum.read_text(encoding="ascii").split() != [digest(ipa), ipa.name]:
         raise ValueError("IPA SHA-256 does not match the checksum file")
 
-    assets = sorted(Path("docs/screenshots").glob("*/*/*.png"))
+    assets = sorted((media / "screenshots").glob("*/*/*.png"))
     if len(assets) != 52:
         raise ValueError(f"Expected 52 screenshots, found {len(assets)}")
     for name in ("quick.mp4", "full.mp4", "cover.png", "preview.gif"):
-        asset = Path("docs/previews") / name
+        asset = media / "previews" / name
         if not asset.is_file() or not asset.stat().st_size:
             raise ValueError(f"Missing {asset}")
         assets.append(asset)
-    # Screens in the checkout may be older than this capture. The release archive uses
-    # freshly generated screenshots, plus the approved branding and copy from this commit.
-    assets.extend(path for path in Path("docs/branding").glob("*") if path.is_file())
-    assets.append(Path("docs/attribution.md"))
-    assets.extend(path for path in Path(f"docs/marketing/{tag}").glob("*") if path.is_file())
+    # Only accept captures and artwork produced by the current run.
+    for name in ("banner", "logo", "social-preview", "features", "light-dark", "wallets",
+                 "exchange", "ledger", "social-cover"):
+        asset = media / "branding" / f"{name}.png"
+        if not asset.is_file() or not asset.stat().st_size:
+            raise ValueError(f"Missing {asset}")
+        assets.append(asset)
+    documents = [Path("docs/attribution.md"), Path("docs/branding/README.md")]
+    documents.extend(path for path in Path(f"docs/marketing/{tag}").glob("*") if path.is_file())
     archive = dist / f"WorldWallet-{tag}-showcase.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=4) as stream:
         for path in assets:
+            stream.write(path, (Path("docs") / path.relative_to(media)).as_posix())
+        for path in documents:
             stream.write(path, path.as_posix())
-    previews = [Path("docs/previews/quick.mp4"), Path("docs/previews/full.mp4")]
+    previews = [media / "previews/quick.mp4", media / "previews/full.mp4"]
     for path in previews:
         (dist / f"WorldWallet-{tag}-{path.name}").write_bytes(path.read_bytes())
 
@@ -89,8 +95,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("directory", type=Path)
     parser.add_argument("--verify", nargs=2, metavar=("VERSION", "COMMIT"))
+    parser.add_argument("--media", type=Path, default=Path("docs"))
     args = parser.parse_args()
     if args.verify:
         validate(args.directory, *args.verify)
     else:
-        create(args.directory)
+        create(args.directory, args.media)

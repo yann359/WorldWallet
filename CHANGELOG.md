@@ -1,5 +1,11 @@
 # Changelog
 
+## Repository maintenance since v0.1.0
+
+- Added bilingual documentation, MIT licensing for original source, and project issue and security channels.
+- Documented signed installation and verified the original public IPA and SHA-256.
+- Added native simulator media automation, brand artwork and release candidate verification.
+
 ## [v0.1.0] — 2026-11-29
 
 - Introduced the SwiftUI iPhone wallet, multi-currency valuations, expense and income tracking, transfers and breakdowns.
