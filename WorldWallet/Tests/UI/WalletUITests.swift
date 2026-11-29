@@ -55,6 +55,7 @@ final class WalletShowcaseTests: XCTestCase {
     }
 
     private func gallery(chinese: Bool, dark: Bool) throws {
+        try requireShowcase()
         let prefix = "ww-\(chinese ? "zh-CN" : "en-US")-\(dark ? "dark" : "light")-"
         var application = launch(chinese: chinese, dark: dark, seeded: false)
         wait(application.buttons["wallet.add.first"])
@@ -77,7 +78,7 @@ final class WalletShowcaseTests: XCTestCase {
         title(application, "Edit wallet", "编辑钱包")
         capture(prefix + "05-edit-wallet")
         cancel(application)
-        back(application)
+        back(application, to: label("Wallet", "钱包"))
         tap(everyday)
         reveal(application.staticTexts["wallet.allocation"], in: application)
         capture(prefix + "06-asset-mix")
@@ -92,11 +93,12 @@ final class WalletShowcaseTests: XCTestCase {
         tab(application, "Transactions", "账单")
         wait(application.staticTexts[label("Cash flow by currency", "按币种统计收支")])
         capture(prefix + "09-cash-flow")
-        reveal(application.staticTexts[label("Coffee & treats", "咖啡与点心")], in: application)
-        tap(application.staticTexts[label("Coffee & treats", "咖啡与点心")])
+        let entry = application.descendants(matching: .any)["ledger.entry.\(label("Coffee & treats", "咖啡与点心"))"].firstMatch
+        reveal(entry, in: application)
+        tap(entry)
         title(application, "Entry details", "账单详情")
         capture(prefix + "10-entry-details")
-        back(application)
+        back(application, to: label("Transactions", "账单"))
         tap(application.buttons["ledger.add"])
         title(application, "Add entry", "记一笔")
         capture(prefix + "11-expense")
@@ -112,6 +114,7 @@ final class WalletShowcaseTests: XCTestCase {
     func testFullPreview() throws { try movie(full: true) }
 
     private func movie(full: Bool) throws {
+        try requireShowcase()
         let application = launch(chinese: false, dark: false, seeded: true)
         let everyday = application.buttons["wallet.card.Everyday"]
         wait(everyday)
@@ -121,7 +124,7 @@ final class WalletShowcaseTests: XCTestCase {
         tap(application.buttons["wallet.privacy"]); beat()
         tap(everyday); beat()
         tap(application.buttons["wallet.details"]); beat()
-        back(application); beat()
+        back(application, to: "Wallet"); beat()
         tab(application, "Exchange", "汇率"); beat()
         tap(application.buttons["Swap currencies"]); beat()
         tap(application.buttons["exchange.from"]); beat()
@@ -157,6 +160,11 @@ final class WalletShowcaseTests: XCTestCase {
         tap(application.descendants(matching: .any)["settings.appearance"].firstMatch)
         tap(application.buttons["Dark"]); beat(1.2)
         try signal("done", awaiting: "stopped")
+    }
+
+    private func requireShowcase() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["WORLD_WALLET_SHOWCASE"] == "1",
+                          "Run the simulator showcase workflow to enable capture.")
     }
 
     private func signal(_ name: String, awaiting response: String) throws {
@@ -204,10 +212,15 @@ final class WalletShowcaseTests: XCTestCase {
         tap(application.navigationBars.buttons[label("Cancel", "取消")])
     }
 
-    private func back(_ application: XCUIApplication) {
+    private func back(_ application: XCUIApplication, to title: String) {
         let start = application.coordinate(withNormalizedOffset: CGVector(dx: 0.008, dy: 0.44))
         let end = application.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.44))
         start.press(forDuration: 0.04, thenDragTo: end)
+        let destination = application.navigationBars[title]
+        if !destination.waitForExistence(timeout: 2) {
+            tap(application.navigationBars.firstMatch.buttons.firstMatch)
+        }
+        wait(destination)
     }
 
     private func capture(_ file: String) {

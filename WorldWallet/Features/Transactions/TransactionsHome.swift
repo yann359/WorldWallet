@@ -78,6 +78,7 @@ struct TransactionsHome: View {
                     ForEach(result.ids.prefix(limit), id: \.self) { id in
                         if let entry = model.entriesByID[id] {
                             NavigationLink { EntryDetail(entry: entry) } label: { EntryRow(entry: entry, hidden: model.settings.hidden) }
+                            .accessibilityIdentifier("ledger.entry.\(entry.category?.name ?? entry.kindName)")
                         }
                     }
                     if result.ids.count > limit { Button("Show more") { limit += 60 } }

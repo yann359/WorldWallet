@@ -1,0 +1,17 @@
+# Install on iPhone · iPhone 签名安装
+
+World Wallet requires an iPhone running iOS 17 or later. The GitHub IPA is unsigned. It needs a valid Apple signature and provisioning profile tied to your installation. The project has verified the archive and simulator build. Physical-device installation and upgrades have their own acceptance test.
+
+## Verify the file · 校验下载
+
+Download both files from the [latest release](https://github.com/yann359/WorldWallet/releases/latest). On Windows, run `Get-FileHash -Algorithm SHA256 .\WorldWallet-vX.Y.Z.ipa` in the folder containing the file. On macOS, run `shasum -a 256 -c WorldWallet-vX.Y.Z.ipa.sha256`. Replace `X.Y.Z` with the release version. Compare the Windows result with the first value in the `.sha256` file, ignoring letter case.
+
+## Sign and install · 签名安装
+
+1. On Windows, follow [AltStore Classic's official Windows guide](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) for AltServer, device trust and Developer Mode.
+2. Transfer the verified IPA to Files on your iPhone. In AltStore Classic, choose **My Apps → +** and select the IPA. AltStore uses your Apple account for signing and installing the app.
+3. Check expiration in **My Apps** and refresh as indicated by your signing tool. Keep the same signing identity and app identifier when upgrading an existing installation. Resolve any identifier or signing warnings before removing an existing copy that contains financial records.
+
+On a Mac, developers can instead open the Xcode project, select their development team, register the device, and build and run from Xcode. Follow [Apple's registered device distribution guide](https://developer.apple.com/documentation/xcode/distributing-your-app-to-registered-devices/) for exporting a device-signed IPA.
+
+请先校验 IPA，再用官方指南配置 AltServer 和 iPhone 上的 AltStore Classic。打开 **My Apps → +** 选择 IPA，让工具完成签名及安装。留意到期刷新。升级前保持签名账号和应用标识一致，遇到签名冲突时先处理冲突，保留已有账本。

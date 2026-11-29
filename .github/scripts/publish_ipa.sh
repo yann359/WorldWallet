@@ -1,15 +1,59 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ipa="WorldWallet-v$VERSION.ipa"
-if ! gh release view "$TAG" >/dev/null 2>&1; then
-  gh release create "$TAG" --verify-tag --title "$TAG" \
-    --notes 'Unsigned iPhone build. Sign it before installation.' \
-    "dist/$ipa" "dist/$ipa.sha256"
+manifest=release-manifest.json
+repo="repos/$GH_REPO"
+commit="$(git rev-parse HEAD)"
+python3 .github/scripts/check_version.py --tag "$TAG"
+python3 .github/scripts/release_manifest.py dist --verify "$VERSION" "$commit"
+workdir="$(mktemp -d)"
+trap 'rm -rf "$workdir"' EXIT
+
+read_assets() {
+  gh api "$repo/releases/tags/$TAG" --jq '.assets[].name'
+}
+
+if ! release="$(gh release view "$TAG" --json databaseId,isDraft,body 2>"$workdir/view.err")"; then
+  # A pre-existing release can never be modified if its state could not be read.
+  if ! grep -qi 'release not found' "$workdir/view.err"; then
+    cat "$workdir/view.err" >&2
+    exit 1
+  fi
+  gh release create "$TAG" --verify-tag --draft --title "World Wallet $TAG" --notes-file dist/release-notes.md
+  release="$(gh release view "$TAG" --json databaseId,isDraft,body)"
 fi
 
-check="$(mktemp -d)"
-gh release download "$TAG" --pattern "$ipa" --pattern "$ipa.sha256" --dir "$check"
-(cd "$check" && sha256sum -c "$ipa.sha256")
-python3 .github/scripts/verify_ipa.py "$check/$ipa" "$VERSION"
-echo "https://github.com/$GH_REPO/releases/download/$TAG/$ipa" >> "$GITHUB_STEP_SUMMARY"
+release_id="$(jq -r '.databaseId' <<<"$release")"
+if [[ "$(jq -r '.isDraft' <<<"$release")" == true ]]; then
+  jq -er '.body' <<<"$release" | grep -Fqx "Source commit: `$commit`"
+  while IFS= read -r name; do
+    listed="$(gh api --paginate "$repo/releases/$release_id/assets?per_page=100" --jq '.[] | select(.state == "uploaded") | .name')"
+    if grep -Fqx "$name" <<<"$listed"; then
+      gh release download "$TAG" --pattern "$name" --dir "$workdir"
+      cmp -s "$workdir/$name" "dist/$name" || { echo "::error::Existing draft asset differs: $name"; exit 1; }
+    else
+      gh release upload "$TAG" "dist/$name"
+      gh release download "$TAG" --pattern "$name" --dir "$workdir"
+    fi
+  done < <(jq -r '.assets | keys[]' "dist/$manifest"; echo "$manifest")
+  python3 .github/scripts/release_manifest.py "$workdir" --verify "$VERSION" "$commit"
+  gh release edit "$TAG" --draft=false --latest
+fi
+
+# Verify the public links and existing bytes on both a first release and a retry.
+mkdir "$workdir/public"
+base="https://github.com/$GH_REPO/releases/download/$TAG"
+read_assets | sort >"$workdir/list"
+{ jq -r '.assets | keys[]' "dist/$manifest"; echo "$manifest"; } | sort | diff - "$workdir/list"
+while IFS= read -r name; do
+  curl --silent --show-error --fail --location --retry 3 --retry-all-errors --max-time 120 \
+    "$base/$name" -o "$workdir/public/$name"
+done <"$workdir/list"
+python3 .github/scripts/release_manifest.py "$workdir/public" --verify "$VERSION" "$commit"
+{
+  echo "World Wallet $TAG from $commit"
+  echo
+  echo "- [Release](https://github.com/$GH_REPO/releases/tag/$TAG)"
+  echo "- [IPA]($base/WorldWallet-$TAG.ipa)"
+  echo "- [SHA-256]($base/WorldWallet-$TAG.ipa.sha256)"
+} >> "$GITHUB_STEP_SUMMARY"

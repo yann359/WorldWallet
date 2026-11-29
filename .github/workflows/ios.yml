@@ -1,7 +1,7 @@
 name: iOS CI
 on:
   push:
-    branches: [main]
+    branches: [main, automation/preflight]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -24,6 +24,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: python3 .github/scripts/audit_public.py --history
+      - run: python3 .github/scripts/check_version.py
       - run: bash .github/scripts/simulator.sh ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

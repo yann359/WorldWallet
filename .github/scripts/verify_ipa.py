@@ -32,7 +32,7 @@ def verify_executable(data):
     require(offset == end and device, "Expected an iOS device platform, not a simulator build")
 
 
-def verify(path, version):
+def verify(path, version, build=None):
     with zipfile.ZipFile(path) as archive:
         members = archive.namelist()
         require(len(members) == len(set(members)), "Duplicate ZIP paths")
@@ -54,10 +54,15 @@ def verify(path, version):
         }.items():
             require(info.get(key) == value, "Unexpected bundle setting: " + key)
         require(str(info.get("CFBundleVersion", "")).isdigit(), "Missing build number")
+        if build is not None:
+            require(str(info['CFBundleVersion']) == str(build), 'Unexpected build number')
         require(archive.getinfo(bundle + "Assets.car").file_size > 0, "Empty asset catalog")
         executable = archive.getinfo(bundle + "WorldWallet")
         require((executable.external_attr >> 16) & 0o111, "Missing executable permission")
-        verify_executable(archive.read(executable))
+        binary = archive.read(executable)
+        require(b"-WorldWalletShowcase" not in binary and b"WW_SHOWCASE_LANGUAGE" not in binary,
+                "Simulator fixture entry points are present in the device package")
+        verify_executable(binary)
 
 
 if __name__ == "__main__":

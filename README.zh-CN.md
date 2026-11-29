@@ -1,0 +1,59 @@
+<p align="center"><img src="docs/branding/banner.png" alt="World Wallet 品牌横幅"></p>
+
+[English](README.md)
+
+[![Swift](https://img.shields.io/badge/Swift-native-F05138)](https://www.swift.org/)
+[![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0D6552)](https://developer.apple.com/swiftui/)
+[![iOS](https://img.shields.io/badge/iOS-17%2B-173832)](docs/installation/README.md)
+[![GitHub Release](https://img.shields.io/github/v/release/yann359/WorldWallet)](https://github.com/yann359/WorldWallet/releases/latest)
+[![iOS CI](https://github.com/yann359/WorldWallet/actions/workflows/ios.yml/badge.svg)](https://github.com/yann359/WorldWallet/actions/workflows/ios.yml)
+[![License](https://img.shields.io/badge/license-MIT-0D6552)](LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/yann359/WorldWallet)](https://github.com/yann359/WorldWallet/stargazers)
+[![GitHub Downloads](https://img.shields.io/github/downloads/yann359/WorldWallet/total)](https://github.com/yann359/WorldWallet/releases)
+
+<img align="right" width="92" src="docs/branding/logo.png" alt="World Wallet 应用图标">
+
+# World Wallet
+
+面向 iPhone 的原生 SwiftUI 多币种个人账本。集中管理钱包、记录日常收支，并查看货币兑换参考价。
+
+[下载最新版 IPA](https://github.com/yann359/WorldWallet/releases/latest) · [iPhone 签名安装](docs/installation/README.md) · [问题反馈](https://github.com/yann359/WorldWallet/issues/new/choose)
+
+## 已实现功能
+
+| 模块 | 功能 |
+| --- | --- |
+| 钱包 | 记录初始余额与当前金额，自定义和排序钱包，查看总资产和币种分布，按需隐藏金额。 |
+| 货币转换 | 浏览和搜索 155 个货币代码，收藏常用币种、交换转换方向，并使用可用的每日参考汇率双向计算。报价缓存在本机，不同币种对的报价覆盖有差异。 |
+| 账单 | 记录收入、支出和同币种或跨币种转账，记录手续费与实际到账。可搜索和筛选账单，按币种查看收支。 |
+| 设置 | 自选基准币种、简体中文或英文、浅色或深色外观及触觉反馈。清除本地数据需确认。 |
+
+账单均由用户手动录入。World Wallet 不执行实际资金交易，也不连接金融账户。[隐私说明](PRIVACY.md)
+
+## 截图和动效
+
+以下素材在 iPhone 模拟器运行 World Wallet 时采集，使用虚构余额、账单和示例汇率。
+
+| 钱包 · 浅色 | 钱包 · 深色 | 货币转换 |
+| --- | --- | --- |
+| <img src="docs/screenshots/zh-CN/light/02-wallet-home.png" width="230" alt="浅色钱包首页"> | <img src="docs/screenshots/zh-CN/dark/02-wallet-home.png" width="230" alt="深色钱包首页"> | <img src="docs/screenshots/zh-CN/light/07-exchange.png" width="230" alt="货币转换页面"> |
+
+<p align="center"><img src="docs/previews/preview.gif" width="250" alt="切换金额可见性和打开钱包详情的真实录屏"></p>
+
+[完整截图目录](docs/screenshots/) · [精简和完整演示视频](docs/previews/)
+
+## 安装到 iPhone
+
+当前源码版本为 **v0.1.0**，最新公开版本以实时徽章和 Release 页面为准。系统需为 **iOS 17 或更高版本**。安装到 iPhone 前，请校验 SHA-256，并使用有效的 Apple 签名凭据对未签名的 IPA 重新签名。
+
+[版本记录与各版 IPA 链接](CHANGELOG.md) · [Windows 和 macOS 安装步骤](docs/installation/README.md)
+
+## 构建与贡献
+
+在装有 iPhone 模拟器的 macOS 上，使用 Xcode 16.4 或更新版本打开 `WorldWallet.xcodeproj`。选择共享 **WorldWallet** scheme，按 **⌘R** 运行、**⌘U** 测试。工程使用 Swift 5 语言模式、原生 SwiftUI、SwiftData 和 Swift Charts，账务使用 Decimal 运算，App 无第三方 Swift 包依赖。
+
+[技术架构](docs/architecture/) · [贡献指南](CONTRIBUTING.md) · [路线图](ROADMAP.md) · [开发状态](PROJECT_STATUS.md)
+
+GitHub Actions 对 main 提交和 PR 执行模拟器测试。手动工作流支持未签名 IPA 构建和演示采集。版本标签触发同一提交的发布检查、构建和媒体采集，校验后发布。 [发布流程和失败恢复](docs/releasing.md)
+
+原创代码及其文档采用 [MIT 许可证](LICENSE)。详见[资源来源与品牌权利](docs/attribution.md)及[私密漏洞报告说明](SECURITY.md)。

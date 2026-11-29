@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+python3 .github/scripts/check_version.py --tag "${EXPECTED_TAG:-}"
 xcodebuild -version
 xcodebuild -showsdks
 xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet \
@@ -12,7 +13,7 @@ xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet \
 app="$RUNNER_TEMP/ww-device/Build/Products/Release-iphoneos/WorldWallet.app"
 version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-if [[ -n "$EXPECTED_TAG" && "$EXPECTED_TAG" != "v$version" ]]; then
+if [[ -n "${EXPECTED_TAG:-}" && "$EXPECTED_TAG" != "v$version" ]]; then
   echo "::error::Git tag $EXPECTED_TAG does not match the built app version v$version"
   exit 1
 fi

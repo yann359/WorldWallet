@@ -1,0 +1,16 @@
+name: Feature request · 功能建议
+description: Describe an improvement to World Wallet.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What change would help?
+      description: Describe the expected behavior and impact on saved wallets or records.
+    validations:
+      required: true

@@ -1,0 +1,11 @@
+# Privacy · 隐私
+
+Wallet names, balances, ledger records, categories and preferences stay in the app's local SwiftData store. World Wallet requires no login, analytics SDK, bank connection or cloud sync. Hiding amounts masks values in browsing views and covers the background app preview while enabled. Editing a saved item shows its amount. A confirmed clear deletes the local wallets, entries, categories, exchange cache and preferences.
+
+When a user refreshes rates, the app sends a fixed HTTPS request to Frankfurter for a public EUR-based reference-rate table. The request carries no wallet names, selected currencies, entered amounts, ledger records or app user identifiers. The service receives standard network connection metadata. Cached rates stay on the device. [Rate source](https://frankfurter.dev/v1/)
+
+钱包、余额、账单、分类及偏好保存在本机 SwiftData 数据库中。应用无需登录，当前没有分析 SDK、银行账户连接或云同步。隐藏金额会遮挡浏览页面和应用后台预览，主动编辑时可查看原金额。确认清除后，程序删除本地账本、分类、汇率缓存和偏好。
+
+刷新汇率时，应用发出固定 HTTPS 请求获取 Frankfurter 的公开 EUR 基准报价。请求中不含钱包名、所选币种、金额、账单或应用用户标识。服务端会接收常规网络连接元数据，汇率缓存保留在设备中。
+
+GitHub screenshots and demos use a test-only in-memory ledger and invented sample rates. For privacy or security reports, see [SECURITY.md](SECURITY.md).

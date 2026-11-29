@@ -1,0 +1,16 @@
+name: Bug report · 问题反馈
+description: Report an issue you can reproduce.
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: World Wallet version, iOS version and iPhone model
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, actual result and expected result
+      description: Use fictional amounts and account names. Redact private information from screenshots.
+    validations:
+      required: true

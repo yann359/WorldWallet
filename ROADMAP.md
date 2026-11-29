@@ -1,0 +1,12 @@
+# Roadmap · 开发路线
+
+## Quality and distribution · 验收与分发
+
+- Verify signed IPA installation, upgrade and local data retention on physical iPhones.
+- Check iOS 17, small-screen layouts, VoiceOver, large type and Reduce Motion on a broader device matrix.
+- Measure cold start, search and scrolling against larger synthetic ledgers.
+- Evaluate the replacement for the deprecated Frankfurter v1 interface with coverage, date and failure-mode tests.
+
+## Exploration · 后续探索
+
+Import/export and budgeting are candidates for future work. Cloud sync, recurring entries, widgets and automation require separate product, migration and privacy decisions. Milestones are set through GitHub Issues as their scope is agreed.

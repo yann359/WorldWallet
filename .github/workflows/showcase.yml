@@ -43,6 +43,12 @@ jobs:
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
           bash .github/scripts/simulator.sh "$CAPTURE_MODE"
+      - name: Compose the release artwork from this run's captures
+        if: matrix.mode == 'release'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/branding"
+          "$RUNNER_TEMP/branding/bin/python" -m pip install --only-binary=:all: --require-hashes -r Scripts/branding-requirements.txt
+          "$RUNNER_TEMP/branding/bin/python" Scripts/compose_branding.py
       - name: Preserve captured media
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
@@ -53,6 +59,7 @@ jobs:
             docs/previews/*.mp4
             docs/previews/*.png
             docs/previews/*.gif
+            ${{ matrix.mode == 'release' && 'docs/branding/*.png' || '' }}
           retention-days: 30
       - name: Preserve XCTest results and Runner logs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

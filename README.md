@@ -1,0 +1,59 @@
+<p align="center"><img src="docs/branding/banner.png" alt="World Wallet, your money, your currencies, one wallet"></p>
+
+[简体中文](README.zh-CN.md)
+
+[![Swift](https://img.shields.io/badge/Swift-native-F05138)](https://www.swift.org/)
+[![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0D6552)](https://developer.apple.com/swiftui/)
+[![iOS](https://img.shields.io/badge/iOS-17%2B-173832)](docs/installation/README.md)
+[![GitHub Release](https://img.shields.io/github/v/release/yann359/WorldWallet)](https://github.com/yann359/WorldWallet/releases/latest)
+[![iOS CI](https://github.com/yann359/WorldWallet/actions/workflows/ios.yml/badge.svg)](https://github.com/yann359/WorldWallet/actions/workflows/ios.yml)
+[![License](https://img.shields.io/badge/license-MIT-0D6552)](LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/yann359/WorldWallet)](https://github.com/yann359/WorldWallet/stargazers)
+[![GitHub Downloads](https://img.shields.io/github/downloads/yann359/WorldWallet/total)](https://github.com/yann359/WorldWallet/releases)
+
+<img align="right" width="92" src="docs/branding/logo.png" alt="World Wallet app icon">
+
+# World Wallet
+
+A native SwiftUI personal ledger for your money across currencies. Manage wallets, record everyday transactions and check reference exchange rates on iPhone.
+
+[Download the latest IPA](https://github.com/yann359/WorldWallet/releases/latest) · [Sign and install on iPhone](docs/installation/README.md) · [Report an issue](https://github.com/yann359/WorldWallet/issues/new/choose)
+
+## What you can do
+
+| Area | Features |
+| --- | --- |
+| Wallets | Track opening balances and current values, customize and reorder wallets, view net assets and currency allocation, and hide amounts. |
+| Currency exchange | Browse and search 155 currency codes, save favorites, swap currencies and convert both ways using available daily rates. Cached quotes stay on device. Quote coverage varies by pair. |
+| Transactions | Record income, expenses and same- or cross-currency transfers with fees and amounts received. Search and filter entries, and view cash flow by currency. |
+| Settings | Choose a base currency, English or Simplified Chinese, light or dark appearance and haptics. Clear local data after confirmation. |
+
+Records are entered manually. World Wallet does not move money or connect to financial accounts. See [Privacy](PRIVACY.md).
+
+## Screens and motion
+
+These images and clips show World Wallet running on an iPhone simulator with fictional balances, transactions and reference rates.
+
+| Wallet · Light | Wallet · Dark | Currency exchange |
+| --- | --- | --- |
+| <img src="docs/screenshots/en-US/light/02-wallet-home.png" width="230" alt="Wallet home in light mode"> | <img src="docs/screenshots/en-US/dark/02-wallet-home.png" width="230" alt="Wallet home in dark mode"> | <img src="docs/screenshots/en-US/light/07-exchange.png" width="230" alt="Currency converter"> |
+
+<p align="center"><img src="docs/previews/preview.gif" width="250" alt="A recording of the wallet switching amount visibility and opening wallet details"></p>
+
+[Full screenshot gallery](docs/screenshots/) · [Quick and full videos](docs/previews/)
+
+## Install on iPhone
+
+The Xcode source in this release line is **v0.1.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+
+[Release history and per-version IPA links](CHANGELOG.md) · [Windows and macOS installation steps](docs/installation/README.md)
+
+## Build and contribute
+
+Open `WorldWallet.xcodeproj` on macOS with Xcode 16.4 or later and an installed iPhone simulator. Select the shared **WorldWallet** scheme, press **⌘R** to run and **⌘U** to test. The Swift 5 language-mode project uses native SwiftUI, SwiftData and Swift Charts. Ledger arithmetic uses Decimal. The app ships no third-party Swift packages.
+
+[Architecture](docs/architecture/) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Development status](PROJECT_STATUS.md)
+
+GitHub Actions runs the simulator tests on pushes to main and pull requests. Manual jobs build the unsigned IPA and capture the showcase. Version tags run the release checks, build and media jobs for the same commit, then publish verified assets. [Release workflow and recovery](docs/releasing.md)
+
+The original code and associated documentation are under the [MIT license](LICENSE). See [material attribution and brand rights](docs/attribution.md) and [private vulnerability reporting](SECURITY.md).

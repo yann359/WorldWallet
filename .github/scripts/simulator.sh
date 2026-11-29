@@ -22,7 +22,7 @@ build() {
 run_test() {
   local name="$1"
   shift
-  build -resultBundlePath "$RUNNER_TEMP/$name.xcresult" "$@" test-without-building \
+  TEST_RUNNER_WORLD_WALLET_SHOWCASE=1 build -resultBundlePath "$RUNNER_TEMP/$name.xcresult" "$@" test-without-building \
     | tee "$RUNNER_TEMP/ww-$name.log"
 }
 
@@ -38,10 +38,16 @@ if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release ]]; then
     appearance=light
     [[ "$variant" != *Dark ]] || appearance=dark
     xcrun simctl ui "$device" appearance "$appearance"
-    run_test "screens-$variant" "-only-testing:WorldWalletUITests/WalletShowcaseTests/test$variant"
+    passed=true
+    run_test "screens-$variant" "-only-testing:WorldWalletUITests/WalletShowcaseTests/test$variant" || passed=false
     target="$RUNNER_TEMP/screens-$variant"
     xcrun xcresulttool export attachments --path "$RUNNER_TEMP/screens-$variant.xcresult" --output-path "$target"
-    python3 .github/scripts/collect_screenshots.py "$target" docs/screenshots
+    if [[ "$passed" == true ]]; then
+      python3 .github/scripts/collect_screenshots.py "$target" docs/screenshots
+    else
+      python3 .github/scripts/collect_screenshots.py "$target" docs/screenshots --partial
+      exit 1
+    fi
   done
 fi
 
@@ -90,11 +96,11 @@ if [[ "$mode" == video || "$mode" == all || "$mode" == release ]]; then
     trap - EXIT
     [[ -f "$runner_dir/tmp/ww-done" && -s "$raw" ]]
     output="$(printf '%s' "$length" | tr '[:upper:]' '[:lower:]')"
-    ffmpeg -v error -nostdin -i "$raw" -an -vf 'scale=1080:-2:flags=lanczos' \
+    ffmpeg -v error -nostdin -y -i "$raw" -an -vf 'scale=1080:-2:flags=lanczos' \
       -c:v libx264 -preset fast -crf 19 -pix_fmt yuv420p -movflags +faststart "docs/previews/$output.mp4"
   done
-  ffmpeg -v error -nostdin -i docs/previews/quick.mp4 -frames:v 1 docs/previews/cover.png
-  ffmpeg -v error -nostdin -i docs/previews/quick.mp4 -t 10 \
+  ffmpeg -v error -nostdin -y -i docs/previews/quick.mp4 -frames:v 1 docs/previews/cover.png
+  ffmpeg -v error -nostdin -y -i docs/previews/quick.mp4 -t 10 \
     -vf 'fps=10,scale=290:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer' \
     -loop 0 docs/previews/preview.gif
 fi
