@@ -10,5 +10,5 @@ iphones = [
 ]
 if not iphones:
     raise SystemExit('No available iPhone simulator on this runner')
-_, device = max(iphones, key=lambda pair: (pair[0], pair[1]['name'] == 'iPhone 17'))
+_, device = max(iphones, key=lambda pair: (pair[0], pair[1]['name'].endswith('Pro Max'), pair[1]['name']))
 print(device['udid'])

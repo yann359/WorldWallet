@@ -39,12 +39,21 @@ private struct LocalBootstrap: View {
             problem = false
             do {
                 #if DEBUG
-                let isolated = ProcessInfo.processInfo.arguments.contains("-WorldWalletUITests")
+                let arguments = ProcessInfo.processInfo.arguments
+                let isolated = arguments.contains("-WorldWalletUITests")
                 #else
                 let isolated = false
                 #endif
                 // The view model owns the container's main context and all store access.
                 let store = try LocalStore.open(inMemory: isolated)
+                #if DEBUG && targetEnvironment(simulator)
+                if isolated && arguments.contains("-WorldWalletShowcase") {
+                    let environment = ProcessInfo.processInfo.environment
+                    try ShowcaseFixture.seed(store.mainContext,
+                                             chinese: environment["WW_SHOWCASE_LANGUAGE"] == "zh-CN",
+                                             dark: environment["WW_SHOWCASE_APPEARANCE"] == "dark")
+                }
+                #endif
                 let viewModel = try LedgerViewModel(context: store.mainContext)
                 withAnimation(MotionSystem.fade(reduced)) { model = viewModel }
             } catch { problem = true }
@@ -102,3 +111,65 @@ private struct WalletShell: View {
         .tint(ColorTokens.jade)
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// Public demo data lives in a fresh SwiftData in-memory store per UI test launch.
+@MainActor private enum ShowcaseFixture {
+    static func seed(_ context: ModelContext, chinese: Bool, dark: Bool) throws {
+        let settings = AppSettings()
+        settings.language = chinese ? "zh-Hans" : "en"
+        settings.base = chinese ? "CNY" : "USD"
+        settings.appearance = dark ? "Dark" : "Light"
+        settings.favorites = ["USD", "EUR", "CNY", "JPY"]
+        context.insert(settings)
+
+        let accounts: [(String, String, String, String, String, AccountType)] = [
+            (chinese ? "日常钱包" : "Everyday", "USD", "4280.50", "creditcard", "jade", .bank),
+            (chinese ? "欧洲旅行" : "Euro Travel", "EUR", "1820", "airplane", "ocean", .electronic),
+            (chinese ? "东京备用金" : "Tokyo Cash", "JPY", "78000", "banknote", "clay", .cash),
+        ]
+        let wallets = accounts.enumerated().map { rank, data in
+            let wallet = Wallet(name: data.0, code: data.1, rank: rank)
+            wallet.openingText = data.2
+            wallet.icon = data.3
+            wallet.tint = data.4
+            wallet.typeName = data.5.rawValue
+            context.insert(wallet)
+            return wallet
+        }
+        let entries: [(EntryKind, String, String, Int)] = [
+            (.expense, chinese ? "咖啡与点心" : "Coffee & treats", "18.40", 1),
+            (.income, chinese ? "设计收入" : "Design project", "1450", 2),
+            (.expense, chinese ? "生活采购" : "Groceries", "86.25", 4),
+            (.expense, chinese ? "交通出行" : "Transit", "24", 6),
+        ]
+        for (kind, name, amount, daysAgo) in entries {
+            let category = TransactionCategory(name: name, kind: kind)
+            let entry = Transaction()
+            entry.wallet = wallets[0]
+            entry.code = wallets[0].code
+            entry.kindName = kind.rawValue
+            entry.amountText = amount
+            entry.category = category
+            entry.date = .now.addingTimeInterval(-Double(daysAgo) * 86_400)
+            context.insert(category)
+            context.insert(entry)
+        }
+
+        let formatter = DateFormatter()
+        formatter.locale = AmountFormatter.posix
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        let quote = ExchangeRateSnapshot(provider: chinese ? "示例汇率" : "Sample rates",
+                                         base: "EUR", day: formatter.string(from: .now))
+        context.insert(quote)
+        for (currency, rate) in ["USD": Decimal(108) / 100, "CNY": Decimal(781) / 100, "JPY": Decimal(161)] {
+            let value = ExchangeRate(code: currency, rate: rate)
+            context.insert(value)
+            quote.quotes.append(value)
+        }
+        try context.save()
+    }
+}
+#endif

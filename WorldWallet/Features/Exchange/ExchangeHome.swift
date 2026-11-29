@@ -83,7 +83,7 @@ struct ExchangeHome: View {
                 Spacer()
                 Button { focus = nil; picker = side } label: {
                     HStack { Text(verbatim: code(side)).font(.headline); Image(systemName: "chevron.down").font(.caption) }
-                }.buttonStyle(.bordered)
+                }.buttonStyle(.bordered).accessibilityIdentifier(side == .from ? "exchange.from" : "exchange.to")
             }
             TextField("—", text: Binding(get: { value(side) }, set: { active = side; input = $0 }))
                 .font(Typography.figure).monospacedDigit().keyboardType(.decimalPad).focused($focus, equals: side)

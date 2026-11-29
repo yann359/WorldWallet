@@ -50,7 +50,7 @@ struct WalletHome: View {
             }.padding(Spacing.inset).animation(MotionSystem.spring(reduced), value: model.revision)
         }
         .background(ColorTokens.paper).navigationTitle("Wallet")
-        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add wallet", systemImage: "plus") { sheet = .create } } }
+        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add wallet", systemImage: "plus") { sheet = .create }.accessibilityIdentifier("wallet.add.toolbar") } }
         .refreshable { await model.refresh() }
         .sheet(item: $sheet) { route in
             switch route {
@@ -79,7 +79,7 @@ struct WalletHome: View {
                     Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
                         .rotationEffect(.degrees(open ? 180 : 0))
                 }.contentShape(Rectangle())
-            }.buttonStyle(TactileStyle())
+            }.buttonStyle(TactileStyle()).accessibilityIdentifier("wallet.card.\(wallet.name)")
             if open {
                 Divider()
                 LabeledContent("Account type") { Text(LocalizedStringKey(wallet.typeName)) }
@@ -89,7 +89,7 @@ struct WalletHome: View {
                 } label: {
                     HStack { Text("Wallet details"); Spacer(); Image(systemName: "arrow.up.right") }
                         .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
-                }.buttonStyle(TactileStyle()).foregroundStyle(ColorTokens.jade)
+                }.buttonStyle(TactileStyle()).foregroundStyle(ColorTokens.jade).accessibilityIdentifier("wallet.details")
             }
         }.padding(14)
             .background(ColorTokens.panel, in: RoundedRectangle(cornerRadius: CornerRadius.row))
@@ -111,6 +111,7 @@ struct WalletHome: View {
                 Button { withAnimation(MotionSystem.fade(reduced)) { model.prefer { $0.hidden.toggle() } } } label: {
                     Image(systemName: model.settings.hidden ? "eye.slash" : "eye").frame(width: 44, height: 44)
                 }.accessibilityLabel(model.settings.hidden ? Text("Show amounts") : Text("Hide amounts"))
+                    .accessibilityIdentifier("wallet.privacy")
             }.foregroundStyle(ColorTokens.mint)
             Text("Net assets").font(.subheadline)
             if model.settings.hidden { Text(verbatim: "••••").font(Typography.figure).accessibilityLabel("Amount hidden") }
@@ -141,7 +142,7 @@ private struct AllocationChart: View {
     let portfolio: Portfolio
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.gap) {
-            SectionTitle("Asset mix")
+            SectionTitle("Asset mix").accessibilityIdentifier("wallet.allocation")
             if model.settings.hidden { Label("Amounts hidden", systemImage: "eye.slash").foregroundStyle(.secondary) }
             else if portfolio.total == nil { Text("Refresh missing rates to see your asset mix.").foregroundStyle(.secondary) }
             else if portfolio.assets.isEmpty { Text("Positive wallet balances will appear here.").foregroundStyle(.secondary) }

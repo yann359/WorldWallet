@@ -23,3 +23,202 @@ final class WalletUITests: XCTestCase {
         }
     }
 }
+
+/// Run explicitly on the macOS showcase workflow. Ordinary CI exercises WalletUITests only.
+final class WalletShowcaseTests: XCTestCase {
+    private var chinese = false
+    private var app: XCUIApplication { XCUIApplication() }
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    func testEnglishLight() throws { try gallery(chinese: false, dark: false) }
+    func testEnglishDark() throws { try gallery(chinese: false, dark: true) }
+    func testChineseLight() throws { try gallery(chinese: true, dark: false) }
+    func testChineseDark() throws { try gallery(chinese: true, dark: true) }
+
+    private func launch(chinese: Bool, dark: Bool, seeded: Bool) -> XCUIApplication {
+        self.chinese = chinese
+        let application = app
+        application.launchArguments = [
+            "-WorldWalletUITests", "-AppleLanguages", chinese ? "(zh-Hans)" : "(en)",
+            "-AppleLocale", chinese ? "zh_CN" : "en_US"
+        ]
+        if seeded { application.launchArguments.append("-WorldWalletShowcase") }
+        application.launchEnvironment = [
+            "WW_SHOWCASE_LANGUAGE": chinese ? "zh-CN" : "en-US",
+            "WW_SHOWCASE_APPEARANCE": dark ? "dark" : "light"
+        ]
+        application.launch()
+        return application
+    }
+
+    private func gallery(chinese: Bool, dark: Bool) throws {
+        let prefix = "ww-\(chinese ? "zh-CN" : "en-US")-\(dark ? "dark" : "light")-"
+        var application = launch(chinese: chinese, dark: dark, seeded: false)
+        wait(application.buttons["wallet.add.first"])
+        capture(prefix + "01-first-launch")
+        application.terminate()
+
+        application = launch(chinese: chinese, dark: dark, seeded: true)
+        let everyday = application.buttons["wallet.card.\(label("Everyday", "日常钱包"))"]
+        wait(everyday)
+        capture(prefix + "02-wallet-home")
+        tap(application.buttons["wallet.add.toolbar"])
+        title(application, "Add wallet", "添加钱包")
+        capture(prefix + "03-add-wallet")
+        cancel(application)
+        tap(everyday)
+        tap(application.buttons["wallet.details"])
+        title(application, "Everyday", "日常钱包")
+        capture(prefix + "04-wallet-details")
+        tap(application.buttons["wallet.edit"])
+        title(application, "Edit wallet", "编辑钱包")
+        capture(prefix + "05-edit-wallet")
+        cancel(application)
+        back(application)
+        tap(everyday)
+        reveal(application.staticTexts["wallet.allocation"], in: application)
+        capture(prefix + "06-asset-mix")
+
+        tab(application, "Exchange", "汇率")
+        capture(prefix + "07-exchange")
+        tap(application.buttons["exchange.from"])
+        title(application, "Choose currency", "选择货币")
+        capture(prefix + "08-currency-picker")
+        tap(application.navigationBars.buttons[label("Close", "关闭")])
+
+        tab(application, "Transactions", "账单")
+        wait(application.staticTexts[label("Cash flow by currency", "按币种统计收支")])
+        capture(prefix + "09-cash-flow")
+        reveal(application.staticTexts[label("Coffee & treats", "咖啡与点心")], in: application)
+        tap(application.staticTexts[label("Coffee & treats", "咖啡与点心")])
+        title(application, "Entry details", "账单详情")
+        capture(prefix + "10-entry-details")
+        back(application)
+        tap(application.buttons["ledger.add"])
+        title(application, "Add entry", "记一笔")
+        capture(prefix + "11-expense")
+        tap(application.segmentedControls.buttons[label("Income", "收入")])
+        capture(prefix + "12-income")
+        cancel(application)
+
+        tab(application, "Settings", "设置")
+        capture(prefix + "13-settings")
+    }
+
+    func testQuickPreview() throws { try movie(full: false) }
+    func testFullPreview() throws { try movie(full: true) }
+
+    private func movie(full: Bool) throws {
+        let application = launch(chinese: false, dark: false, seeded: true)
+        let everyday = application.buttons["wallet.card.Everyday"]
+        wait(everyday)
+        try signal("ready", awaiting: "recording")
+        beat()
+        tap(application.buttons["wallet.privacy"]); beat()
+        tap(application.buttons["wallet.privacy"]); beat()
+        tap(everyday); beat()
+        tap(application.buttons["wallet.details"]); beat()
+        back(application); beat()
+        tab(application, "Exchange", "汇率"); beat()
+        tap(application.buttons["Swap currencies"]); beat()
+        tap(application.buttons["exchange.from"]); beat()
+        tap(application.buttons["currency.EUR"]); beat()
+        tab(application, "Transactions", "账单")
+        wait(application.staticTexts["Cash flow by currency"]); beat()
+        if full {
+            tap(application.descendants(matching: .any)["ledger.filters"].firstMatch); beat()
+            tap(application.buttons["ledger.add"]); beat()
+            tap(application.segmentedControls.buttons["Income"])
+            let amount = application.textFields["Amount"]
+            tap(amount)
+            amount.typeText("135")
+            tap(application.navigationBars.buttons["Save"]); beat()
+            tab(application, "Wallet", "钱包"); beat()
+            tap(application.buttons["wallet.add.toolbar"]); beat()
+            let name = application.textFields["Wallet name"]
+            tap(name)
+            name.typeText("Weekend")
+            tap(application.navigationBars.buttons["Save"]); beat()
+            let created = application.buttons["wallet.card.Weekend"]
+            reveal(created, in: application)
+            tap(created); beat()
+            reveal(application.buttons["wallet.details"], in: application)
+            tap(application.buttons["wallet.details"]); beat()
+            reveal(application.buttons["wallet.delete"], in: application)
+            tap(application.buttons["wallet.delete"]); beat()
+            tap(application.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Delete wallet", "wallet.delete")).firstMatch)
+            title(application, "Wallet", "钱包")
+            beat()
+        }
+        tab(application, "Settings", "设置"); beat()
+        tap(application.descendants(matching: .any)["settings.appearance"].firstMatch)
+        tap(application.buttons["Dark"]); beat(1.2)
+        try signal("done", awaiting: "stopped")
+    }
+
+    private func signal(_ name: String, awaiting response: String) throws {
+        let temp = FileManager.default.temporaryDirectory
+        try Data().write(to: temp.appendingPathComponent("ww-\(name)"), options: .atomic)
+        let deadline = Date().addingTimeInterval(45)
+        while Date() < deadline {
+            if FileManager.default.fileExists(atPath: temp.appendingPathComponent("ww-\(response)").path) { return }
+            beat(0.2)
+        }
+        XCTFail("simctl recording handshake timed out at \(name)")
+    }
+
+    private func label(_ english: String, _ simplified: String) -> String { chinese ? simplified : english }
+
+    private func wait(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "Missing element \(element)", file: file, line: line)
+    }
+
+    private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        wait(element, file: file, line: line)
+        element.tap()
+    }
+
+    private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
+        for _ in 0..<5 {
+            if element.exists && element.isHittable { return }
+            let start = application.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.79))
+            let end = application.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.34))
+            start.press(forDuration: 0.06, thenDragTo: end)
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "Could not reveal \(element)")
+    }
+
+    private func title(_ application: XCUIApplication, _ english: String, _ simplified: String) {
+        wait(application.navigationBars[label(english, simplified)])
+    }
+
+    private func tab(_ application: XCUIApplication, _ english: String, _ simplified: String) {
+        tap(application.tabBars.buttons[label(english, simplified)])
+        title(application, english, simplified)
+    }
+
+    private func cancel(_ application: XCUIApplication) {
+        tap(application.navigationBars.buttons[label("Cancel", "取消")])
+    }
+
+    private func back(_ application: XCUIApplication) {
+        let start = application.coordinate(withNormalizedOffset: CGVector(dx: 0.008, dy: 0.44))
+        let end = application.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.44))
+        start.press(forDuration: 0.04, thenDragTo: end)
+    }
+
+    private func capture(_ file: String) {
+        beat(0.55)
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = file
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func beat(_ seconds: TimeInterval = 0.65) {
+        Thread.sleep(forTimeInterval: seconds)
+    }
+}

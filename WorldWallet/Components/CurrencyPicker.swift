@@ -63,7 +63,7 @@ struct CurrencyPicker: View {
                     Spacer()
                     if selected == currency.code { Image(systemName: "checkmark").foregroundStyle(ColorTokens.jade) }
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.plain).accessibilityIdentifier("currency.\(currency.code)")
             Button {
                 withAnimation(MotionSystem.spring(reduced)) {
                     model.prefer { settings in

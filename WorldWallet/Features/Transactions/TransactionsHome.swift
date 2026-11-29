@@ -58,7 +58,7 @@ struct TransactionsHome: View {
                             ForEach(Set(model.wallets.map(\.code)).sorted(), id: \.self) { Text(verbatim: $0).tag(Optional($0)) }
                         }
                         Button("Reset filters") { account = nil; currency = nil; period = .all; query = "" }
-                    }
+                    }.accessibilityIdentifier("ledger.filters")
                 }
                 if !result.totals.isEmpty {
                     Section("Cash flow by currency") {
@@ -87,7 +87,7 @@ struct TransactionsHome: View {
         .scrollContentBackground(.hidden).background(ColorTokens.paper)
         .searchable(text: $query, prompt: "Search entries")
         .navigationTitle("Transactions")
-        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add entry", systemImage: "plus") { add() } } }
+        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add entry", systemImage: "plus") { add() }.accessibilityIdentifier("ledger.add") } }
         .sheet(isPresented: $adding) { EntryEditor(draft: EntryDraft(wallet: model.wallets.first?.id)) }
         .sheet(isPresented: $addingWallet) { WalletEditor(base: model.settings.base) }
         .onChange(of: start) { _, value in if end < value { end = value } }

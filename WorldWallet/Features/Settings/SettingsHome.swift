@@ -17,7 +17,7 @@ struct SettingsHome: View {
                 }
                 Picker("Appearance", selection: setting(\.appearance)) {
                     ForEach(["System", "Light", "Dark"], id: \.self) { Text(LocalizedStringKey($0)).tag($0) }
-                }
+                }.accessibilityIdentifier("settings.appearance")
                 Toggle("Hide amounts", isOn: setting(\.hidden))
                 Toggle("Haptic feedback", isOn: setting(\.haptics))
             }

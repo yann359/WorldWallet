@@ -36,10 +36,10 @@ struct WalletDetail: View {
                 }
             }
             Section {
-                Button("Delete wallet", role: .destructive) { confirm = true }
+                Button("Delete wallet", role: .destructive) { confirm = true }.accessibilityIdentifier("wallet.delete")
             } footer: { Text("A wallet with entries must keep its history until you delete those entries.") }
         }.navigationTitle(wallet.name)
-            .toolbar { Button("Edit") { editor = .wallet } }
+            .toolbar { Button("Edit") { editor = .wallet }.accessibilityIdentifier("wallet.edit") }
             .confirmationDialog("Delete this wallet?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Delete wallet", role: .destructive) {
                     do { try model.deleteWallet(wallet); dismiss() } catch { model.failure = (error as? LedgerError) ?? .save }
