@@ -44,7 +44,9 @@ import SwiftData
         let amount = try AmountFormatter.parse(draft.amount, scale: Currency.byCode[source.code]!.minorUnits, locale: locale)
         let actual = draft.fee.isEmpty ? nil : try AmountFormatter.parse(draft.fee, scale: Currency.byCode[payer.code]!.minorUnits, locale: locale)
         if actual == nil, let rule = draft.rule, rule.operation != draft.operation { throw LedgerError.tariff }
-        let prior = saved?.quote
+        let original = saved.flatMap { entriesByID[$0.transferID] }
+        let prior = original?.wallet?.id == source.id && original?.destination?.id == target.id &&
+            original?.date == draft.date ? saved?.quote : nil
         let reference = prior?.referenceRate ?? fx(source.code, target.code, at: draft.date)
         let feeRate = (saved?.feeWallet == payer.id ? prior?.feeRate : nil) ?? fx(source.code, payer.code, at: draft.date)
         func quote(_ rate: Decimal) throws -> FeeQuote {

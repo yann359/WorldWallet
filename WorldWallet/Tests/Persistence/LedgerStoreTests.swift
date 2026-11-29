@@ -66,6 +66,41 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertEqual(reopened.receipts.count, 3)
     }
 
+    @MainActor func testPendingMissingSourceRateAndTariffRecoverExactlyOnce() async throws {
+        let store = try LocalStore.open(inMemory: true), model = try LedgerViewModel(context: store.mainContext)
+        for (name, code) in [("Funding","CNY"),("ETF","USD")] {
+            var w = WalletDraft(base: code); w.name = name; w.opening = name == "Funding" ? "100" : "0"
+            try model.saveWallet(w, editing: nil, locale: locale)
+        }
+        let target = model.wallets[1], source = model.wallets[0]
+        var terms = PlanTerms(); terms.amount = "10"; terms.schedule.zone = "UTC"
+        terms.schedule.start = Date(timeIntervalSince1970: 1795651200)
+        try RecurringInvestmentService.save(terms, enabled: true, wallet: target, model: model, now: terms.schedule.start)
+        try await RecurringInvestmentService.process(model, now: terms.schedule.start)
+        let item = try XCTUnwrap(model.occurrences.first)
+        XCTAssertEqual(item.problem, LedgerError.wallet.rawValue); XCTAssertTrue(model.entries.isEmpty)
+        terms.source = source.id
+        try RecurringInvestmentService.retry(item, model: model, replacement: terms)
+        XCTAssertEqual(item.problem, LedgerError.rate.rawValue)
+        terms.transferRate = "0.14"
+        try RecurringInvestmentService.retry(item, model: model, replacement: terms)
+        XCTAssertEqual(item.problem, LedgerError.unknownFee.rawValue)
+        XCTAssertEqual(model.balances[source.id], 100)
+        var tariff = FeeRule(platform: "Fixture", operation: .subscribe, currency: "CNY", fixed: 1,
+                             source: "Fictional statement", conditions: "Test purchase")
+        try model.storeRule(tariff); terms.ruleID = tariff.id
+        try RecurringInvestmentService.retry(item, model: model, replacement: terms)
+        let receipt = try XCTUnwrap(model.receipts.values.first)
+        XCTAssertEqual(receipt.quote?.fee, 1); XCTAssertNil(item.problem)
+        XCTAssertEqual(model.balances[source.id], 89); XCTAssertEqual(model.balances[target.id], Decimal(string: "1.4"))
+        tariff.fixed = 3; try model.storeRule(tariff)
+        XCTAssertEqual(receipt.quote?.rule?.fixed, 1)
+        try await RecurringInvestmentService.process(model, now: terms.schedule.start)
+        XCTAssertEqual(model.entries.count, 1)
+        try model.clear()
+        XCTAssertTrue(model.occurrences.isEmpty && model.plans.isEmpty && model.receipts.isEmpty && model.feeRules.isEmpty)
+    }
+
     @MainActor func testExternalFeeSnapshotAndLinkedEdit() throws {
         let store = try LocalStore.open(inMemory: true), model = try LedgerViewModel(context: store.mainContext)
         for code in ["USD","EUR","JPY"] {

@@ -131,7 +131,7 @@ private struct WalletShell: View {
         }
         .animation(MotionSystem.spring(reduced), value: model.notice)
         .animation(MotionSystem.fade(reduced), value: tab)
-        .task(id: phase) {
+        .task(id: "\(phase)-\(model.plans.filter(\.enabled).count)") {
             guard phase == .active else {
                 if model === PlanRefresh.shared { PlanRefresh.schedule(model) }
                 return
@@ -142,7 +142,7 @@ private struct WalletShell: View {
                     try RecurringInvestmentService.retry(item, model: model)
                     await Task.yield()
                 }
-                while !Task.isCancelled {
+                while !Task.isCancelled && model.plans.contains(where: \.enabled) {
                     try await RecurringInvestmentService.process(model)
                     let due = model.plans.filter(\.enabled).map(\.cursor).min()
                     try await Task.sleep(for: .seconds(max(1, min(60, due.map { $0.timeIntervalSinceNow > 0 ? $0.timeIntervalSinceNow : 60 } ?? 60))))

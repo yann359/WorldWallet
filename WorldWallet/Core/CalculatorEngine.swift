@@ -32,7 +32,7 @@ struct CalculatorEngine {
         switch key {
         case "+", "−", "×", "÷":
             if awaitingOperand { operators[operators.count - 1] = key }
-            else { operators.append(key); awaitingOperand = true }
+            else { guard operators.count < 256 else { return false }; operators.append(key); awaitingOperand = true }
         case "=":
             guard !awaitingOperand else { return false }
             let label = expression
@@ -79,14 +79,20 @@ struct CalculatorEngine {
             guard let value = Decimal(string: token, locale: AmountFormatter.posix) else { throw LedgerError.invalidAmount }
             if index == 0 { term = value; continue }
             switch operators[index - 1] {
-            case "×": term *= value
-            case "÷": guard value != 0 else { throw LedgerError.invalidAmount }; term /= value
-            default: sum += term; term = operators[index - 1] == "−" ? -value : value
+            case "×": term = try calculate(term, value, NSDecimalMultiply)
+            case "÷": guard value != 0 else { throw LedgerError.invalidAmount }; term = try calculate(term, value, NSDecimalDivide)
+            default: sum = try calculate(sum, term, NSDecimalAdd); term = operators[index - 1] == "−" ? -value : value
             }
             guard !term.isNaN, !sum.isNaN else { throw LedgerError.invalidAmount }
         }
-        let total = sum + term
-        guard !total.isNaN else { throw LedgerError.invalidAmount }
-        return total
+        return try calculate(sum, term, NSDecimalAdd)
+    }
+
+    private func calculate(_ lhs: Decimal, _ rhs: Decimal,
+                           _ operation: (UnsafeMutablePointer<Decimal>, UnsafePointer<Decimal>, UnsafePointer<Decimal>, Decimal.RoundingMode) -> Decimal.CalculationError) throws -> Decimal {
+        var a = lhs, b = rhs, output = Decimal()
+        let status = operation(&output, &a, &b, .bankers)
+        guard status == .noError || status == .lossOfPrecision, !output.isNaN else { throw LedgerError.invalidAmount }
+        return output
     }
 }

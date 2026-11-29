@@ -52,7 +52,7 @@ struct CalculatorView: View {
                                 engine = CalculatorEngine()
                                 engine.restore(item.result)
                             } label: {
-                                HStack { Text(verbatim: item.expression); Spacer(); Text(verbatim: item.result).bold() }.padding(.vertical, 4)
+                                HStack { Text(verbatim: model.settings.hidden ? "••••" : item.expression); Spacer(); Text(verbatim: model.settings.hidden ? "••••" : item.result).bold() }.padding(.vertical, 4)
                             }
                         }
                     }

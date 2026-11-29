@@ -81,8 +81,12 @@ enum FeeCalculationService {
         } else if let rule {
             try rule.validate()
             guard feeCode == rule.currency else { throw LedgerError.payer }
-            guard let conversion, conversion > 0 else { throw LedgerError.rate }
-            let basis = principal * conversion
+            var basis: Decimal = 0
+            if rule.percent != 0 || !rule.tiers.isEmpty {
+                guard let conversion, conversion > 0 else { throw LedgerError.rate }
+                basis = principal * conversion
+                guard !basis.isNaN else { throw LedgerError.invalidAmount }
+            }
             let percent = rule.tiers.last(where: { $0.threshold <= basis })?.percent ?? rule.percent
             var calculated = max(rule.minimum ?? 0, rule.fixed + basis * percent / 100)
             if let cap = rule.maximum { calculated = min(cap, calculated) }

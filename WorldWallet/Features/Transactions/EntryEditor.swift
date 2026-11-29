@@ -87,10 +87,6 @@ struct EntryEditor: View {
         catch { return .failure(error as? LedgerError ?? .save) }
     }
 
-    private func parsed(_ text: String, _ code: String) -> Decimal? {
-        try? AmountFormatter.parse(text, scale: Currency.byCode[code]?.minorUnits ?? 2, locale: locale)
-    }
-
     private func accountPicker(_ label: LocalizedStringKey, selection: Binding<UUID?>, wallets: [Wallet]) -> some View {
         Picker(selection: selection) {
             Text("Choose wallet").tag(nil as UUID?)
