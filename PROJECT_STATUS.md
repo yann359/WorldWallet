@@ -1,6 +1,6 @@
 # World Wallet · 项目状态
 
-**v0.1.0 基础框架｜2026-11-28｜已配置 GitHub 自动构建与发布。**
+**v0.1.0 基础框架｜2026-11-29｜已通过 iPhone 模拟器测试并发布未签名 IPA。**
 
 World Wallet 用于手动管理跨平台、多币种个人资产。正式首次启动仅建立本地设置，默认基准货币为 CNY，总资产为零。用户可从首页创建第一个钱包。
 
@@ -62,12 +62,13 @@ SwiftData 使用 `WalletSchemaV1` 与 `WalletMigrationPlan`，当前版本为 1.
 | 汇率服务 | Windows 上实际编译并运行工程的 URLSession 提供方，通过 HTTPS 取得 2026-11-27 的 EUR 基准报价 29 条，并完成 USD 到 CNY 交叉换算。数据按运行时请求获取 |
 | 工程结构 | 解析 project.pbxproj，核对 3 个 target、源文件归属、资源路径及共享 scheme 引用。已检查 Info.plist、1024 × 1024 RGB 图标、颜色资源及中英文目录 |
 | Windows SwiftPM | 临时工具链的 swift test 构建驱动返回 fatalError。改用同一工具链的 swiftc 和 XCTest 直接编译及运行同一份测试文件 |
-| Apple 平台 | GitHub macOS Runner 使用 Xcode 26.6 完成 iPhone Release 编译，并打包和验证未签名设备 IPA。模拟器日志发现启动任务退出后 SwiftData 容器被释放，设置对象随即失效。视图模型现在持有容器，数据库仍在主执行器创建和访问。正在复测 |
+| Apple 平台 | GitHub macOS Runner 使用 Xcode 26.6 完成 iPhone Release 编译与 IPA 校验。修复了 SwiftData 容器在启动任务结束时被释放的问题。iOS 26.5 模拟器上 11 项测试全部通过，含 7 项账务单元测试、3 项 SwiftData 集成测试和 1 项界面测试。[回归测试日志](https://github.com/yann359/WorldWallet/actions/runs/46219910988) |
 
 SwiftData 测试使用独立内存容器。UI 测试通过仅 Debug 识别的启动参数使用空白内存容器，并从界面创建自己的测试钱包。
 
 ## GitHub 构建与发布
 
+- v0.1.0 首次发布对应提交 c685782。标签工作流编译与测试成功，Release 下载文件和 Actions Artifact 的 IPA 已分别下载验证，SHA-256 一致，文件大小为 609,344 字节。私有仓库下载需要 GitHub 访问权限。[下载 IPA](https://github.com/yann359/WorldWallet/releases/download/v0.1.0/WorldWallet-v0.1.0.ipa) · [备用 Artifact](https://github.com/yann359/WorldWallet/actions/runs/46220490611/artifacts/15293487567) · [发布日志](https://github.com/yann359/WorldWallet/actions/runs/46220490611)
 - 推送到 main、发起目标为 main 的 Pull Request 或手动运行时，GitHub Actions 使用 macOS 26 的 Xcode 编译原生应用、生成未签名设备 IPA，并在可用的 iPhone 模拟器运行测试。
 - 推送与应用版本一致的 vX.Y.Z 标签时，模拟器测试成功后，工作流将 IPA 和 SHA-256 校验文件发布到同名 GitHub Release，再下载逐项复核。检查包括 ZIP 完整性、Payload 目录、版本、资源、arm64 iPhone 可执行文件和无签名状态。Actions 同时保留 IPA 30 天及构建日志 14 天。
 - 未签名 IPA 需使用有效证书和描述文件重新签名后安装。
@@ -90,7 +91,7 @@ xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet -destination 'plat
 
 ## 已知限制及下一阶段
 
-1. **Apple 平台验收仍待完成。** 首先处理 Xcode 实编译产生的诊断，再验证首启、杀进程重开、转账编辑删除、清空数据、语言切换及断网缓存。当前缺少 Apple 设备运行证据，界面布局和交互效果仍需目测。
+1. **真机验收待完成。** 已在模拟器验证空白首页、创建钱包、标签页导航、转账编辑与删除，以及离线汇率缓存。下一次在签名后的 iPhone 上检查安装、重启后的持久化、语言与外观切换及实际交互动效。
 2. **大账本性能待测。** 启动时需要读取已有账单并在主执行器建索引，占用随记录数增长。大数据量下索引的插入和删除仍涉及数组移动。使用隔离的测试数据，在小屏 iPhone 与 ProMotion 真机分别测量冷启动、滚动、搜索、交互返回及内存峰值；用 Instruments 的 Time Profiler、Allocations 和动画卡顿工具定位问题。当前没有 60/120 FPS 实测结论。
 3. **系统兼容与可访问性待测。** 分别覆盖 iOS 17 和 iOS 18 及以上、VoiceOver、大字号、减弱动态效果、深浅色、键盘和小屏横竖屏。发布前补做真实磁盘存储的重启与未来迁移测试。
 4. **汇率依赖。** 当前提供方的 v1 接口已标记为弃用但仍可用。后续切换来源前先确认新接口的报价日、币种覆盖及交叉汇率，沿用已有失败及缺价策略。[提供方版本说明](https://frankfurter.dev/v1/)
