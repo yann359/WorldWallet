@@ -24,6 +24,10 @@ concurrency:
 
 jobs:
   capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(github.event_name == 'push' && github.ref_type == 'branch' && '["screenshots","video"]' || format('["{0}"]', inputs.mode || 'all')) }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -32,7 +36,7 @@ jobs:
           persist-credentials: false
       - name: Capture World Wallet
         env:
-          CAPTURE_MODE: ${{ inputs.mode || 'all' }}
+          CAPTURE_MODE: ${{ matrix.mode }}
         run: |
           case "$CAPTURE_MODE" in all|screenshots|video|release) ;; *) exit 2 ;; esac
           if [[ "$CAPTURE_MODE" != screenshots ]] && ! command -v ffmpeg >/dev/null; then
@@ -43,7 +47,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: WorldWallet-showcase
+          name: ${{ github.ref_name == 'automation/validate-release' && format('WorldWallet-{0}', matrix.mode) || 'WorldWallet-showcase' }}
           path: |
             docs/screenshots/*/*/*.png
             docs/previews/*.mp4
@@ -54,7 +58,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: showcase-diagnostics
+          name: showcase-diagnostics-${{ matrix.mode }}
           path: |
             ${{ runner.temp }}/ww-*.log
             ${{ runner.temp }}/*.xcresult

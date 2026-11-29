@@ -11,7 +11,7 @@ derived="$RUNNER_TEMP/ww-simulator"
 xcrun simctl boot "$device" 2>&1 | tee "$RUNNER_TEMP/ww-boot.log"
 xcrun simctl bootstatus "$device" -b 2>&1 | tee -a "$RUNNER_TEMP/ww-boot.log"
 xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active \
-  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unknown --batteryLevel 100
+  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
 
 build() {
   xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet -configuration Debug \
