@@ -1,7 +1,5 @@
 name: iOS showcase
 on:
-  push:
-    branches: [automation/validate-release, automation/validate-video]
   workflow_dispatch:
     inputs:
       mode:
@@ -19,15 +17,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-showcase-${{ github.ref }}-${{ github.ref_name == 'automation/validate-release' && github.sha || 'stable' }}
+  group: ios-showcase-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   capture:
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: ${{ fromJSON(github.event_name == 'push' && github.ref_name == 'automation/validate-release' && '["screens-EnglishLight","screens-EnglishDark","screens-ChineseLight","screens-ChineseDark","video"]' || github.event_name == 'push' && '["video"]' || format('["{0}"]', inputs.mode || 'all')) }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -36,38 +30,38 @@ jobs:
           persist-credentials: false
       - name: Capture World Wallet
         env:
-          CAPTURE_MODE: ${{ matrix.mode }}
+          CAPTURE_MODE: ${{ inputs.mode || 'all' }}
         run: |
-          case "$CAPTURE_MODE" in all|screenshots|video|release|screens-*) ;; *) exit 2 ;; esac
+          case "$CAPTURE_MODE" in all|screenshots|video|release) ;; *) exit 2 ;; esac
           if [[ "$CAPTURE_MODE" != screen* ]] && ! command -v ffmpeg >/dev/null; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
           bash .github/scripts/simulator.sh "$CAPTURE_MODE"
       - name: Compose the release artwork from this run's captures
-        if: matrix.mode == 'release'
+        if: inputs.mode == 'release'
         run: |
           python3 -m venv "$RUNNER_TEMP/branding"
           "$RUNNER_TEMP/branding/bin/python" -m pip install --only-binary=:all: --require-hashes -r Scripts/branding-requirements.txt
-          "$RUNNER_TEMP/branding/bin/python" Scripts/compose_branding.py
+          "$RUNNER_TEMP/branding/bin/python" Scripts/compose_branding.py --docs "$RUNNER_TEMP/ww-media"
       - name: Preserve captured media
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           overwrite: true
-          name: ${{ startsWith(github.ref_name, 'automation/validate-') && format('WorldWallet-{0}', matrix.mode) || 'WorldWallet-showcase' }}
+          name: WorldWallet-showcase
           path: |
-            docs/screenshots/*/*/*.png
-            docs/previews/*.mp4
-            docs/previews/*.png
-            docs/previews/*.gif
-            ${{ matrix.mode == 'release' && 'docs/branding/*.png' || '' }}
+            ${{ runner.temp }}/ww-media/screenshots/*/*/*.png
+            ${{ runner.temp }}/ww-media/previews/*.mp4
+            ${{ runner.temp }}/ww-media/previews/*.png
+            ${{ runner.temp }}/ww-media/previews/*.gif
+            ${{ runner.temp }}/ww-media/branding/*.png
           retention-days: 30
       - name: Preserve XCTest results and Runner logs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           overwrite: true
-          name: showcase-diagnostics-${{ matrix.mode }}
+          name: showcase-diagnostics
           path: |
             ${{ runner.temp }}/ww-*.log
             ${{ runner.temp }}/*.xcresult

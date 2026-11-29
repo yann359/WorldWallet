@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | <img src="docs/screenshots/zh-CN/light/02-wallet-home.png" width="230" alt="浅色钱包首页"> | <img src="docs/screenshots/zh-CN/dark/02-wallet-home.png" width="230" alt="深色钱包首页"> | <img src="docs/screenshots/zh-CN/light/07-exchange.png" width="230" alt="货币转换页面"> |
 
-<p align="center"><img src="docs/previews/preview.gif" width="250" alt="切换金额可见性和打开钱包详情的真实录屏"></p>
+<p align="center"><img src="docs/previews/preview.gif" width="250" alt="切换金额可见性和展开钱包卡片的真实录屏"></p>
 
 [完整截图目录](docs/screenshots/) · [精简和完整演示视频](docs/previews/)
 

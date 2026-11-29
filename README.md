@@ -38,7 +38,7 @@ These images and clips show World Wallet running on an iPhone simulator with fic
 | --- | --- | --- |
 | <img src="docs/screenshots/en-US/light/02-wallet-home.png" width="230" alt="Wallet home in light mode"> | <img src="docs/screenshots/en-US/dark/02-wallet-home.png" width="230" alt="Wallet home in dark mode"> | <img src="docs/screenshots/en-US/light/07-exchange.png" width="230" alt="Currency converter"> |
 
-<p align="center"><img src="docs/previews/preview.gif" width="250" alt="A recording of the wallet switching amount visibility and opening wallet details"></p>
+<p align="center"><img src="docs/previews/preview.gif" width="250" alt="A recording of the wallet switching amount visibility and expanding a wallet"></p>
 
 [Full screenshot gallery](docs/screenshots/) · [Quick and full videos](docs/previews/)
 

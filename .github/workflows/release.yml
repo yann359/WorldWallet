@@ -1,6 +1,7 @@
 name: World Wallet release
 on:
   push:
+    branches: [automation/preflight]
     tags: ['v*']
   workflow_dispatch:
 

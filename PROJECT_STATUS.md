@@ -83,7 +83,9 @@ SwiftData 测试使用独立内存容器。UI 测试通过仅 Debug 识别的启
 | 代码改动 | 增加稳定的 UI 自动化标识和 Debug iOS Simulator 内存演示数据。没有数据模型或迁移改动。Release 校验拒绝打包内的演示参数。 |
 | IPA 构建 | 维护分支在 Xcode 26.6 编译 Device Release 并通过未签名 IPA 结构校验。[运行证据](https://github.com/yann359/WorldWallet/actions/runs/46229309989) |
 | 现有正式下载 | v0.1.0 的公开 IPA 为 609,344 字节，SHA-256 为 `b2f425ec7557c4a0f470cce89c9606d0847377e6a8d5586becc990f5d606190e`，重新下载后匹配，验证为 iPhone arm64 未签名包。 |
-| 模拟器 CI、截图及录屏 | 正在验收。首次截图流程在状态栏参数阶段停止，已改用该 Runner 支持的参数。 |
+| 模拟器 CI | Xcode 26.6 / iOS 26.5 / iPhone 17 Pro Max 上 11 项测试全部通过，包括 7 项核心、3 项 SwiftData、1 项首次启动与导航测试。[测试日志](https://github.com/yann359/WorldWallet/actions/runs/46229309928) |
+| 截图 | 四个语言和外观组合各 13 张，均由 iPhone 17 Pro Max 模拟器上的 XCUITest 流程采集。状态栏按同一配置，PNG 为 1320 × 2868。[采集记录](https://github.com/yann359/WorldWallet/actions/runs/46229995649) |
+| 动效 | 精简录屏流程已生成真实 MP4，完整录屏正在验收。初始试跑发现状态栏参数与部分导航选择器不匹配，已按实际 Runner 和可点击区域调整。 |
 | 维护规范 | 更新双语说明、安装、架构、隐私、安全、许可、社区模板、发布指南、长期开发规范和分平台公告草稿。 |
 
 ## 在 Mac 上运行与打包

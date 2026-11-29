@@ -36,6 +36,7 @@ def create(dist):
     # Screens in the checkout may be older than this capture. The release archive uses
     # freshly generated screenshots, plus the approved branding and copy from this commit.
     assets.extend(path for path in Path("docs/branding").glob("*") if path.is_file())
+    assets.append(Path("docs/attribution.md"))
     assets.extend(path for path in Path(f"docs/marketing/{tag}").glob("*") if path.is_file())
     archive = dist / f"WorldWallet-{tag}-showcase.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=4) as stream:

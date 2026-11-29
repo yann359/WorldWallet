@@ -7,11 +7,9 @@ xcodebuild -showsdks
 device="$(xcrun simctl list devices available -j | python3 .github/scripts/choose_simulator.py)"
 destination="platform=iOS Simulator,id=$device"
 derived="$RUNNER_TEMP/ww-simulator"
+media="$RUNNER_TEMP/ww-media"
 
 xcrun simctl boot "$device" 2>&1 | tee "$RUNNER_TEMP/ww-boot.log"
-xcrun simctl bootstatus "$device" -b 2>&1 | tee -a "$RUNNER_TEMP/ww-boot.log"
-xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active \
-  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
 
 build() {
   xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet -configuration Debug \
@@ -27,16 +25,17 @@ run_test() {
 }
 
 build build-for-testing | tee "$RUNNER_TEMP/ww-build-for-testing.log"
+xcrun simctl bootstatus "$device" -b 2>&1 | tee -a "$RUNNER_TEMP/ww-boot.log"
+xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active \
+  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
 mode="${1:-ci}"
 if [[ "$mode" == ci || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests
 fi
 
-if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release || "$mode" == screens-* ]]; then
-  mkdir -p docs/screenshots
-  variants=(EnglishLight EnglishDark ChineseLight ChineseDark)
-  if [[ "$mode" == screens-* ]]; then variants=("${mode#screens-}"); fi
-  for variant in "${variants[@]}"; do
+if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release ]]; then
+  mkdir -p "$media/screenshots"
+  for variant in EnglishLight EnglishDark ChineseLight ChineseDark; do
     appearance=light
     [[ "$variant" != *Dark ]] || appearance=dark
     xcrun simctl ui "$device" appearance "$appearance"
@@ -45,9 +44,9 @@ if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release || "$mode" 
     target="$RUNNER_TEMP/screens-$variant"
     xcrun xcresulttool export attachments --path "$RUNNER_TEMP/screens-$variant.xcresult" --output-path "$target"
     if [[ "$passed" == true ]]; then
-      python3 .github/scripts/collect_screenshots.py "$target" docs/screenshots
+      python3 .github/scripts/collect_screenshots.py "$target" "$media/screenshots"
     else
-      python3 .github/scripts/collect_screenshots.py "$target" docs/screenshots --partial
+      python3 .github/scripts/collect_screenshots.py "$target" "$media/screenshots" --partial
       exit 1
     fi
   done
@@ -55,7 +54,7 @@ fi
 
 if [[ "$mode" == video || "$mode" == all || "$mode" == release ]]; then
   command -v ffmpeg
-  mkdir -p docs/previews
+  mkdir -p "$media/previews"
   xcrun simctl ui "$device" appearance light
   for length in Quick Full; do
     # XCTest and simctl signal each other via the simulator test runner's temporary folder.
@@ -99,12 +98,12 @@ if [[ "$mode" == video || "$mode" == all || "$mode" == release ]]; then
     [[ -f "$runner_dir/tmp/ww-done" && -s "$raw" ]]
     output="$(printf '%s' "$length" | tr '[:upper:]' '[:lower:]')"
     ffmpeg -v error -nostdin -y -i "$raw" -an -vf 'scale=1080:-2:flags=lanczos' \
-      -c:v libx264 -preset fast -crf 19 -pix_fmt yuv420p -movflags +faststart "docs/previews/$output.mp4"
+      -c:v libx264 -preset fast -crf 19 -pix_fmt yuv420p -movflags +faststart "$media/previews/$output.mp4"
     if [[ "$length" == Quick ]]; then
-      ffmpeg -v error -nostdin -y -i docs/previews/quick.mp4 -frames:v 1 docs/previews/cover.png
-      ffmpeg -v error -nostdin -y -i docs/previews/quick.mp4 -t 10 \
+      ffmpeg -v error -nostdin -y -i "$media/previews/quick.mp4" -frames:v 1 "$media/previews/cover.png"
+      ffmpeg -v error -nostdin -y -i "$media/previews/quick.mp4" -t 10 \
         -vf 'fps=10,scale=290:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer' \
-        -loop 0 docs/previews/preview.gif
+        -loop 0 "$media/previews/preview.gif"
     fi
   done
 fi

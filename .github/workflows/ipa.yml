@@ -1,7 +1,5 @@
 name: iOS IPA
 on:
-  push:
-    branches: [automation/preflight]
   workflow_dispatch:
   workflow_call:
     outputs:

@@ -88,23 +88,25 @@ def story(output, name, title, detail, captures, dark=False):
     draw.multiline_text((left + 3, 367), detail, font=text_font(22), fill=accent, spacing=7)
     draw.text((left + 3, 573), "iPhone simulator · fictional demo data",
               font=text_font(17), fill=accent, anchor="lm")
-    x = 636 if len(captures) == 2 else 844
+    x, step, height = (569, 213, 440) if len(captures) == 3 else (636, 278, 518)
     for index, screenshot in enumerate(captures):
-        place_screen(image, DOCS / "screenshots/en-US" / screenshot, x + index * 278, 44 + index * 16, 518)
+        place_screen(image, output.parent / "screenshots/en-US" / screenshot,
+                     x + index * step, (640 - height) // 2 - 14 + index * 12, height)
     write(image, output, name)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--identity-only", action="store_true")
+    parser.add_argument("--docs", type=Path, default=DOCS)
     args = parser.parse_args()
-    output = DOCS / "branding"
+    output = args.docs / "branding"
     output.mkdir(parents=True, exist_ok=True)
     identity(output)
     if not args.identity_only:
         home = "light/02-wallet-home.png"
         story(output, "features", "Your money,\nin view.", "Wallets, exchange and a personal ledger.",
-              [home, "light/07-exchange.png"], dark=True)
+              [home, "light/07-exchange.png", "light/09-cash-flow.png"], dark=True)
         story(output, "light-dark", "Day and night", "A distinct appearance for each mode.",
               [home, "dark/02-wallet-home.png"])
         story(output, "wallets", "A wallet for\neach currency", "Track balances and see your asset mix.",

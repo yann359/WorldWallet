@@ -1,7 +1,7 @@
 name: iOS CI
 on:
   push:
-    branches: [main, automation/preflight]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
