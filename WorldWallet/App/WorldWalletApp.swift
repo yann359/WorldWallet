@@ -136,6 +136,7 @@ private struct WalletShell: View {
                 if model === PlanRefresh.shared { PlanRefresh.schedule(model) }
                 return
             }
+            if model === PlanRefresh.shared { PlanRefresh.schedule(model) }
             do {
                 for item in model.occurrences where item.transferID == nil && model.plans.contains(where: { $0.walletID == item.walletID && $0.enabled }) {
                     try Task.checkCancellation()

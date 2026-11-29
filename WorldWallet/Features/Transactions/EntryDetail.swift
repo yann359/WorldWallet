@@ -7,6 +7,9 @@ struct EntryDetail: View {
     let entry: Transaction
     @State private var edit = false
     @State private var confirm = false
+    @State private var adjusting = false
+    @State private var actual = ""
+    @State private var feeError: LedgerError?
     var body: some View {
         List {
             Section {
@@ -28,6 +31,9 @@ struct EntryDetail: View {
             if let receipt = model.receipts[entry.id], let quote = receipt.quote {
                 Section("Posting details") {
                     FeeBreakdown(quote: quote, source: entry.code, target: entry.destinationCode ?? entry.code, hidden: model.settings.hidden)
+                    if receipt.occurrence != nil {
+                        Button("Record actual fee") { actual = ""; feeError = nil; adjusting = true }
+                    }
                     LabeledContent("Fee wallet", value: model.wallets.first { $0.id == receipt.feeWallet }?.name ?? "")
                 }
             }
@@ -36,6 +42,29 @@ struct EntryDetail: View {
         .navigationTitle("Entry details")
         .toolbar { if !model.isProtected(entry.id) { Button("Edit") { edit = true } } }
         .sheet(isPresented: $edit) { EntryEditor(draft: model.transferDraft(entry), existing: entry) }
+        .sheet(isPresented: $adjusting) {
+            NavigationStack {
+                Form {
+                    TextField("Actual fee", text: $actual).keyboardType(.decimalPad)
+                    if let q = model.receipts[entry.id]?.quote, let source = entry.wallet, let target = entry.destination,
+                       let payer = model.receipts[entry.id]?.feeWallet,
+                       let value = try? AmountFormatter.parse(actual, scale: Currency.byCode[q.feeCode]?.minorUnits ?? 2, locale: locale),
+                       let next = try? FeeCalculationService.quote(principal: q.principal, source: source.code, target: target.code,
+                            rate: q.rate, feeCode: q.feeCode, feeRate: q.feeRate, samePayer: payer == source.id,
+                            mode: q.mode, actual: value, rule: q.rule, reference: q.referenceRate) {
+                        FeeBreakdown(quote: next, source: source.code, target: target.code)
+                    }
+                    FormError(error: feeError)
+                }.navigationTitle("Record actual fee")
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { adjusting = false } }
+                        ToolbarItem(placement: .confirmationAction) { Button("Save") {
+                            do { try model.confirmInvestmentFee(entry, fee: actual, locale: locale); adjusting = false }
+                            catch { feeError = error as? LedgerError ?? .save }
+                        } }
+                    }
+            }.presentationDragIndicator(.visible)
+        }
         .confirmationDialog("Delete this entry and update its wallet balances?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete entry", role: .destructive) {
                 do { try model.deleteEntry(entry); dismiss() } catch { model.failure = .save }

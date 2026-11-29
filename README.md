@@ -27,8 +27,11 @@ A native SwiftUI personal ledger for your money across currencies. Manage wallet
 | Currency exchange | Browse and search 155 currency codes, save favorites, swap currencies and convert both ways using available daily rates. Cached quotes stay on device. Quote coverage varies by pair. |
 | Transactions | Record income, expenses and same- or cross-currency transfers with fees and amounts received. Search and filter entries, and view cash flow by currency. |
 | Settings | Choose a base currency, English or Simplified Chinese, light or dark appearance and haptics. Clear local data after confirmation. |
+| Recurring investments | Schedule local contributions between existing wallets. Review pending entries, retry missing inputs and reconcile actual fees. |
+| Fees | Fixed, percentage, mixed and whole-amount tiers, limits, rounding and a separate paying wallet. The actual fee takes priority. |
+| Calculator | Evaluate Decimal expressions in Transactions, copy the result, reuse history or prefill an entry. |
 
-Records are entered manually. World Wallet does not move money or connect to financial accounts. See [Privacy](PRIVACY.md).
+World Wallet records personal finances locally. A recurring plan must be enabled by the user. [Plans, fees and calculator guide](docs/planned-entries.md) · [Privacy](PRIVACY.md).
 
 ## Screens and motion
 

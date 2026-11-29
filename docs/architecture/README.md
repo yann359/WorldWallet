@@ -8,3 +8,9 @@
 - `Services/` isolates the reference-rate provider. Cross-currency portfolio valuation requires usable quotes for all nonzero balances. Original wallet balances remain available without quotes.
 
 Xcode's shared WorldWallet scheme runs the core, SwiftData and UI tests. The showcase tests use a Debug simulator and an in-memory fixture guarded by two launch arguments. The Release device build excludes the fixture.
+
+## v0.2.0 · Local scheduling and settlement
+
+V2 adds plan, occurrence, classification, tariff, receipt and calculator entities. The V1 model classes remain unchanged. The lightweight migration adds the new tables in the same store. An isolated on-disk V1 fixture exercises opening the upgraded store and replaying old balances. An unreadable store retains its file. Before a production downgrade, restore a compatible backup on an isolated device. A V1 binary cannot read the V2 schema.
+
+A single main-actor model coordinates foreground and background access. Each due instant has a unique plan-and-time key. The cursor, transfer, external fee and occurrence commit in a single save. Failures requiring a user decision retain their original terms. Fee receipts store the gross amount, conversion, fee currency, treatment and applicable rule. Source-paid fees use the original transfer representation, external fees use a linked expense. Only the fee enters expense totals. [Schedule and tariff conventions](../planned-entries.md)

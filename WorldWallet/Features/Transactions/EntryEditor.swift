@@ -41,6 +41,10 @@ struct EntryEditor: View {
                         }
                         FeeFields(actual: $draft.fee, mode: $draft.feeMode, payer: $draft.feePayer, rule: $draft.rule,
                                   source: draft.source, operation: draft.operation)
+                        if let payer = model.wallets.first(where: { $0.id == draft.feePayer }), let source, payer.code != source.code {
+                            HStack { Text("Source to fee currency"); TextField("Automatic", text: $draft.feeExchangeRate)
+                                    .multilineTextAlignment(.trailing).keyboardType(.decimalPad) }
+                        }
                     }
                     Section("Posting preview") {
                         if let source, let target {
@@ -68,8 +72,8 @@ struct EntryEditor: View {
             }.scrollDismissesKeyboard(.interactively)
                 .animation(MotionSystem.spring(reduced), value: draft.kind)
                 .onChange(of: draft.operation) { _, _ in draft.rule = nil }
-                .onChange(of: draft.feePayer) { _, _ in draft.rule = nil; draft.fee = "" }
-                .onChange(of: draft.source) { _, new in if draft.target == new { draft.target = nil } }
+                .onChange(of: draft.feePayer) { _, _ in draft.rule = nil; draft.fee = ""; draft.feeExchangeRate = "" }
+                .onChange(of: draft.source) { _, new in draft.feeExchangeRate = ""; if draft.target == new { draft.target = nil } }
                 .navigationTitle(existing == nil ? "Add entry" : "Edit entry").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

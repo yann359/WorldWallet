@@ -49,7 +49,14 @@ enum FeeRounding: String, CaseIterable, Codable {
     }
 }
 
+struct ContributionSnapshot: Codable, Equatable {
+    let amount: Decimal
+    let currency: String
+    let fundingRate: Decimal
+}
+
 struct FeeQuote: Codable, Equatable {
+    var contribution: ContributionSnapshot?
     let principal: Decimal
     let netPrincipal: Decimal
     let received: Decimal
@@ -60,6 +67,7 @@ struct FeeQuote: Codable, Equatable {
     let referenceRate: Decimal?
     let feeCode: String
     let mode: FeeMode
+    var scheduledEstimate = false
     let actualFee: Bool
     let rule: FeeRule?
     var rateDifference: Decimal? { referenceRate.map { $0 - rate } }

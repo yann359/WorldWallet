@@ -5,6 +5,7 @@ import SwiftData
     static func defaults(_ wallet: Wallet, model: LedgerViewModel) -> PlanTerms {
         var terms = PlanTerms()
         let investment = model.classification(wallet)
+        if ["nasdaq","s&p","纳斯达克","标普"].contains(where: wallet.name.lowercased().contains) { terms.schedule.market = .newYork }
         let hints = investment == .crypto ? ["binance","币安"] : ["alipay","支付宝"]
         let matches = model.wallets.filter { $0.id != wallet.id && hints.contains(where: $0.name.lowercased().contains) }
         if matches.count == 1 { terms.source = matches[0].id }
@@ -22,7 +23,10 @@ import SwiftData
         }
         if let existing {
             let old = try JSONDecoder().decode(PlanTerms.self, from: existing.terms)
-            if existing.enabled && existing.cursor <= now && old != terms { throw LedgerError.backlog }
+            if existing.enabled && existing.cursor <= now && (old != terms || !enabled) {
+                // Known dates must be materialized with the old terms first. An unknown market year can be paused explicitly.
+                if (try? old.schedule.isBookable(existing.cursor)) != nil { throw LedgerError.backlog }
+            }
             if enabled && !existing.enabled || old.schedule != terms.schedule {
                 existing.cursor = terms.schedule.first(onOrAfter: max(now, terms.schedule.calendar.startOfDay(for: terms.schedule.start)))
             }
@@ -50,9 +54,12 @@ import SwiftData
         guard let first = try rate(terms.fundingRate, terms.currency, source.code),
               let second = try rate(terms.transferRate, source.code, target.code) else { throw LedgerError.rate }
         let fee = terms.fee.isEmpty ? nil : try AmountFormatter.parse(terms.fee, scale: Currency.byCode[payer.code]!.minorUnits, locale: AmountFormatter.posix)
-        return try FeeCalculationService.quote(principal: AmountFormatter.rounded(amount * first, scale: Currency.byCode[source.code]!.minorUnits),
+        var quote = try FeeCalculationService.quote(principal: AmountFormatter.rounded(amount * first, scale: Currency.byCode[source.code]!.minorUnits),
             source: source.code, target: target.code, rate: second, feeCode: payer.code, feeRate: rate(terms.payerRate, source.code, payer.code),
             samePayer: payer.id == source.id, mode: terms.feeMode, actual: fee, rule: rule, reference: model.fx(source.code, target.code, at: date))
+        quote.contribution = ContributionSnapshot(amount: amount, currency: terms.currency, fundingRate: first)
+        quote.scheduledEstimate = true
+        return quote
     }
 
     // Save the cursor, occurrence and ledger entries atomically. Work is bounded between cancellation points.
@@ -70,10 +77,11 @@ import SwiftData
             var added: InvestmentOccurrence?
             do {
                 if try terms.schedule.isBookable(due) {
-                    let key = "\(plan.walletID.uuidString)/\(Int(due.timeIntervalSince1970))"
+                    let day = terms.schedule.calendar.dateComponents([.year, .month, .day], from: due)
+                    let key = "\(plan.walletID.uuidString)/\(day.year!)-\(day.month!)-\(day.day!)"
                     let request = FetchDescriptor<InvestmentOccurrence>(predicate: #Predicate { $0.key == key })
                     if try model.context.fetch(request).isEmpty {
-                        let item = InvestmentOccurrence(walletID: plan.walletID, due: due, terms: plan.terms)
+                        let item = InvestmentOccurrence(key: key, walletID: plan.walletID, due: due, terms: plan.terms)
                         item.ruleSnapshot = try model.feeRules.first { $0.id == terms.ruleID }.map { try JSONEncoder().encode($0) }
                         model.context.insert(item)
                         try attempt(item, terms: terms, model: model)

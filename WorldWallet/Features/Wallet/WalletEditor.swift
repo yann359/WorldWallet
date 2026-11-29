@@ -35,7 +35,7 @@ struct WalletEditor: View {
                 }
                 Section {
                     Button { picking = true } label: { LabeledContent("Currency", value: draft.code) }
-                        .disabled(existing.map { model.containsHistory($0.id) } ?? false)
+                        .disabled(existing.map { model.currencyLocked($0.id) } ?? false)
                     TextField("Opening balance", text: $draft.opening).keyboardType(.numbersAndPunctuation)
                         .accessibilityLabel("Opening balance")
                 } header: { Text("Balance") } footer: { Text("Current balance includes the opening balance and all recorded entries.") }

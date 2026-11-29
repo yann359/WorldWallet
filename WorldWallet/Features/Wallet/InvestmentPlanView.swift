@@ -10,6 +10,7 @@ struct InvestmentPlanView: View {
     @State private var tariff: FeeRule?
     @State private var picking = false
     @State private var error: LedgerError?
+    @State private var saving = false
     @State private var replace: InvestmentOccurrence?
     init(wallet: Wallet, terms: PlanTerms, enabled: Bool, rule: FeeRule?) {
         self.wallet = wallet; _terms = State(initialValue: terms)
@@ -96,13 +97,19 @@ struct InvestmentPlanView: View {
             }
             FormError(error: error)
             Button("Save plan") {
-                do {
-                    terms.ruleID = tariff?.id
-                    try RecurringInvestmentService.save(terms, enabled: enabled, wallet: wallet, model: model)
-                    Task { do { try await RecurringInvestmentService.process(model) } catch { model.failure = .save } }
-                    dismiss()
-                } catch { self.error = error as? LedgerError ?? .save }
-            }.accessibilityIdentifier("plan.save")
+                guard !saving else { return }
+                saving = true
+                Task {
+                    defer { saving = false }
+                    do {
+                        try await RecurringInvestmentService.process(model)
+                        terms.ruleID = tariff?.id
+                        try RecurringInvestmentService.save(terms, enabled: enabled, wallet: wallet, model: model)
+                        dismiss()
+                        try await RecurringInvestmentService.process(model)
+                    } catch { self.error = error as? LedgerError ?? .save }
+                }
+            }.disabled(saving).accessibilityIdentifier("plan.save")
         }.navigationTitle("Recurring investment").navigationBarTitleDisplayMode(.inline)
             .animation(MotionSystem.spring(reduced), value: enabled)
             .sheet(isPresented: $picking) { CurrencyPicker(selected: terms.currency) { terms.currency = $0 } }

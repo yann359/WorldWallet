@@ -4471,6 +4471,23 @@
           }
         }
       }
+    },
+    "Record actual fee": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record actual fee"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对实际手续费"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

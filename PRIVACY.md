@@ -8,4 +8,8 @@ When a user refreshes rates, the app sends a fixed HTTPS request to Frankfurter 
 
 刷新汇率时，应用发出固定 HTTPS 请求获取 Frankfurter 的公开 EUR 基准报价。请求中不含钱包名、所选币种、金额、账单或应用用户标识。服务端会接收常规网络连接元数据，汇率缓存保留在设备中。
 
+Recurring schedules, pending and completed contributions, fee statements and the latest 50 calculations are stored in the same local database. Clear local data removes them along with the ledger. Copy result writes to the system clipboard only after a tap. Background refresh performs local bookkeeping. It sends no order to a financial institution.
+
+定投设置、执行记录、手续费规则与近 50 条计算历史都保存在本机数据库，并随清除本地数据一起删除。仅在主动点击复制时写入系统剪贴板。后台检查只做本地记账。
+
 GitHub screenshots and demos use a test-only in-memory ledger and invented sample rates. For privacy or security reports, see [SECURITY.md](SECURITY.md).

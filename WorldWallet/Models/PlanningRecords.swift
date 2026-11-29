@@ -45,8 +45,8 @@ struct PlanTerms: Codable, Equatable {
     var transferID: UUID?
     var credited: String?
     var currency: String?
-    init(walletID: UUID, due: Date, terms: Data) {
-        self.key = "\(walletID.uuidString)/\(Int(due.timeIntervalSince1970))"
+    init(key: String, walletID: UUID, due: Date, terms: Data) {
+        self.key = key
         self.walletID = walletID; self.due = due; self.terms = terms
     }
 }

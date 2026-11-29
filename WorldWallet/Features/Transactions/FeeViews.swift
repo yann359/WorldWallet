@@ -7,10 +7,17 @@ struct FeeBreakdown: View {
     var hidden = false
     var body: some View {
         Group {
+            if let contribution = quote.contribution, contribution.currency != source {
+                row("Contribution", contribution.amount, contribution.currency)
+                row("Contribution to source", contribution.fundingRate, "\(source)/\(contribution.currency)")
+            }
             row("Principal", quote.principal, source)
-            row(quote.actualFee ? "Entered fee" : "Estimated fee", quote.fee, quote.feeCode)
+            row(quote.actualFee && !quote.scheduledEstimate ? "Entered fee" : "Estimated fee", quote.fee, quote.feeCode)
             row("Amount received", quote.received, target)
             row("Source debit", quote.sourceDebit, source)
+            if let rate = quote.feeRate, quote.feeCode != source {
+                row("Source to fee currency", rate, "\(quote.feeCode)/\(source)")
+            }
             if source != target {
                 row("Conversion rate", quote.rate, "\(target)/\(source)")
                 if let spread = quote.rateDifference { row("Reference minus applied rate", spread, "\(target)/\(source)") }

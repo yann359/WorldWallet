@@ -33,6 +33,7 @@ struct EntryDraft {
     var amount = ""
     var received = ""
     var rule: FeeRule?
+    var feeExchangeRate = ""
     var feePayer: UUID?
     var feeMode = FeeMode.extra
     var operation = FeeOperation.transfer
@@ -204,12 +205,21 @@ struct EntryDraft {
         occurrences.contains { $0.walletID == id } || plans.contains { $0.walletID == id && $0.enabled } || entries.contains { $0.wallet?.id == id || $0.destination?.id == id }
     }
 
+    func currencyLocked(_ id: UUID) -> Bool {
+        if containsHistory(id) { return true }
+        let assigned = plans.map(\.terms) + occurrences.filter { $0.transferID == nil }.map(\.terms)
+        return assigned.contains { data in
+            guard let terms = try? JSONDecoder().decode(PlanTerms.self, from: data) else { return true }
+            return terms.source == id || terms.feeWallet == id
+        }
+    }
+
     func saveWallet(_ draft: WalletDraft, editing existing: Wallet?, locale: Locale, eligibility: EligibilityOverride? = nil) throws {
         let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw LedgerError.name }
         guard let currency = Currency.byCode[draft.code] else { throw LedgerError.wallet }
         let opening = try AmountFormatter.parse(draft.opening, scale: currency.minorUnits, signed: true, locale: locale)
-        if let existing, existing.code != draft.code, containsHistory(existing.id) { throw LedgerError.history }
+        if let existing, existing.code != draft.code, currencyLocked(existing.id) { throw LedgerError.history }
         let oldOpening = existing.flatMap { Decimal(string: $0.openingText, locale: AmountFormatter.posix) } ?? 0
         let renamed = existing.map { $0.name != name } ?? false
         let wallet = existing ?? Wallet(name: name, code: draft.code, rank: (wallets.last?.rank ?? -1) + 1)
@@ -276,6 +286,8 @@ struct EntryDraft {
         }
         guard let wallet = wallets.first(where: { $0.id == draft.source }),
               let currency = Currency.byCode[wallet.code] else { throw LedgerError.wallet }
+        let previous = try existing?.posting()
+        let hasReceipt = existing.flatMap { receipts[$0.id] } != nil
         let amount = try AmountFormatter.parse(draft.amount, scale: currency.minorUnits, locale: locale)
         let posting = try Posting(kind: draft.kind, source: wallet.id, code: wallet.code, amount: amount)
         let categoryName = draft.category.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -306,7 +318,8 @@ struct EntryDraft {
         entry.note = draft.note
         entry.updatedAt = .now
         try persist()
-        if existing != nil { try reload(); notice = "Entry saved"; return }
+        if hasReceipt { try reload(); notice = "Entry saved"; return }
+        if let previous { removeProjection(entry.id, at: entries.firstIndex { $0.id == entry.id }, posting: previous) }
         insertProjection(entry, posting: posting)
         if let category, !categories.contains(where: { $0.id == category.id }) {
             categories.append(category)

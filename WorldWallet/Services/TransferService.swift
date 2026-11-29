@@ -31,6 +31,7 @@ import SwiftData
             draft.fee = q.actualFee ? AmountFormatter.storage(q.fee) : ""
             draft.rule = q.rule
             draft.feePayer = receipt.feeWallet == entry.wallet?.id ? nil : receipt.feeWallet
+            draft.feeExchangeRate = q.feeCode != entry.code ? q.feeRate.map(AmountFormatter.storage) ?? "" : ""
             draft.feeMode = q.mode
             draft.operation = FeeOperation(rawValue: receipt.operation) ?? .transfer
         }
@@ -48,7 +49,12 @@ import SwiftData
         let prior = original?.wallet?.id == source.id && original?.destination?.id == target.id &&
             original?.date == draft.date ? saved?.quote : nil
         let reference = prior?.referenceRate ?? fx(source.code, target.code, at: draft.date)
-        let feeRate = (saved?.feeWallet == payer.id ? prior?.feeRate : nil) ?? fx(source.code, payer.code, at: draft.date)
+        let feeRate: Decimal?
+        if payer.code != source.code && !draft.feeExchangeRate.isEmpty {
+            let entered = try AmountFormatter.parse(draft.feeExchangeRate, scale: 15, locale: locale)
+            guard entered > 0 else { throw LedgerError.rate }
+            feeRate = entered
+        } else { feeRate = (saved?.feeWallet == payer.id ? prior?.feeRate : nil) ?? fx(source.code, payer.code, at: draft.date) }
         func quote(_ rate: Decimal) throws -> FeeQuote {
             try FeeCalculationService.quote(principal: amount, source: source.code, target: target.code, rate: rate,
                                             feeCode: payer.code, feeRate: feeRate, samePayer: payer.id == source.id,
@@ -106,6 +112,29 @@ import SwiftData
         } catch { context.rollback(); throw error }
         try reload()
         notice = "Entry saved"
+    }
+
+    func confirmInvestmentFee(_ entry: Transaction, fee: String, locale: Locale) throws {
+        guard let receipt = receipts[entry.id], let key = receipt.occurrence,
+              let item = occurrences.first(where: { $0.key == key }), let old = receipt.quote,
+              let source = entry.wallet, let target = entry.destination else { throw LedgerError.linked }
+        let payer = try lookup(receipt.feeWallet)
+        let actual = try AmountFormatter.parse(fee, scale: Currency.byCode[payer.code]!.minorUnits, locale: locale)
+        var new = try FeeCalculationService.quote(principal: old.principal, source: source.code, target: target.code,
+            rate: old.rate, feeCode: payer.code, feeRate: old.feeRate, samePayer: payer.id == source.id,
+            mode: old.mode, actual: actual, rule: old.rule, reference: old.referenceRate)
+        new.contribution = old.contribution
+        if new.fee > old.fee && old.mode == .extra && balances[payer.id, default: 0] < new.fee - old.fee {
+            throw LedgerError.funds
+        }
+        do {
+            _ = try stage(new, source: source, target: target, payer: payer, date: entry.date,
+                          operation: FeeOperation(rawValue: receipt.operation) ?? .subscribe, note: entry.note,
+                          existing: entry, occurrence: key)
+            item.credited = AmountFormatter.storage(new.received)
+            try persist()
+        } catch { context.rollback(); throw error }
+        try reload()
     }
 
     func storeRule(_ rule: FeeRule) throws {

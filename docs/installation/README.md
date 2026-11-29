@@ -15,3 +15,9 @@ Download both files from the [latest release](https://github.com/yann359/WorldWa
 On a Mac, developers can instead open the Xcode project, select their development team, register the device, and build and run from Xcode. Follow [Apple's registered device distribution guide](https://developer.apple.com/documentation/xcode/distributing-your-app-to-registered-devices/) for exporting a device-signed IPA.
 
 请先校验 IPA，再用官方指南配置 AltServer 和 iPhone 上的 AltStore Classic。打开 **My Apps → +** 选择 IPA，让工具完成签名及安装。留意到期刷新。升级前保持签名账号和应用标识一致，遇到签名冲突时先处理冲突，保留已有账本。
+
+## Existing ledger · 从 v0.1.0 升级
+
+Keep a device backup and the existing signing identity and bundle identifier. Install over the current app. On first launch check the opening balance, transaction count and wallet balances. The new plan tables start empty. Preserve your backup and existing installation if the store reports an error.
+
+升级时请保留设备备份，沿用原签名身份和应用标识，在现有应用上覆盖安装。首次打开后核对原钱包余额和账单。数据库无法打开时保留原安装及备份。需要回退数据库时，应在隔离设备恢复升级前的备份。

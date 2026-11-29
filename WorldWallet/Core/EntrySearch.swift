@@ -37,7 +37,10 @@ struct SearchResult: Sendable {
             if index.isMultiple(of: 256) { try Task.checkCancellation() }
             if filter.includes(entry) {
                 result.ids.append(entry.id)
-                if entry.fee > 0 { result.totals[entry.code, default: FlowTotals()].include(.expense, entry.fee) }
+                if entry.fee > 0, filter.wallet == nil || filter.wallet == entry.source,
+                   filter.currency == nil || filter.currency == entry.code {
+                    result.totals[entry.code, default: FlowTotals()].include(.expense, entry.fee)
+                }
                 if entry.kind != .transfer { result.totals[entry.code, default: FlowTotals()].include(entry.kind, entry.amount) }
             }
         }
