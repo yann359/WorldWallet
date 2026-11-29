@@ -19,6 +19,8 @@ struct TransactionsHome: View {
     @State private var end = Date.now
     @State private var result = SearchResult()
     @State private var limit = 60
+    @State private var calculator = false
+    @State private var prepared: EntryDraft?
     @State private var adding = false
     @State private var addingWallet = false
     @State private var showFilters = false
@@ -88,8 +90,19 @@ struct TransactionsHome: View {
         .scrollContentBackground(.hidden).background(ColorTokens.paper)
         .searchable(text: $query, prompt: "Search entries")
         .navigationTitle("Transactions")
-        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Add entry", systemImage: "plus") { add() }.accessibilityIdentifier("ledger.add") } }
-        .sheet(isPresented: $adding) { EntryEditor(draft: EntryDraft(wallet: model.wallets.first?.id)) }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Calculator", systemImage: "function") { calculator = true }.accessibilityIdentifier("ledger.calculator")
+            }
+            ToolbarItem(placement: .primaryAction) { Button("Add entry", systemImage: "plus") { add() }.accessibilityIdentifier("ledger.add") } }
+        .sheet(isPresented: $calculator, onDismiss: { if prepared != nil { adding = true } }) {
+            CalculatorView { kind, amount in
+                var draft = EntryDraft(kind: kind, wallet: model.wallets.first?.id)
+                draft.amount = amount
+                prepared = draft
+            }
+        }
+        .sheet(isPresented: $adding, onDismiss: { prepared = nil }) { EntryEditor(draft: prepared ?? EntryDraft(wallet: model.wallets.first?.id)) }
         .sheet(isPresented: $addingWallet) { WalletEditor(base: model.settings.base) }
         .onChange(of: start) { _, value in if end < value { end = value } }
         .task(id: request) {

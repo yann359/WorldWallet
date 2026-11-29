@@ -31,6 +31,19 @@ struct WalletEditor: View {
                     TextField("Opening balance", text: $draft.opening).keyboardType(.numbersAndPunctuation)
                         .accessibilityLabel("Opening balance")
                 } header: { Text("Balance") } footer: { Text("Current balance includes the opening balance and all recorded entries.") }
+                if let wallet = existing,
+                   InvestmentClass.classify(type: wallet.typeName, name: wallet.name) != nil || model.plans.contains(where: { $0.walletID == wallet.id }) {
+                    Section {
+                        NavigationLink {
+                            let plan = model.plans.first { $0.walletID == wallet.id }
+                            let terms = plan.flatMap { try? JSONDecoder().decode(PlanTerms.self, from: $0.terms) }
+                                ?? RecurringInvestmentService.defaults(wallet, model: model)
+                            InvestmentPlanView(wallet: wallet, terms: terms, enabled: plan?.enabled ?? false,
+                                               rule: model.feeRules.first { $0.id == terms.ruleID })
+                        } label: { Label("Recurring investment", systemImage: "calendar.badge.clock") }
+                        .accessibilityIdentifier("wallet.plan")
+                    }
+                }
                 Section("Appearance") {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 45))]) {
                         ForEach(icons, id: \.self) { icon in

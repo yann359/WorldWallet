@@ -31,12 +31,24 @@ struct EntryEditor: View {
                         accountPicker("Destination wallet", selection: $draft.target, wallets: model.wallets.filter { $0.id != draft.source })
                         if let target, target.code != source?.code {
                             amountField("Amount received", text: $draft.received, code: target.code)
-                            if let source, let sent = parsed(draft.amount, source.code), sent > 0,
-                               let received = parsed(draft.received, target.code), received > 0 {
-                                LabeledContent("Actual rate", value: "1 \(source.code) = \(CurrencyFormatter.rate(received / sent, locale)) \(target.code)")
+                        }
+                    }
+                }
+                if draft.kind == .transfer {
+                    Section("Fee calculation") {
+                        Picker("Operation", selection: $draft.operation) {
+                            ForEach(FeeOperation.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                        }
+                        FeeFields(actual: $draft.fee, mode: $draft.feeMode, payer: $draft.feePayer, rule: $draft.rule,
+                                  source: draft.source, operation: draft.operation)
+                    }
+                    Section("Posting preview") {
+                        if let source, let target {
+                            switch preview {
+                            case .success(let quote): FeeBreakdown(quote: quote, source: source.code, target: target.code)
+                            case .failure(let issue): Text(LocalizedStringKey(issue.rawValue)).foregroundStyle(.secondary)
                             }
                         }
-                        amountField("Fee", text: $draft.fee, code: source?.code)
                     }
                 }
                 if draft.kind != .transfer {
@@ -55,6 +67,8 @@ struct EntryEditor: View {
                 FormError(error: error)
             }.scrollDismissesKeyboard(.interactively)
                 .animation(MotionSystem.spring(reduced), value: draft.kind)
+                .onChange(of: draft.operation) { _, _ in draft.rule = nil }
+                .onChange(of: draft.feePayer) { _, _ in draft.rule = nil; draft.fee = "" }
                 .onChange(of: draft.source) { _, new in if draft.target == new { draft.target = nil } }
                 .navigationTitle(existing == nil ? "Add entry" : "Edit entry").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -66,6 +80,11 @@ struct EntryEditor: View {
                     }.disabled(submitted || draft.source == nil || draft.amount.isEmpty) }
                 }
         }.presentationDragIndicator(.visible)
+    }
+
+    private var preview: Result<FeeQuote, LedgerError> {
+        do { return .success(try model.preview(draft, locale: locale, saved: existing.flatMap { model.receipts[$0.id] })) }
+        catch { return .failure(error as? LedgerError ?? .save) }
     }
 
     private func parsed(_ text: String, _ code: String) -> Decimal? {

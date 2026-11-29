@@ -1,9 +1,39 @@
 import SwiftUI
 import SwiftData
+import BackgroundTasks
 
 @main struct WorldWalletApp: App {
     var body: some Scene {
         WindowGroup { LocalBootstrap() }
+            .backgroundTask(.appRefresh(PlanRefresh.identifier)) {
+                await PlanRefresh.run()
+            }
+    }
+}
+
+@MainActor private enum PlanRefresh {
+    static let identifier = "app.worldwallet.personal.recurring"
+    static var shared: LedgerViewModel?
+    static func productionModel() throws -> LedgerViewModel {
+        if let shared { return shared }
+        let model = try LedgerViewModel(context: LocalStore.open().mainContext)
+        shared = model
+        return model
+    }
+    static func schedule(_ model: LedgerViewModel) {
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
+        guard let next = model.plans.filter(\.enabled).map(\.cursor).min() else { return }
+        let request = BGAppRefreshTaskRequest(identifier: identifier)
+        request.earliestBeginDate = max(next, Date.now.addingTimeInterval(900))
+        // The user can disable background refresh. Foreground catch-up remains available.
+        try? BGTaskScheduler.shared.submit(request)
+    }
+    static func run() async {
+        guard let model = try? productionModel() else { return }
+        defer { schedule(model) }
+        do { try await RecurringInvestmentService.process(model) }
+        catch is CancellationError { }
+        catch { model.failure = .save }
     }
 }
 
@@ -45,7 +75,12 @@ private struct LocalBootstrap: View {
                 let isolated = false
                 #endif
                 // The view model owns the container's main context and all store access.
-                let store = try LocalStore.open(inMemory: isolated)
+                if !isolated {
+                    let shared = try PlanRefresh.productionModel()
+                    withAnimation(MotionSystem.fade(reduced)) { model = shared }
+                    return
+                }
+                let store = try LocalStore.open(inMemory: true)
                 #if DEBUG && targetEnvironment(simulator)
                 if isolated && arguments.contains("-WorldWalletShowcase") {
                     let environment = ProcessInfo.processInfo.environment
@@ -96,6 +131,25 @@ private struct WalletShell: View {
         }
         .animation(MotionSystem.spring(reduced), value: model.notice)
         .animation(MotionSystem.fade(reduced), value: tab)
+        .task(id: phase) {
+            guard phase == .active else {
+                if model === PlanRefresh.shared { PlanRefresh.schedule(model) }
+                return
+            }
+            do {
+                for item in model.occurrences where item.transferID == nil && model.plans.contains(where: { $0.walletID == item.walletID && $0.enabled }) {
+                    try Task.checkCancellation()
+                    try RecurringInvestmentService.retry(item, model: model)
+                    await Task.yield()
+                }
+                while !Task.isCancelled {
+                    try await RecurringInvestmentService.process(model)
+                    let due = model.plans.filter(\.enabled).map(\.cursor).min()
+                    try await Task.sleep(for: .seconds(max(1, min(60, due.map { $0.timeIntervalSinceNow > 0 ? $0.timeIntervalSinceNow : 60 } ?? 60))))
+                }
+            } catch is CancellationError { }
+            catch { model.failure = .save }
+        }
         .task(id: model.notice) {
             guard model.notice != nil else { return }
             try? await Task.sleep(for: .seconds(2))

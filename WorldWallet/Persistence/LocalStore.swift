@@ -9,15 +9,23 @@ enum WalletSchemaV1: VersionedSchema {
     }
 }
 
+enum WalletSchemaV2: VersionedSchema {
+    static var versionIdentifier: Schema.Version { .init(2, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+        WalletSchemaV1.models + [InvestmentPlan.self, InvestmentOccurrence.self, TransferReceipt.self,
+                                 StoredFeeRule.self, CalculationRecord.self]
+    }
+}
+
 enum WalletMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [WalletSchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [WalletSchemaV1.self, WalletSchemaV2.self] }
+    static var stages: [MigrationStage] { [.lightweight(fromVersion: WalletSchemaV1.self, toVersion: WalletSchemaV2.self)] }
 }
 
 enum LocalStore {
-    @MainActor static func open(inMemory: Bool = false) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: WalletSchemaV1.self)
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
+    @MainActor static func open(inMemory: Bool = false, at url: URL? = nil) throws -> ModelContainer {
+        let schema = Schema(versionedSchema: WalletSchemaV2.self)
+        let config = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) } ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
         if !inMemory {
             try FileManager.default.createDirectory(at: config.url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)

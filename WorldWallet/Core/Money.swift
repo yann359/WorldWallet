@@ -26,6 +26,13 @@ enum AmountFormatter {
 }
 
 enum LedgerError: String, Error {
+    case unknownFee = "Enter the actual fee (including zero) or select an applicable rule."
+    case tariff = "Check the tariff, its source and its conditions."
+    case payer = "Choose a compatible fee wallet. Included fees use the source wallet."
+    case funds = "Insufficient balance."
+    case calendar = "Trading calendar unavailable for this year."
+    case linked = "This entry belongs to a linked posting."
+    case backlog = "Process the outstanding schedule before changing it."
     case invalidAmount = "Enter a valid amount with the currency’s allowed precision."
     case positive = "Enter an amount greater than zero."
     case wallet = "Choose an available wallet."

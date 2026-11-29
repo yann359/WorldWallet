@@ -32,6 +32,10 @@ struct EntryDraft {
     var target: UUID?
     var amount = ""
     var received = ""
+    var rule: FeeRule?
+    var feePayer: UUID?
+    var feeMode = FeeMode.extra
+    var operation = FeeOperation.transfer
     var fee = ""
     var category = ""
     var date = Date.now
@@ -98,7 +102,19 @@ struct EntryDraft {
         }
     }
 
-    private func reload() throws {
+    var plans: [InvestmentPlan] = []
+    var occurrences: [InvestmentOccurrence] = []
+    var receipts: [UUID: TransferReceipt] = [:]
+    var feeRules: [FeeRule] = []
+    var calculations: [CalculationRecord] = []
+
+    func reload() throws {
+        plans = try context.fetch(FetchDescriptor<InvestmentPlan>())
+        occurrences = try context.fetch(FetchDescriptor<InvestmentOccurrence>(sortBy: [SortDescriptor(\.due)]))
+        let saved = try context.fetch(FetchDescriptor<TransferReceipt>())
+        receipts = Dictionary(uniqueKeysWithValues: saved.map { ($0.transferID, $0) })
+        feeRules = try context.fetch(FetchDescriptor<StoredFeeRule>()).map { try JSONDecoder().decode(FeeRule.self, from: $0.contents) }
+        calculations = try context.fetch(FetchDescriptor<CalculationRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)]))
         let accounts = try context.fetch(FetchDescriptor<Wallet>(sortBy: [SortDescriptor(\.rank), SortDescriptor(\.createdAt)]))
         let records = try context.fetch(FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.date, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]))
         var sums: [UUID: Decimal] = [:]
@@ -128,7 +144,7 @@ struct EntryDraft {
                     entry.code, entry.destinationCode, entry.amountText, entry.kindName].compactMap { $0 }.joined(separator: " ")
         return SearchEntry(id: entry.id, source: posting.source, destination: posting.target,
                            code: entry.code, destinationCode: entry.destinationCode, date: entry.date,
-                           kind: posting.kind, amount: posting.amount, text: text)
+                           kind: posting.kind, amount: posting.amount, text: text, fee: posting.fee)
     }
 
     // Both arrays have the same order. This projection is disposable and rebuilt on launch.
@@ -161,7 +177,7 @@ struct EntryDraft {
     }
 
     func containsHistory(_ id: UUID) -> Bool {
-        entries.contains { $0.wallet?.id == id || $0.destination?.id == id }
+        plans.contains { $0.walletID == id } || entries.contains { $0.wallet?.id == id || $0.destination?.id == id }
     }
 
     func saveWallet(_ draft: WalletDraft, editing existing: Wallet?, locale: Locale) throws {
@@ -215,24 +231,19 @@ struct EntryDraft {
     }
 
     func saveEntry(_ draft: EntryDraft, editing existing: Transaction?, locale: Locale) throws {
+        if let existing, isProtected(existing.id) { throw LedgerError.linked }
+        if draft.kind == .transfer {
+            try saveTransfer(draft, existing: existing, locale: locale)
+            return
+        }
         let previous = try existing?.posting()
         guard let wallet = wallets.first(where: { $0.id == draft.source }),
               let currency = Currency.byCode[wallet.code] else { throw LedgerError.wallet }
         let amount = try AmountFormatter.parse(draft.amount, scale: currency.minorUnits, locale: locale)
-        let transfer = draft.kind == .transfer
-        let target = transfer ? wallets.first(where: { $0.id == draft.target }) : nil
-        var received: Decimal = 0
-        var fee: Decimal = 0
-        if transfer {
-            guard let target, let targetCurrency = Currency.byCode[target.code] else { throw LedgerError.destination }
-            received = target.code == wallet.code ? amount : try AmountFormatter.parse(draft.received, scale: targetCurrency.minorUnits, locale: locale)
-            fee = draft.fee.isEmpty ? 0 : try AmountFormatter.parse(draft.fee, scale: currency.minorUnits, locale: locale)
-        }
-        let posting = try Posting(kind: draft.kind, source: wallet.id, code: wallet.code, amount: amount,
-                                  target: target?.id, targetCode: target?.code, received: received, fee: fee)
+        let posting = try Posting(kind: draft.kind, source: wallet.id, code: wallet.code, amount: amount)
         let categoryName = draft.category.trimmingCharacters(in: .whitespacesAndNewlines)
         var category: TransactionCategory?
-        if !transfer {
+        do {
             guard !categoryName.isEmpty else { throw LedgerError.category }
             category = categories.first { $0.kindName == draft.kind.rawValue && $0.name.localizedCaseInsensitiveCompare(categoryName) == .orderedSame }
             if category == nil {
@@ -241,22 +252,24 @@ struct EntryDraft {
                 category = new
             }
         }
+        if let existing { removeReceipt(existing.id) }
         let entry = existing ?? Transaction()
         if existing == nil { context.insert(entry) }
         entry.wallet = wallet
-        entry.destination = target
+        entry.destination = nil
         entry.category = category
         entry.kindName = draft.kind.rawValue
         entry.amountText = AmountFormatter.storage(amount)
         entry.code = wallet.code
-        entry.destinationCode = target?.code
-        entry.receivedText = AmountFormatter.storage(received)
-        entry.feeText = AmountFormatter.storage(fee)
+        entry.destinationCode = nil
+        entry.receivedText = "0"
+        entry.feeText = "0"
         entry.rateText = posting.effectiveRate.map(AmountFormatter.storage)
         entry.date = draft.date
         entry.note = draft.note
         entry.updatedAt = .now
         try persist()
+        if existing != nil { try reload(); notice = "Entry saved"; return }
         if let previous {
             removeProjection(entry.id, at: entries.firstIndex { $0.id == entry.id }, posting: previous)
         }
@@ -270,7 +283,11 @@ struct EntryDraft {
     }
 
     func deleteEntry(_ entry: Transaction) throws {
+        guard !isProtected(entry.id) else { throw LedgerError.linked }
         let id = entry.id
+        if receipts[id] != nil {
+            removeReceipt(id); context.delete(entry); try persist(); try reload(); return
+        }
         let posting = try entry.posting()
         let index = entries.firstIndex { $0.id == id }
         context.delete(entry)
@@ -312,6 +329,11 @@ struct EntryDraft {
         entries.forEach { context.delete($0) }
         categories.forEach { context.delete($0) }
         wallets.forEach { context.delete($0) }
+        try context.delete(model: CalculationRecord.self)
+        try context.delete(model: TransferReceipt.self)
+        try context.delete(model: InvestmentOccurrence.self)
+        try context.delete(model: InvestmentPlan.self)
+        try context.delete(model: StoredFeeRule.self)
         snapshots.forEach { context.delete($0) }
         settings.base = "CNY"
         settings.hidden = false

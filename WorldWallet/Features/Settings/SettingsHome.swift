@@ -20,6 +20,7 @@ struct SettingsHome: View {
                 }.accessibilityIdentifier("settings.appearance")
                 Toggle("Hide amounts", isOn: setting(\.hidden))
                 Toggle("Haptic feedback", isOn: setting(\.haptics))
+                NavigationLink("Fee rules") { FeeRulesView() }.accessibilityIdentifier("settings.fees")
             }
             Section {
                 LabeledContent("Wallets", value: "\(model.wallets.count)")
