@@ -54,6 +54,8 @@ struct EntryDraft {
 }
 
 @MainActor @Observable final class LedgerViewModel {
+    // Keep the container alive for as long as the view model reads its managed objects.
+    private let container: ModelContainer
     let context: ModelContext
     let settings: AppSettings
     private(set) var wallets: [Wallet] = []
@@ -73,6 +75,7 @@ struct EntryDraft {
     var failure: LedgerError?
 
     init(context: ModelContext, service: ExchangeRateService = ExchangeRateService()) throws {
+        container = context.container
         self.context = context
         self.service = service
         context.autosaveEnabled = false

@@ -62,7 +62,7 @@ SwiftData 使用 `WalletSchemaV1` 与 `WalletMigrationPlan`，当前版本为 1.
 | 汇率服务 | Windows 上实际编译并运行工程的 URLSession 提供方，通过 HTTPS 取得 2026-11-27 的 EUR 基准报价 29 条，并完成 USD 到 CNY 交叉换算。数据按运行时请求获取 |
 | 工程结构 | 解析 project.pbxproj，核对 3 个 target、源文件归属、资源路径及共享 scheme 引用。已检查 Info.plist、1024 × 1024 RGB 图标、颜色资源及中英文目录 |
 | Windows SwiftPM | 临时工具链的 swift test 构建驱动返回 fatalError。改用同一工具链的 swiftc 和 XCTest 直接编译及运行同一份测试文件 |
-| Apple 平台 | GitHub macOS Runner 使用 Xcode 26.6 完成 iPhone Release 编译，并打包和验证未签名设备 IPA。首次模拟器测试在启动时触发 SwiftData 崩溃。已移除视图根部多余的容器绑定，统一在主执行器打开数据库，并显式创建本地数据库目录。正在复测 |
+| Apple 平台 | GitHub macOS Runner 使用 Xcode 26.6 完成 iPhone Release 编译，并打包和验证未签名设备 IPA。模拟器日志发现启动任务退出后 SwiftData 容器被释放，设置对象随即失效。视图模型现在持有容器，数据库仍在主执行器创建和访问。正在复测 |
 
 SwiftData 测试使用独立内存容器。UI 测试通过仅 Debug 识别的启动参数使用空白内存容器，并从界面创建自己的测试钱包。
 
