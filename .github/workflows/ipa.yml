@@ -34,6 +34,7 @@ jobs:
         run: bash .github/scripts/build_ipa.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          overwrite: true
           name: WorldWallet-v${{ steps.ipa.outputs.version }}
           path: dist/
           if-no-files-found: error
@@ -42,6 +43,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
+          overwrite: true
           name: ipa-diagnostics
           path: ${{ runner.temp }}/ww-device.log
           retention-days: 14

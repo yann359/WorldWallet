@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-showcase-${{ github.ref }}
+  group: ios-showcase-${{ github.ref }}-${{ github.ref_name == 'automation/validate-release' && github.sha || 'stable' }}
   cancel-in-progress: true
 
 jobs:
@@ -53,6 +53,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
+          overwrite: true
           name: ${{ github.ref_name == 'automation/validate-release' && format('WorldWallet-{0}', matrix.mode) || 'WorldWallet-showcase' }}
           path: |
             docs/screenshots/*/*/*.png
@@ -65,6 +66,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
+          overwrite: true
           name: showcase-diagnostics-${{ matrix.mode }}
           path: |
             ${{ runner.temp }}/ww-*.log

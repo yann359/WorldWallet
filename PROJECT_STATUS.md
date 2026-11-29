@@ -1,10 +1,10 @@
 # World Wallet · 项目状态
 
-**v0.1.0 基础框架｜2026-11-29｜已通过 iPhone 模拟器测试并发布未签名 IPA。**
+**目前正式版本为 v0.1.0。当前阶段为开源项目发布与自动化验收。**
 
 World Wallet 用于手动管理跨平台、多币种个人资产。正式首次启动仅建立本地设置，默认基准货币为 CNY，总资产为零。用户可从首页创建第一个钱包。
 
-## 本次交付
+## 已实现的应用功能
 
 | 模块 | 已写入工程的功能 |
 | --- | --- |
@@ -14,7 +14,7 @@ World Wallet 用于手动管理跨平台、多币种个人资产。正式首次�
 | 设置 | 基准货币、简中/英文/系统语言、浅色/深色/系统外观、金额隐私、触觉、数据数量、二次确认清除、关于和版本 |
 | 工程 | iPhone App、单元测试、UI 测试三个 target，共享 WorldWallet scheme、原生 App 图标、中英文 String Catalog、Foundation 核心的独立 Swift Package |
 
-工程入口为 `WorldWallet.xcodeproj`。业务模块位于 `WorldWallet/Features`，复用界面位于 `Components` 和 `DesignSystem`。本次从空目录建立工程，新增模型、存储与迁移入口、账务规则、汇率服务、视图模型、四个页面、编辑和详情流程、测试及资源。项目使用本地 Git 管理。
+工程入口为 `WorldWallet.xcodeproj`。业务模块位于 `WorldWallet/Features`，复用界面位于 `Components` 和 `DesignSystem`。基础版本包括模型、存储与迁移入口、账务规则、汇率服务、视图模型、四个页签、编辑详情流程、测试及资源。公共源码托管在 GitHub。
 
 ## 技术与数据
 
@@ -52,7 +52,7 @@ SwiftData 使用 `WalletSchemaV1` 与 `WalletMigrationPlan`，当前版本为 1.
 - 开启“减弱动态效果”时停用自定义弹簧、页签关键帧、缩放和滚动数字。成功与失败使用可关闭的触觉，操作结果提供 Toast、表单错误或弹窗。
 - 冷启动显示骨架与进度，并在主执行器打开和访问 SwiftData 主上下文。账单搜索使用可取消的后台任务，列表分批展示，余额和筛选输入有内存索引。
 
-## 编译及测试记录
+## v0.1.0 基础版本的编译及测试记录
 
 | 检查 | 本次结果 |
 | --- | --- |
@@ -68,11 +68,23 @@ SwiftData 测试使用独立内存容器。UI 测试通过仅 Debug 识别的启
 
 ## GitHub 构建与发布
 
-- v0.1.0 首次发布对应提交 c685782。标签工作流编译与测试成功，Release 下载文件和 Actions Artifact 的 IPA 已分别下载验证，SHA-256 一致，文件大小为 609,344 字节。私有仓库下载需要 GitHub 访问权限。[下载 IPA](https://github.com/yann359/WorldWallet/releases/download/v0.1.0/WorldWallet-v0.1.0.ipa) · [备用 Artifact](https://github.com/yann359/WorldWallet/actions/runs/46220490611/artifacts/15293487567) · [发布日志](https://github.com/yann359/WorldWallet/actions/runs/46220490611)
-- 推送到 main、发起目标为 main 的 Pull Request 或手动运行时，GitHub Actions 使用 macOS 26 的 Xcode 编译原生应用、生成未签名设备 IPA，并在可用的 iPhone 模拟器运行测试。
-- 推送与应用版本一致的 vX.Y.Z 标签时，模拟器测试成功后，工作流将 IPA 和 SHA-256 校验文件发布到同名 GitHub Release，再下载逐项复核。检查包括 ZIP 完整性、Payload 目录、版本、资源、arm64 iPhone 可执行文件和无签名状态。Actions 同时保留 IPA 30 天及构建日志 14 天。
-- 未签名 IPA 需使用有效证书和描述文件重新签名后安装。
-- 每次完成新版本时，同时更新 Xcode 工程的 MARKETING_VERSION 与 CURRENT_PROJECT_VERSION、设置页的后备版本号及本文件。提交并同步 main 后推送对应的新标签。工作流从实际构建产物读取版本，标签与应用版本不一致时停止发布。
+- v0.1.0 首次发布对应提交 c685782。标签工作流编译与测试成功，Release 下载文件和 Actions Artifact 的 IPA 已分别下载验证，SHA-256 一致，文件大小为 609,344 字节。IPA 与 SHA-256 已在仓库公开后重新匿名下载并复核。[下载 IPA](https://github.com/yann359/WorldWallet/releases/download/v0.1.0/WorldWallet-v0.1.0.ipa) · [备用 Artifact](https://github.com/yann359/WorldWallet/actions/runs/46220490611/artifacts/15293487567) · [发布日志](https://github.com/yann359/WorldWallet/actions/runs/46220490611)
+- [最新版 Release](https://github.com/yann359/WorldWallet/releases/latest) · [v0.1.0 Release](https://github.com/yann359/WorldWallet/releases/tag/v0.1.0) · [IPA](https://github.com/yann359/WorldWallet/releases/download/v0.1.0/WorldWallet-v0.1.0.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.1.0/WorldWallet-v0.1.0.ipa.sha256)
+- 未签名 IPA 需使用有效证书和描述文件重新签名后安装。真机测试状态见下方。
+- 维护版把普通 CI、手动 IPA、截图和录屏、正式发布拆为可复用工作流。详见[发布清单和失败恢复](docs/releasing.md)。
+
+## 开源审核与本次验证
+
+| 检查 | 本次结果 |
+| --- | --- |
+| 仓库设置 | GitHub 公开仓库，Issues 可用。已更新简介、13 个 Topics、Social Preview，并启用私密漏洞报告、Secret Scanning 和推送保护。GitHub 默认工作流权限为只读，发布 job 单独申请 contents 写入。 |
+| 安全审查 | 检查既有 5 个提交、56 组文件版本、4 份 Actions 日志、8 份可下载历史 Artifacts、2 个正式 Release 文件，未命中已配置的凭据、签名材料或数据库规则。历史 Git 作者元数据含个人邮箱。后续使用仓库级 GitHub 隐私邮箱。Secret Scanning 启用后 API 查询返回 0 条开放告警。 |
+| 许可证 | 所有者确认原创源码与现有图标权利。原创代码及其文档使用 MIT，Logo 和宣传视觉按品牌条款管理。[资源与权利](docs/attribution.md) |
+| 代码改动 | 增加稳定的 UI 自动化标识和 Debug iOS Simulator 内存演示数据。没有数据模型或迁移改动。Release 校验拒绝打包内的演示参数。 |
+| IPA 构建 | 维护分支在 Xcode 26.6 编译 Device Release 并通过未签名 IPA 结构校验。[运行证据](https://github.com/yann359/WorldWallet/actions/runs/46229309989) |
+| 现有正式下载 | v0.1.0 的公开 IPA 为 609,344 字节，SHA-256 为 `b2f425ec7557c4a0f470cce89c9606d0847377e6a8d5586becc990f5d606190e`，重新下载后匹配，验证为 iPhone arm64 未签名包。 |
+| 模拟器 CI、截图及录屏 | 正在验收。首次截图流程在状态栏参数阶段停止，已改用该 Runner 支持的参数。 |
+| 维护规范 | 更新双语说明、安装、架构、隐私、安全、许可、社区模板、发布指南、长期开发规范和分平台公告草稿。 |
 
 ## 在 Mac 上运行与打包
 

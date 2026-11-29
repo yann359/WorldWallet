@@ -27,6 +27,9 @@ def git(*args):
 
 def check(tag):
     version, build = settings(Path(PROJECT).read_text(encoding="utf-8"))
+    settings_view = Path("WorldWallet/Features/Settings/SettingsHome.swift").read_text(encoding="utf-8")
+    if f'?? "{version}"' not in settings_view:
+        raise ValueError("The Settings version fallback must match Xcode")
     if tag:
         if tag != f"v{version}" or git("rev-parse", f"{tag}^{{commit}}") != git("rev-parse", "HEAD"):
             raise ValueError("The release tag must match the Xcode version and checked-out commit")

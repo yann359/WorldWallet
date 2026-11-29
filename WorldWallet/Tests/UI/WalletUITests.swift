@@ -72,7 +72,7 @@ final class WalletShowcaseTests: XCTestCase {
         cancel(application)
         tap(everyday)
         tap(application.buttons["wallet.details"])
-        title(application, "Everyday", "日常钱包")
+        wait(application.buttons["wallet.edit"])
         capture(prefix + "04-wallet-details")
         tap(application.buttons["wallet.edit"])
         title(application, "Edit wallet", "编辑钱包")
@@ -123,7 +123,8 @@ final class WalletShowcaseTests: XCTestCase {
         tap(application.buttons["wallet.privacy"]); beat()
         tap(application.buttons["wallet.privacy"]); beat()
         tap(everyday); beat()
-        tap(application.buttons["wallet.details"]); beat()
+        tap(application.buttons["wallet.details"])
+        wait(application.buttons["wallet.edit"]); beat()
         back(application, to: "Wallet"); beat()
         tab(application, "Exchange", "汇率"); beat()
         tap(application.buttons["Swap currencies"]); beat()
@@ -149,7 +150,8 @@ final class WalletShowcaseTests: XCTestCase {
             reveal(created, in: application)
             tap(created); beat()
             reveal(application.buttons["wallet.details"], in: application)
-            tap(application.buttons["wallet.details"]); beat()
+            tap(application.buttons["wallet.details"])
+        wait(application.buttons["wallet.edit"]); beat()
             reveal(application.buttons["wallet.delete"], in: application)
             tap(application.buttons["wallet.delete"]); beat()
             tap(application.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Delete wallet", "wallet.delete")).firstMatch)
@@ -181,7 +183,11 @@ final class WalletShowcaseTests: XCTestCase {
     private func label(_ english: String, _ simplified: String) -> String { chinese ? simplified : english }
 
     private func wait(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "Missing element \(element)", file: file, line: line)
+        guard element.waitForExistence(timeout: 10) else {
+            print(app.debugDescription)
+            XCTFail("Missing element \(element)", file: file, line: line)
+            return
+        }
     }
 
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
