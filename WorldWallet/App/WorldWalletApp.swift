@@ -180,7 +180,7 @@ private struct WalletShell: View {
         let accounts: [(String, String, String, String, String, AccountType)] = [
             (chinese ? "日常钱包" : "Everyday", "USD", "4280.50", "creditcard", "jade", .bank),
             (chinese ? "欧洲旅行" : "Euro Travel", "EUR", "1820", "airplane", "ocean", .electronic),
-            (chinese ? "东京备用金" : "Tokyo Cash", "JPY", "78000", "banknote", "clay", .cash),
+            (chinese ? "指数基金" : "Index Fund", "JPY", "78000", "chart.line.uptrend.xyaxis", "clay", .investment),
         ]
         let wallets = accounts.enumerated().map { rank, data in
             let wallet = Wallet(name: data.0, code: data.1, rank: rank)
@@ -223,6 +223,16 @@ private struct WalletShell: View {
             context.insert(value)
             quote.quotes.append(value)
         }
+        let rule = FeeRule(platform: chinese ? "示例平台" : "Sample platform", operation: .subscribe, currency: "USD",
+                           fixed: Decimal(25) / 100, percent: 0, source: chinese ? "虚构演示账单" : "Fictional demo statement",
+                           conditions: chinese ? "仅用于演示" : "Demo only")
+        context.insert(try StoredFeeRule(rule))
+        var terms = PlanTerms()
+        terms.source = wallets[0].id; terms.currency = "USD"; terms.amount = "5"; terms.ruleID = rule.id
+        terms.schedule.frequency = .weekly
+        terms.schedule.start = Calendar.current.date(byAdding: .day, value: 7, to: .now)!
+        context.insert(InvestmentPlan(walletID: wallets[2].id, terms: try JSONEncoder().encode(terms),
+                                      cursor: terms.schedule.start, enabled: true))
         try context.save()
     }
 }

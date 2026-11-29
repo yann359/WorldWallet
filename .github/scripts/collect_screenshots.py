@@ -25,8 +25,8 @@ def collect(source, destination, partial=False):
                 if not 1000 <= width < height or filename in screenshots:
                     raise ValueError(f"Invalid dimensions or duplicate name: {readable}")
                 screenshots[filename] = image
-    if not partial and len(screenshots) != 13:
-        raise ValueError(f"Expected 13 screenshots, got {sorted(screenshots)}")
+    if not partial and len(screenshots) != 16:
+        raise ValueError(f"Expected 16 screenshots, got {sorted(screenshots)}")
     if not screenshots:
         return
     output = destination / language / appearance

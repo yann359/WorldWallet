@@ -6,6 +6,7 @@ struct WalletEditor: View {
     @Environment(\.dismiss) private var dismiss
     private let existing: Wallet?
     @State private var draft: WalletDraft
+    @State private var eligibility: EligibilityOverride?
     @State private var picking = false
     @State private var error: LedgerError?
     @State private var submitted = false
@@ -23,6 +24,13 @@ struct WalletEditor: View {
                     Picker("Account type", selection: $draft.type) {
                         ForEach(AccountType.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                     }
+                    if let existing {
+                        Picker("Investment eligibility", selection: Binding(get: {
+                            eligibility ?? model.classifications[existing.id].flatMap { EligibilityOverride(rawValue: $0.choice) } ?? .automatic
+                        }, set: { eligibility = $0 })) {
+                            ForEach(EligibilityOverride.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                        }
+                    }
                     if draft.type == .other { TextField("Custom account type", text: $draft.customType) }
                 }
                 Section {
@@ -32,7 +40,7 @@ struct WalletEditor: View {
                         .accessibilityLabel("Opening balance")
                 } header: { Text("Balance") } footer: { Text("Current balance includes the opening balance and all recorded entries.") }
                 if let wallet = existing,
-                   InvestmentClass.classify(type: wallet.typeName, name: wallet.name) != nil || model.plans.contains(where: { $0.walletID == wallet.id }) {
+                   model.classification(wallet) != nil || model.plans.contains(where: { $0.walletID == wallet.id && $0.enabled }) {
                     Section {
                         NavigationLink {
                             let plan = model.plans.first { $0.walletID == wallet.id }
@@ -73,7 +81,7 @@ struct WalletEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") {
                     guard !submitted else { return }
-                    do { try model.saveWallet(draft, editing: existing, locale: locale); submitted = true; dismiss() }
+                    do { try model.saveWallet(draft, editing: existing, locale: locale, eligibility: eligibility); submitted = true; dismiss() }
                     catch { self.error = (error as? LedgerError) ?? .save }
                 }.disabled(submitted || draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
             }

@@ -1,6 +1,16 @@
 import Foundation
 import SwiftData
 
+enum EligibilityOverride: String, CaseIterable {
+    case automatic = "Automatic", ordinary = "Ordinary wallet", investment = "Investment", crypto = "Crypto platform"
+}
+
+@Model final class WalletClassification {
+    @Attribute(.unique) var walletID: UUID
+    var choice: String
+    init(_ walletID: UUID, _ value: EligibilityOverride) { self.walletID = walletID; choice = value.rawValue }
+}
+
 struct PlanTerms: Codable, Equatable {
     var source: UUID?
     var currency = "CNY"

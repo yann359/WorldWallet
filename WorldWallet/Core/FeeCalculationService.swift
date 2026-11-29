@@ -56,7 +56,7 @@ struct FeeQuote: Codable, Equatable {
     let fee: Decimal
     let sourceDebit: Decimal
     let rate: Decimal
-    let feeRate: Decimal
+    let feeRate: Decimal?
     let referenceRate: Decimal?
     let feeCode: String
     let mode: FeeMode
@@ -97,7 +97,7 @@ enum FeeCalculationService {
               Currency.accepts(debit, code: source), Currency.accepts(received, code: target)
         else { throw LedgerError.invalidAmount }
         return FeeQuote(principal: principal, netPrincipal: net, received: received, fee: fee,
-                        sourceDebit: debit, rate: rate, feeRate: conversion ?? 0, referenceRate: reference,
+                        sourceDebit: debit, rate: rate, feeRate: conversion, referenceRate: reference,
                         feeCode: feeCode, mode: mode, actualFee: actual != nil, rule: rule)
     }
 }

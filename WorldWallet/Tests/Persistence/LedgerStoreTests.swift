@@ -5,6 +5,92 @@ import SwiftData
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
+    @MainActor func testDiskMigrationFromV1PreservesUUIDAndBalances() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("fixture.store")
+        let id: UUID
+        do {
+            let schema = Schema(versionedSchema: WalletSchemaV1.self)
+            let config = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let old = try ModelContainer(for: schema, configurations: [config])
+            let wallet = Wallet(name: "Migration fixture", code: "USD", rank: 0)
+            wallet.openingText = "100"; id = wallet.id
+            let entry = Transaction(); entry.wallet = wallet; entry.code = "USD"; entry.amountText = "26.42"
+            old.mainContext.insert(wallet); old.mainContext.insert(entry)
+            try old.mainContext.save()
+        }
+        let model = try LedgerViewModel(context: LocalStore.open(at: url).mainContext)
+        XCTAssertEqual(model.balances[id], Decimal(string: "73.58"))
+        XCTAssertEqual(model.entries.count, 1); XCTAssertEqual(model.entries[0].wallet?.id, id)
+        XCTAssertTrue(model.plans.isEmpty && model.occurrences.isEmpty && model.feeRules.isEmpty)
+    }
+
+    @MainActor func testCatchUpAtomicFeesPendingAndResume() async throws {
+        let store = try LocalStore.open(inMemory: true)
+        let model = try LedgerViewModel(context: store.mainContext)
+        for (name, balance) in [("Alipay","12"),("ETF","0")] {
+            var draft = WalletDraft(); draft.name = name; draft.opening = balance
+            try model.saveWallet(draft, editing: nil, locale: locale)
+        }
+        let target = model.wallets[1], source = model.wallets[0]
+        var terms = RecurringInvestmentService.defaults(target, model: model)
+        XCTAssertEqual(terms.source, source.id)
+        terms.amount = "5"; terms.fee = "1"; terms.schedule.zone = "UTC"
+        let start = Date(timeIntervalSince1970: 1795651200)
+        terms.schedule.start = start
+        let now = start.addingTimeInterval(172801)
+        try RecurringInvestmentService.save(terms, enabled: true, wallet: target, model: model, now: now)
+        try await RecurringInvestmentService.process(model, now: now)
+        try await RecurringInvestmentService.process(model, now: now)
+        XCTAssertEqual(model.occurrences.count, 3); XCTAssertEqual(model.entries.count, 2)
+        XCTAssertEqual(model.balances[source.id], 0); XCTAssertEqual(model.balances[target.id], 10)
+        let pending = try XCTUnwrap(model.occurrences.last)
+        XCTAssertEqual(pending.problem, LedgerError.funds.rawValue)
+        let totals = try SearchResult.build(model.searchRows, filter: EntryFilter()).totals
+        XCTAssertEqual(totals["CNY"]?.expense, 2); XCTAssertEqual(totals["CNY"]?.income, 0)
+        var deposit = EntryDraft(kind: .income, wallet: source.id); deposit.amount = "6"; deposit.category = "Test"
+        try model.saveEntry(deposit, editing: nil, locale: locale)
+        try RecurringInvestmentService.retry(pending, model: model)
+        try RecurringInvestmentService.retry(pending, model: model)
+        XCTAssertNil(pending.problem); XCTAssertEqual(model.balances[target.id], 15)
+        XCTAssertThrowsError(try model.deleteEntry(try XCTUnwrap(model.entriesByID[pending.transferID!])))
+        try RecurringInvestmentService.save(terms, enabled: false, wallet: target, model: model, now: now)
+        let later = now.addingTimeInterval(864000)
+        try await RecurringInvestmentService.process(model, now: later)
+        try RecurringInvestmentService.save(terms, enabled: true, wallet: target, model: model, now: later)
+        XCTAssertGreaterThanOrEqual(model.plans[0].cursor, later)
+        let reopened = try LedgerViewModel(context: ModelContext(store))
+        XCTAssertEqual(reopened.balances, model.balances)
+        XCTAssertEqual(reopened.receipts.count, 3)
+    }
+
+    @MainActor func testExternalFeeSnapshotAndLinkedEdit() throws {
+        let store = try LocalStore.open(inMemory: true), model = try LedgerViewModel(context: store.mainContext)
+        for code in ["USD","EUR","JPY"] {
+            var draft = WalletDraft(base: code); draft.name = code; draft.opening = "100"
+            try model.saveWallet(draft, editing: nil, locale: locale)
+        }
+        let wallets = model.wallets
+        var entry = EntryDraft(kind: .transfer, wallet: wallets[0].id)
+        entry.amount = "10"; entry.received = "8"; entry.target = wallets[1].id; entry.feePayer = wallets[2].id
+        XCTAssertThrowsError(try model.saveEntry(entry, editing: nil, locale: locale))
+        XCTAssertTrue(model.entries.isEmpty)
+        entry.fee = "2"; try model.saveEntry(entry, editing: nil, locale: locale)
+        let receipt = try XCTUnwrap(model.receipts.values.first), transfer = try XCTUnwrap(model.entriesByID[receipt.transferID])
+        XCTAssertEqual(model.balances[wallets[2].id], 98); XCTAssertEqual(model.balances[wallets[0].id], 90)
+        XCTAssertEqual(model.balances[wallets[1].id], 108)
+        XCTAssertEqual(receipt.quote?.rate, Decimal(string: "0.8"))
+        XCTAssertThrowsError(try model.deleteEntry(try XCTUnwrap(model.entriesByID[receipt.chargeID!])))
+        var updated = model.transferDraft(transfer); updated.fee = "3"
+        try model.saveEntry(updated, editing: transfer, locale: locale)
+        XCTAssertEqual(model.entries.count, 2); XCTAssertEqual(model.balances[wallets[2].id], 97)
+        try model.deleteEntry(transfer)
+        XCTAssertTrue(model.entries.isEmpty && model.receipts.isEmpty)
+        XCTAssertTrue(model.balances.values.allSatisfy { $0 == 100 })
+    }
+
     @MainActor func testRoundTripEditDeleteAndProtectedWallet() throws {
         let container = try LocalStore.open(inMemory: true)
         let model = try LedgerViewModel(context: ModelContext(container))

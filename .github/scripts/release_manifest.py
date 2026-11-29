@@ -26,8 +26,8 @@ def create(dist, media):
         raise ValueError("IPA SHA-256 does not match the checksum file")
 
     assets = sorted((media / "screenshots").glob("*/*/*.png"))
-    if len(assets) != 52:
-        raise ValueError(f"Expected 52 screenshots, found {len(assets)}")
+    if len(assets) != 64:
+        raise ValueError(f"Expected 64 screenshots, found {len(assets)}")
     for name in ("quick.mp4", "full.mp4", "cover.png", "preview.gif"):
         asset = media / "previews" / name
         if not asset.is_file() or not asset.stat().st_size:

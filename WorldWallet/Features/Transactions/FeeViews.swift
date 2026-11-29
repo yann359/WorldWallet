@@ -71,6 +71,7 @@ struct FeeRulesView: View {
                 Button { selected = rule } label: {
                     VStack(alignment: .leading) { Text(verbatim: rule.platform + " · " + rule.currency); Text(verbatim: rule.conditions).font(.caption) }
                 }
+                .accessibilityIdentifier("tariff." + rule.platform)
             }
             Button("Add fee rule", systemImage: "plus") { selected = FeeRule() }
             Text("Use the tariff that applies to your account, product and region. No platform rates are prefilled.").font(.footnote)

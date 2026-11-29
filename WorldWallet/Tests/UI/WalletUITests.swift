@@ -1,6 +1,24 @@
 import XCTest
 
 final class WalletUITests: XCTestCase {
+    func testCalculatorStaysIndependentAndPrefillsWithoutPosting() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WorldWalletUITests","-AppleLanguages","(en)","-AppleLocale","en_US"]
+        app.launch()
+        let add = app.buttons["wallet.add.first"]; XCTAssertTrue(add.waitForExistence(timeout: 12)); add.tap()
+        app.textFields["Wallet name"].tap(); app.textFields["Wallet name"].typeText("Calculator fixture")
+        app.buttons["Save"].tap()
+        app.tabBars.buttons["Transactions"].tap()
+        app.buttons["ledger.calculator"].tap()
+        for key in ["2","+","3","×","4","="] { app.buttons["calc." + key].tap() }
+        XCTAssertEqual(app.staticTexts["calc.result"].label, "14")
+        app.buttons["Use amount"].tap(); app.buttons["Expense"].tap()
+        XCTAssertTrue(app.textFields["Amount"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["Amount"].value as? String, "14")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["No entries yet"].exists)
+    }
+
     func testFourTabsAndFirstWallet() {
         let app = XCUIApplication()
         app.launchArguments = ["-WorldWalletUITests", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -93,6 +111,12 @@ final class WalletShowcaseTests: XCTestCase {
         tab(application, "Transactions", "账单")
         wait(application.staticTexts[label("Cash flow by currency", "按币种统计收支")])
         capture(prefix + "09-cash-flow")
+        tap(application.buttons["ledger.calculator"])
+        for key in ["2","5","×","4","="] { tap(application.buttons["calc." + key]) }
+        wait(application.staticTexts["calc.result"])
+        XCTAssertEqual(application.staticTexts["calc.result"].label, "100")
+        capture(prefix + "14-calculator")
+        tap(application.navigationBars.buttons[label("Close","关闭")])
         let entry = application.descendants(matching: .any)["ledger.entry.\(label("Coffee & treats", "咖啡与点心"))"].firstMatch
         reveal(entry, in: application)
         tap(entry)
@@ -108,6 +132,25 @@ final class WalletShowcaseTests: XCTestCase {
 
         tab(application, "Settings", "设置")
         capture(prefix + "13-settings")
+        tap(application.buttons["settings.fees"])
+        tap(application.buttons["tariff." + label("Sample platform","示例平台")].firstMatch)
+        title(application, "Fee rule", "手续费规则")
+        capture(prefix + "15-fee-rule")
+        cancel(application)
+        try showPlan(application)
+        capture(prefix + "16-recurring-plan")
+    }
+
+    private func showPlan(_ application: XCUIApplication) throws {
+        tab(application, "Wallet", "钱包")
+        let card = application.buttons["wallet.card." + label("Index Fund","指数基金")]
+        reveal(card, in: application); tap(card)
+        reveal(application.buttons["wallet.details"], in: application)
+        openWalletDetails(application)
+        tap(application.buttons["wallet.edit"])
+        let link = application.buttons["wallet.plan"]
+        reveal(link, in: application); tap(link)
+        title(application, "Recurring investment", "定投设置")
     }
 
     func testQuickPreview() throws { try movie(full: false) }
@@ -131,6 +174,9 @@ final class WalletShowcaseTests: XCTestCase {
         tap(application.buttons["currency.EUR"]); beat()
         tab(application, "Transactions", "账单")
         wait(application.staticTexts["Cash flow by currency"]); beat()
+        tap(application.buttons["ledger.calculator"])
+        for key in ["5","×","7","="] { tap(application.buttons["calc." + key]) }
+        beat(); tap(application.navigationBars.buttons["Close"])
         if full {
             let filters = application.descendants(matching: .any)["ledger.filters"].firstMatch
             wait(filters)
@@ -169,6 +215,7 @@ final class WalletShowcaseTests: XCTestCase {
         tab(application, "Settings", "设置"); beat()
         tap(application.descendants(matching: .any)["settings.appearance"].firstMatch)
         tap(application.buttons["Dark"]); beat(1.2)
+        if full { try showPlan(application); beat() }
         try signal("done", awaiting: "stopped")
     }
 

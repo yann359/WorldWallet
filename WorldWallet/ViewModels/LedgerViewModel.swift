@@ -102,6 +102,15 @@ struct EntryDraft {
         }
     }
 
+    var classifications: [UUID: WalletClassification] = [:]
+    func classification(_ wallet: Wallet) -> InvestmentClass? {
+        switch classifications[wallet.id].flatMap({ EligibilityOverride(rawValue: $0.choice) }) ?? .automatic {
+        case .automatic: return InvestmentClass.classify(type: wallet.typeName, name: wallet.name)
+        case .ordinary: return nil
+        case .investment: return .investment
+        case .crypto: return .crypto
+        }
+    }
     var plans: [InvestmentPlan] = []
     var occurrences: [InvestmentOccurrence] = []
     var receipts: [UUID: TransferReceipt] = [:]
@@ -109,6 +118,7 @@ struct EntryDraft {
     var calculations: [CalculationRecord] = []
 
     func reload() throws {
+        classifications = try Dictionary(uniqueKeysWithValues: context.fetch(FetchDescriptor<WalletClassification>()).map { ($0.walletID, $0) })
         plans = try context.fetch(FetchDescriptor<InvestmentPlan>())
         occurrences = try context.fetch(FetchDescriptor<InvestmentOccurrence>(sortBy: [SortDescriptor(\.due)]))
         let saved = try context.fetch(FetchDescriptor<TransferReceipt>())
@@ -157,12 +167,26 @@ struct EntryDraft {
         posting.apply(to: &balances, reversing: true)
     }
 
-    private func insertProjection(_ entry: Transaction, posting: Posting) {
+    func insertProjection(_ entry: Transaction, posting: Posting) {
         let index = entries.firstIndex { $0.date < entry.date || ($0.date == entry.date && $0.createdAt < entry.createdAt) } ?? entries.endIndex
         entries.insert(entry, at: index)
         searchRows.insert(searchEntry(entry, posting), at: index)
         entriesByID[entry.id] = entry
         posting.apply(to: &balances)
+    }
+
+    func publishOccurrence(_ item: InvestmentOccurrence, new: Bool) throws {
+        if new { occurrences.append(item) }
+        guard let id = item.transferID, entriesByID[id] == nil else { revision += 1; return }
+        let descriptor = FetchDescriptor<TransferReceipt>(predicate: #Predicate { $0.transferID == id })
+        guard let receipt = try context.fetch(descriptor).first else { throw LedgerError.save }
+        receipts[id] = receipt
+        for entryID in [id, receipt.chargeID].compactMap({ $0 }) {
+            let lookup = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == entryID })
+            guard let entry = try context.fetch(lookup).first else { throw LedgerError.save }
+            insertProjection(entry, posting: try entry.posting())
+        }
+        revision += 1
     }
 
     func persist() throws {
@@ -177,10 +201,10 @@ struct EntryDraft {
     }
 
     func containsHistory(_ id: UUID) -> Bool {
-        plans.contains { $0.walletID == id } || entries.contains { $0.wallet?.id == id || $0.destination?.id == id }
+        occurrences.contains { $0.walletID == id } || plans.contains { $0.walletID == id && $0.enabled } || entries.contains { $0.wallet?.id == id || $0.destination?.id == id }
     }
 
-    func saveWallet(_ draft: WalletDraft, editing existing: Wallet?, locale: Locale) throws {
+    func saveWallet(_ draft: WalletDraft, editing existing: Wallet?, locale: Locale, eligibility: EligibilityOverride? = nil) throws {
         let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw LedgerError.name }
         guard let currency = Currency.byCode[draft.code] else { throw LedgerError.wallet }
@@ -189,6 +213,15 @@ struct EntryDraft {
         let oldOpening = existing.flatMap { Decimal(string: $0.openingText, locale: AmountFormatter.posix) } ?? 0
         let renamed = existing.map { $0.name != name } ?? false
         let wallet = existing ?? Wallet(name: name, code: draft.code, rank: (wallets.last?.rank ?? -1) + 1)
+        if eligibility == .ordinary && plans.contains(where: { $0.walletID == wallet.id && $0.enabled }) { throw LedgerError.pauseFirst }
+        var override = classifications[wallet.id]
+        if let eligibility {
+            if eligibility == .automatic {
+                if let override { context.delete(override) }
+                override = nil
+            } else if let override { override.choice = eligibility.rawValue }
+            else { let item = WalletClassification(wallet.id, eligibility); context.insert(item); override = item }
+        }
         wallet.name = name
         wallet.code = draft.code
         wallet.openingText = AmountFormatter.storage(opening)
@@ -199,6 +232,7 @@ struct EntryDraft {
         wallet.updatedAt = .now
         if existing == nil { context.insert(wallet) }
         try persist()
+        classifications[wallet.id] = override
         if existing == nil { wallets.append(wallet) }
         balances[wallet.id, default: 0] += opening - oldOpening
         if renamed {
@@ -215,9 +249,13 @@ struct EntryDraft {
         guard !containsHistory(wallet.id) else { throw LedgerError.history }
         let id = wallet.id
         let index = wallets.firstIndex { $0.id == id }
+        let plan = plans.first { $0.walletID == id }
+        if let plan { context.delete(plan) }
+        if let override = classifications[id] { context.delete(override) }
         context.delete(wallet)
         try persist()
         if let index { wallets.remove(at: index) }
+        plans.removeAll { $0.walletID == id }; classifications[id] = nil
         balances[id] = nil
         revision += 1
         notice = "Wallet deleted"
@@ -236,7 +274,6 @@ struct EntryDraft {
             try saveTransfer(draft, existing: existing, locale: locale)
             return
         }
-        let previous = try existing?.posting()
         guard let wallet = wallets.first(where: { $0.id == draft.source }),
               let currency = Currency.byCode[wallet.code] else { throw LedgerError.wallet }
         let amount = try AmountFormatter.parse(draft.amount, scale: currency.minorUnits, locale: locale)
@@ -270,9 +307,6 @@ struct EntryDraft {
         entry.updatedAt = .now
         try persist()
         if existing != nil { try reload(); notice = "Entry saved"; return }
-        if let previous {
-            removeProjection(entry.id, at: entries.firstIndex { $0.id == entry.id }, posting: previous)
-        }
         insertProjection(entry, posting: posting)
         if let category, !categories.contains(where: { $0.id == category.id }) {
             categories.append(category)
@@ -329,11 +363,12 @@ struct EntryDraft {
         entries.forEach { context.delete($0) }
         categories.forEach { context.delete($0) }
         wallets.forEach { context.delete($0) }
-        try context.delete(model: CalculationRecord.self)
-        try context.delete(model: TransferReceipt.self)
-        try context.delete(model: InvestmentOccurrence.self)
-        try context.delete(model: InvestmentPlan.self)
-        try context.delete(model: StoredFeeRule.self)
+        try context.fetch(FetchDescriptor<WalletClassification>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<CalculationRecord>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<TransferReceipt>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<InvestmentOccurrence>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<InvestmentPlan>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<StoredFeeRule>()).forEach { context.delete($0) }
         snapshots.forEach { context.delete($0) }
         settings.base = "CNY"
         settings.hidden = false

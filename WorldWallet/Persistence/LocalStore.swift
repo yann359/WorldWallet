@@ -13,7 +13,7 @@ enum WalletSchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { .init(2, 0, 0) }
     static var models: [any PersistentModel.Type] {
         WalletSchemaV1.models + [InvestmentPlan.self, InvestmentOccurrence.self, TransferReceipt.self,
-                                 StoredFeeRule.self, CalculationRecord.self]
+                                 StoredFeeRule.self, CalculationRecord.self, WalletClassification.self]
     }
 }
 

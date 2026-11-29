@@ -32,6 +32,7 @@ enum LedgerError: String, Error {
     case funds = "Insufficient balance."
     case calendar = "Trading calendar unavailable for this year."
     case linked = "This entry belongs to a linked posting."
+    case pauseFirst = "Pause the active plan before changing eligibility."
     case backlog = "Process the outstanding schedule before changing it."
     case invalidAmount = "Enter a valid amount with the currency’s allowed precision."
     case positive = "Enter an amount greater than zero."
