@@ -132,13 +132,23 @@ final class WalletShowcaseTests: XCTestCase {
         tab(application, "Transactions", "账单")
         wait(application.staticTexts["Cash flow by currency"]); beat()
         if full {
-            tap(application.descendants(matching: .any)["ledger.filters"].firstMatch); beat()
+            let filters = application.descendants(matching: .any)["ledger.filters"].firstMatch
+            wait(filters)
+            filters.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            wait(application.descendants(matching: .any).matching(
+                NSPredicate(format: "label BEGINSWITH %@", "Date range")
+            ).firstMatch)
+            beat()
             tap(application.buttons["ledger.add"]); beat()
             tap(application.segmentedControls.buttons["Income"])
+            let category = application.textFields["Category name"]
+            tap(category)
+            category.typeText("Freelance")
             let amount = application.textFields["Amount"]
             tap(amount)
             amount.typeText("135")
             tap(application.navigationBars.buttons["Save"]); beat()
+            XCTAssertFalse(application.navigationBars["Add entry"].exists, "The entry should have been saved")
             tab(application, "Wallet", "钱包"); beat()
             tap(application.buttons["wallet.add.toolbar"]); beat()
             let name = application.textFields["Wallet name"]

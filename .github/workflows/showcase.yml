@@ -1,7 +1,7 @@
 name: iOS showcase
 on:
   push:
-    branches: [automation/validate-release]
+    branches: [automation/validate-release, automation/validate-video]
   workflow_dispatch:
     inputs:
       mode:
@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ${{ fromJSON(github.event_name == 'push' && github.ref_type == 'branch' && '["screens-EnglishLight","screens-EnglishDark","screens-ChineseLight","screens-ChineseDark","video"]' || format('["{0}"]', inputs.mode || 'all')) }}
+        mode: ${{ fromJSON(github.event_name == 'push' && github.ref_name == 'automation/validate-release' && '["screens-EnglishLight","screens-EnglishDark","screens-ChineseLight","screens-ChineseDark","video"]' || github.event_name == 'push' && '["video"]' || format('["{0}"]', inputs.mode || 'all')) }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -54,7 +54,7 @@ jobs:
         if: always()
         with:
           overwrite: true
-          name: ${{ github.ref_name == 'automation/validate-release' && format('WorldWallet-{0}', matrix.mode) || 'WorldWallet-showcase' }}
+          name: ${{ startsWith(github.ref_name, 'automation/validate-') && format('WorldWallet-{0}', matrix.mode) || 'WorldWallet-showcase' }}
           path: |
             docs/screenshots/*/*/*.png
             docs/previews/*.mp4
