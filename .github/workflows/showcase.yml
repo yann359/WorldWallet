@@ -34,7 +34,10 @@ jobs:
         env:
           CAPTURE_MODE: ${{ inputs.mode || 'all' }}
         run: |
-          case "$CAPTURE_MODE" in all|screenshots|video) ;; *) exit 2 ;; esac
+          case "$CAPTURE_MODE" in all|screenshots|video|release) ;; *) exit 2 ;; esac
+          if [[ "$CAPTURE_MODE" != screenshots ]] && ! command -v ffmpeg >/dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
+          fi
           bash .github/scripts/simulator.sh "$CAPTURE_MODE"
       - name: Preserve captured media
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

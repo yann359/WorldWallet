@@ -8,10 +8,10 @@ device="$(xcrun simctl list devices available -j | python3 .github/scripts/choos
 destination="platform=iOS Simulator,id=$device"
 derived="$RUNNER_TEMP/ww-simulator"
 
-xcrun simctl boot "$device"
-xcrun simctl bootstatus "$device" -b
+xcrun simctl boot "$device" 2>&1 | tee "$RUNNER_TEMP/ww-boot.log"
+xcrun simctl bootstatus "$device" -b 2>&1 | tee -a "$RUNNER_TEMP/ww-boot.log"
 xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active \
-  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unknown --batteryLevel 100
 
 build() {
   xcodebuild -project WorldWallet.xcodeproj -scheme WorldWallet -configuration Debug \
@@ -28,11 +28,11 @@ run_test() {
 
 build build-for-testing | tee "$RUNNER_TEMP/ww-build-for-testing.log"
 mode="${1:-ci}"
-if [[ "$mode" == ci || "$mode" == all ]]; then
+if [[ "$mode" == ci || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests
 fi
 
-if [[ "$mode" == screenshots || "$mode" == all ]]; then
+if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release ]]; then
   mkdir -p docs/screenshots
   for variant in EnglishLight EnglishDark ChineseLight ChineseDark; do
     appearance=light
@@ -45,7 +45,7 @@ if [[ "$mode" == screenshots || "$mode" == all ]]; then
   done
 fi
 
-if [[ "$mode" == video || "$mode" == all ]]; then
+if [[ "$mode" == video || "$mode" == all || "$mode" == release ]]; then
   command -v ffmpeg
   mkdir -p docs/previews
   xcrun simctl ui "$device" appearance light
