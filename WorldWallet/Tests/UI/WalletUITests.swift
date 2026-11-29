@@ -71,15 +71,15 @@ final class WalletShowcaseTests: XCTestCase {
         capture(prefix + "03-add-wallet")
         cancel(application)
         tap(everyday)
-        tap(application.buttons["wallet.details"])
-        wait(application.buttons["wallet.edit"])
+        openWalletDetails(application)
         capture(prefix + "04-wallet-details")
         tap(application.buttons["wallet.edit"])
         title(application, "Edit wallet", "编辑钱包")
         capture(prefix + "05-edit-wallet")
         cancel(application)
-        back(application, to: label("Wallet", "钱包"))
+        back(application, showing: application.buttons["wallet.add.toolbar"])
         tap(everyday)
+        application.swipeUp(velocity: .slow)
         reveal(application.staticTexts["wallet.allocation"], in: application)
         capture(prefix + "06-asset-mix")
 
@@ -98,7 +98,7 @@ final class WalletShowcaseTests: XCTestCase {
         tap(entry)
         title(application, "Entry details", "账单详情")
         capture(prefix + "10-entry-details")
-        back(application, to: label("Transactions", "账单"))
+        back(application, showing: application.buttons["ledger.add"])
         tap(application.buttons["ledger.add"])
         title(application, "Add entry", "记一笔")
         capture(prefix + "11-expense")
@@ -123,9 +123,8 @@ final class WalletShowcaseTests: XCTestCase {
         tap(application.buttons["wallet.privacy"]); beat()
         tap(application.buttons["wallet.privacy"]); beat()
         tap(everyday); beat()
-        tap(application.buttons["wallet.details"])
-        wait(application.buttons["wallet.edit"]); beat()
-        back(application, to: "Wallet"); beat()
+        openWalletDetails(application); beat()
+        back(application, showing: application.buttons["wallet.add.toolbar"]); beat()
         tab(application, "Exchange", "汇率"); beat()
         tap(application.buttons["Swap currencies"]); beat()
         tap(application.buttons["exchange.from"]); beat()
@@ -150,8 +149,7 @@ final class WalletShowcaseTests: XCTestCase {
             reveal(created, in: application)
             tap(created); beat()
             reveal(application.buttons["wallet.details"], in: application)
-            tap(application.buttons["wallet.details"])
-        wait(application.buttons["wallet.edit"]); beat()
+            openWalletDetails(application); beat()
             reveal(application.buttons["wallet.delete"], in: application)
             tap(application.buttons["wallet.delete"]); beat()
             tap(application.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Delete wallet", "wallet.delete")).firstMatch)
@@ -218,13 +216,23 @@ final class WalletShowcaseTests: XCTestCase {
         tap(application.navigationBars.buttons[label("Cancel", "取消")])
     }
 
-    private func back(_ application: XCUIApplication, to title: String) {
+    private func openWalletDetails(_ application: XCUIApplication) {
+        let link = application.buttons["wallet.details"]
+        wait(link)
+        // The link's label and arrow are tappable, with flexible space between them.
+        link.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        wait(application.buttons["wallet.edit"])
+    }
+
+    private func back(_ application: XCUIApplication, showing destination: XCUIElement) {
         let start = application.coordinate(withNormalizedOffset: CGVector(dx: 0.008, dy: 0.44))
         let end = application.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.44))
         start.press(forDuration: 0.04, thenDragTo: end)
-        let destination = application.navigationBars[title]
         if !destination.waitForExistence(timeout: 2) {
-            tap(application.navigationBars.firstMatch.buttons.firstMatch)
+            let back = application.navigationBars.firstMatch.buttons.matching(
+                NSPredicate(format: "identifier != %@ AND label != %@", "wallet.edit", label("Edit", "编辑"))
+            ).firstMatch
+            tap(back)
         }
         wait(destination)
     }

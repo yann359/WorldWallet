@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ${{ fromJSON(github.event_name == 'push' && github.ref_type == 'branch' && '["screenshots","video"]' || format('["{0}"]', inputs.mode || 'all')) }}
+        mode: ${{ fromJSON(github.event_name == 'push' && github.ref_type == 'branch' && '["screens-EnglishLight","screens-EnglishDark","screens-ChineseLight","screens-ChineseDark","video"]' || format('["{0}"]', inputs.mode || 'all')) }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -38,8 +38,8 @@ jobs:
         env:
           CAPTURE_MODE: ${{ matrix.mode }}
         run: |
-          case "$CAPTURE_MODE" in all|screenshots|video|release) ;; *) exit 2 ;; esac
-          if [[ "$CAPTURE_MODE" != screenshots ]] && ! command -v ffmpeg >/dev/null; then
+          case "$CAPTURE_MODE" in all|screenshots|video|release|screens-*) ;; *) exit 2 ;; esac
+          if [[ "$CAPTURE_MODE" != screen* ]] && ! command -v ffmpeg >/dev/null; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
           bash .github/scripts/simulator.sh "$CAPTURE_MODE"

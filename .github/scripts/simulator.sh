@@ -32,9 +32,11 @@ if [[ "$mode" == ci || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests
 fi
 
-if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release ]]; then
+if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release || "$mode" == screens-* ]]; then
   mkdir -p docs/screenshots
-  for variant in EnglishLight EnglishDark ChineseLight ChineseDark; do
+  variants=(EnglishLight EnglishDark ChineseLight ChineseDark)
+  if [[ "$mode" == screens-* ]]; then variants=("${mode#screens-}"); fi
+  for variant in "${variants[@]}"; do
     appearance=light
     [[ "$variant" != *Dark ]] || appearance=dark
     xcrun simctl ui "$device" appearance "$appearance"
@@ -98,9 +100,11 @@ if [[ "$mode" == video || "$mode" == all || "$mode" == release ]]; then
     output="$(printf '%s' "$length" | tr '[:upper:]' '[:lower:]')"
     ffmpeg -v error -nostdin -y -i "$raw" -an -vf 'scale=1080:-2:flags=lanczos' \
       -c:v libx264 -preset fast -crf 19 -pix_fmt yuv420p -movflags +faststart "docs/previews/$output.mp4"
+    if [[ "$length" == Quick ]]; then
+      ffmpeg -v error -nostdin -y -i docs/previews/quick.mp4 -frames:v 1 docs/previews/cover.png
+      ffmpeg -v error -nostdin -y -i docs/previews/quick.mp4 -t 10 \
+        -vf 'fps=10,scale=290:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer' \
+        -loop 0 docs/previews/preview.gif
+    fi
   done
-  ffmpeg -v error -nostdin -y -i docs/previews/quick.mp4 -frames:v 1 docs/previews/cover.png
-  ffmpeg -v error -nostdin -y -i docs/previews/quick.mp4 -t 10 \
-    -vf 'fps=10,scale=290:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer' \
-    -loop 0 docs/previews/preview.gif
 fi

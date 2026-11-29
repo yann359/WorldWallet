@@ -8,7 +8,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/yann359/WorldWallet)](https://github.com/yann359/WorldWallet/releases/latest)
 [![iOS CI](https://github.com/yann359/WorldWallet/actions/workflows/ios.yml/badge.svg)](https://github.com/yann359/WorldWallet/actions/workflows/ios.yml)
 [![License](https://img.shields.io/badge/license-MIT-0D6552)](LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/yann359/WorldWallet)](https://github.com/yann359/WorldWallet/stargazers)
+[![GitHub Stars](https://img.shields.io/github/stars/yann359/WorldWallet)](https://github.com/yann359/WorldWallet)
 [![GitHub Downloads](https://img.shields.io/github/downloads/yann359/WorldWallet/total)](https://github.com/yann359/WorldWallet/releases)
 
 <img align="right" width="92" src="docs/branding/logo.png" alt="World Wallet 应用图标">
