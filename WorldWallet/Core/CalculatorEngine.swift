@@ -37,7 +37,7 @@ struct CalculatorEngine {
             guard !awaitingOperand else { return false }
             let label = expression
             do { numbers = [AmountFormatter.storage(try evaluate())]; operators = []; finished = true; completedExpression = label }
-            catch { error = true }
+            catch { self.error = true }
         case "⌫":
             if awaitingOperand { operators.removeLast(); awaitingOperand = false }
             else {
