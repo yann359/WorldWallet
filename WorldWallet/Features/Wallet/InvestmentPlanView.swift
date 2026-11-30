@@ -112,6 +112,16 @@ struct InvestmentPlanView: View {
             }.disabled(saving).accessibilityIdentifier("plan.save")
         }.navigationTitle("Recurring investment").navigationBarTitleDisplayMode(.inline)
             .animation(MotionSystem.spring(reduced), value: enabled)
+            .onChange(of: terms.source) { old, new in
+                let previous = model.wallets.first { $0.id == old }?.code
+                let current = model.wallets.first { $0.id == new }?.code
+                if previous != current {
+                    terms.fundingRate = ""; terms.transferRate = ""; terms.payerRate = ""
+                    if terms.feeWallet == nil { terms.fee = ""; tariff = nil }
+                }
+            }
+            .onChange(of: terms.currency) { _, _ in terms.fundingRate = "" }
+            .onChange(of: terms.feeWallet) { _, _ in terms.fee = ""; terms.payerRate = ""; tariff = nil }
             .sheet(isPresented: $picking) { CurrencyPicker(selected: terms.currency) { terms.currency = $0 } }
             .confirmationDialog("Use these terms for this pending entry?", isPresented: Binding(get: { replace != nil }, set: { if !$0 { replace = nil } })) {
                 Button("Confirm") { if let replace { retry(replace, useCurrent: true) } }

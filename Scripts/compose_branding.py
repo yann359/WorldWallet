@@ -113,8 +113,8 @@ def main():
               [home, "light/06-asset-mix.png"])
         story(output, "exchange", "Currency\nconversion", "Compare amounts using daily reference rates.",
               ["light/07-exchange.png", "light/08-currency-picker.png"], dark=True)
-        story(output, "ledger", "A clearer\npersonal ledger", "See income, expenses and cash flow.",
-              ["light/09-cash-flow.png", "light/10-entry-details.png"])
+        story(output, "ledger", "Plan and\nrecord", "Schedule contributions.\nCalculate an entry before saving.",
+              ["light/16-recurring-plan.png", "light/14-calculator.png"])
         story(output, "social-cover", "World Wallet\nfor iPhone", "Your money. Your currencies. One wallet.",
               [home, "dark/07-exchange.png"], dark=True)
 

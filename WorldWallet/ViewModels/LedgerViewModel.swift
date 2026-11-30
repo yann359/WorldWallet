@@ -53,7 +53,7 @@ struct EntryDraft: Identifiable {
         target = entry.destination?.id
         amount = entry.amountText
         received = entry.receivedText
-        fee = entry.feeText
+        fee = entry.kindName == EntryKind.transfer.rawValue ? entry.feeText : ""
         category = entry.category?.name ?? ""
         date = entry.date
         note = entry.note

@@ -83,7 +83,15 @@ struct EntryEditor: View {
                 .onAppear { if existing == nil && draft.rule == nil { selectDefault() } }
                 .onChange(of: draft.operation) { _, _ in selectDefault() }
                 .onChange(of: draft.feePayer) { _, _ in selectDefault(); draft.fee = ""; draft.feeExchangeRate = "" }
-                .onChange(of: draft.source) { _, new in selectDefault(); draft.feeExchangeRate = ""; if draft.target == new { draft.target = nil } }
+                .onChange(of: draft.source) { old, new in
+                    selectDefault()
+                    let previousCode = model.wallets.first { $0.id == old }?.code
+                    if previousCode != source?.code {
+                        draft.feeExchangeRate = ""
+                        if draft.feePayer == nil { draft.fee = "" }
+                    }
+                    if draft.target == new { draft.target = nil }
+                }
                 .navigationTitle(existing == nil ? "Add entry" : "Edit entry").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
