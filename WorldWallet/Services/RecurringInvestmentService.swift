@@ -129,4 +129,3 @@ import SwiftData
         } catch let issue as LedgerError { item.problem = issue.rawValue }
     }
 }
-

@@ -47,7 +47,7 @@ World Wallet 在本机记录个人财务。定投计划由用户主动开启。[
 
 ## 安装到 iPhone
 
-当前源码版本为 **v0.1.0**，最新公开版本以实时徽章和 Release 页面为准。系统需为 **iOS 17 或更高版本**。安装到 iPhone 前，请校验 SHA-256，并使用有效的 Apple 签名凭据对未签名的 IPA 重新签名。
+当前源码版本为 **v0.2.0**，最新公开版本以实时徽章和 Release 页面为准。系统需为 **iOS 17 或更高版本**。安装到 iPhone 前，请校验 SHA-256，并使用有效的 Apple 签名凭据对未签名的 IPA 重新签名。
 
 [版本记录与各版 IPA 链接](CHANGELOG.md) · [Windows 和 macOS 安装步骤](docs/installation/README.md)
 
