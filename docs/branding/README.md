@@ -11,7 +11,7 @@ The artwork uses the existing Meridian app icon, forest and mint colors from the
 | [light-dark.png](light-dark.png) | Light and dark appearance |
 | [wallets.png](wallets.png) | Multi-currency wallets and asset allocation |
 | [exchange.png](exchange.png) | Currency conversion and picker |
-| [ledger.png](ledger.png) | Cash flow and entry details |
+| [ledger.png](ledger.png) | Recurring entries and calculator |
 | [social-cover.png](social-cover.png) | General social post cover |
 
 Upload the social preview in **Settings → General → Social preview → Edit → Upload an image**. [GitHub instructions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview)

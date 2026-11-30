@@ -213,9 +213,16 @@ final class WalletShowcaseTests: XCTestCase {
             beat()
         }
         tab(application, "Settings", "设置"); beat()
+        if full {
+            tap(application.buttons["settings.fees"])
+            tap(application.buttons["tariff.Sample platform"])
+            title(application, "Fee rule", "手续费规则"); beat()
+            cancel(application)
+            back(application, showing: application.descendants(matching: .any)["settings.appearance"].firstMatch)
+        }
         tap(application.descendants(matching: .any)["settings.appearance"].firstMatch)
         tap(application.buttons["Dark"]); beat(1.2)
-        if full { try showPlan(application); beat() }
+        if full { try showPlan(application); beat(); application.swipeUp(velocity: .slow); beat() }
         try signal("done", awaiting: "stopped")
     }
 
