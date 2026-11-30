@@ -8,7 +8,9 @@
 
 Windows Swift 6.2.1 实际运行核心测试 11 项通过。Xcode 发现启动入口过早释放 ModelContainer 和计算器草稿未携带金额，已分别修正容器生命周期和弹层数据传递。修复后 bcb1a32 的 11 项核心、7 项 SwiftData 与 2 项 UI 测试全部通过，包括旧磁盘账本迁移、恢复/去重、实际费用核对和计算器填表取消。[模拟器 CI](https://github.com/yann359/WorldWallet/actions/runs/46344468391)
 
-已补充单钱包收入/支出手续费、按钱包及操作选择默认规则、兑换草稿入口，以及明暗外观的等号对比度。1a32ffa 的设备 Release 编译及未签名 IPA 校验通过。候选发布将重新运行上述测试、单钱包回归与全部捕获任务。[设备构建](https://github.com/yann359/WorldWallet/actions/runs/46345033434)
+已补充单钱包收入/支出手续费、按钱包及操作选择默认规则、兑换草稿入口，以及明暗外观的等号对比度。1a32ffa 的设备 Release 编译及未签名 IPA 校验通过。[设备构建](https://github.com/yann359/WorldWallet/actions/runs/46345033434)
+
+**v0.2.0 发布演练通过。** 同一源码提交 a7f16c0 构建 build 2 并通过 21 项回归测试（11 项核心、8 项 SwiftData、2 项 UI）。另通过 4 项截图测试与 2 项录屏测试。模拟器截图共 64 张，复核四组图集及精简/完整录屏。候选包为 980,672 字节，本地下载并复核了候选清单、结构与 SHA-256。仓库视频采用原速压缩副本，完整分辨率由 Release 提供。安全预检通过，公开仓库查询到 0 条开放的密钥扫描告警。[演练与候选产物](https://github.com/yann359/WorldWallet/actions/runs/46345726682)
 
 [功能与日历边界](docs/planned-entries.md) · [发布清单](docs/releasing.md)
 

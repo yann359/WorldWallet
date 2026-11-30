@@ -1,11 +1,11 @@
 # World Wallet motion previews
 
-These videos were recorded while World Wallet ran on an iPhone 17 Pro Max simulator. All balances, transactions and rates are fictional. The MP4s preserve the original interaction speed. The smaller GIF is an excerpt.
+v0.2.0 · Recorded on the iPhone simulator with fictional wallets, rates and fees. The compact copies below preserve the frame count and duration of each full-resolution recording.
 
-- [Quick MP4](quick.mp4) · Wallet cards, amount privacy, navigation, conversion and appearance.
-- [Full MP4](full.mp4) · Adds transaction filters, income entry, balance updates, and creating and deleting a wallet.
-- [README GIF](preview.gif) · [Video cover](cover.png)
+- [Quick recording](quick.mp4) · Wallet privacy, currency conversion, calculator and appearance.
+- [Full recording](full.mp4) · Also shows adding an entry, wallet changes, the fee editor and investment plan.
+- [GIF excerpt](preview.gif) · [Cover](cover.png)
 
-The v0.1.0 gallery and previews were made with Xcode 26.6 and the iOS 26.5 simulator on the maintenance branch. [Screenshot run](https://github.com/yann359/WorldWallet/actions/runs/46229995649) · [Recording run](https://github.com/yann359/WorldWallet/actions/runs/46230357078)
+[Full-resolution release downloads](https://github.com/yann359/WorldWallet/releases/latest) · [Source capture](https://github.com/yann359/WorldWallet/actions/runs/46345726682)
 
-Future release workflows publish the complete current-version recordings with the IPA. The [release guide](../releasing.md) describes the handoff.
+精简版和完整版均来自真实模拟器操作。仓库保留等速压缩版，Release 提供高清 MP4 与完整素材包。

@@ -1,6 +1,6 @@
 # World Wallet simulator screenshots
 
-The gallery shows the real app with fictional data. Each locale and appearance has the same 13 capture names.
+The gallery shows the real app with fictional data. Each locale and appearance has the same 16 capture names.
 
 | Language | Light | Dark |
 | --- | --- | --- |
@@ -9,4 +9,4 @@ The gallery shows the real app with fictional data. Each locale and appearance h
 
 `01-first-launch` through `13-settings` cover the first-wallet prompt, wallet home, add/edit/detail, asset mix, converter, currency picker, cash flow, ledger details, expense and income forms, and settings. Status indicators are standardized with simctl. PNGs retain the original simulator resolution.
 
-The v0.1.0 gallery was captured on iPhone 17 Pro Max at 1320 × 2868 using Xcode 26.6. [Capture workflow and source commit](https://github.com/yann359/WorldWallet/actions/runs/46229995649)
+Images 14–16 show the calculator, a fictional platform tariff and an opt-in investment plan. All 64 PNGs for v0.2.0 were captured at 1320 × 2868 on an iPhone 17 Pro Max simulator. [Capture and test evidence](https://github.com/yann359/WorldWallet/actions/runs/46345726682)

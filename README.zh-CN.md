@@ -43,6 +43,10 @@ World Wallet 在本机记录个人财务。定投计划由用户主动开启。[
 
 <p align="center"><img src="docs/previews/preview.gif" width="250" alt="切换金额可见性和展开钱包卡片的真实录屏"></p>
 
+**账单计算器 · 手续费规则 · 定投设置**
+
+<img src="docs/screenshots/zh-CN/light/14-calculator.png" width="210" alt="计算器"> <img src="docs/screenshots/zh-CN/light/15-fee-rule.png" width="210" alt="可编辑的手续费规则"> <img src="docs/screenshots/zh-CN/light/16-recurring-plan.png" width="210" alt="钱包定投设置">
+
 [完整截图目录](docs/screenshots/) · [精简和完整演示视频](docs/previews/)
 
 ## 安装到 iPhone

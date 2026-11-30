@@ -1,12 +1,14 @@
 # Changelog
 
-## [v0.2.0]
+## [v0.2.0] — 2026-11-30
 
 - Added opt-in recurring contributions, source and destination postings, verified exchange calendars, pending recovery and statement fee reconciliation.
 - Added reusable, user-sourced fee rules and currency-aware breakdowns across transfer operations. Existing ledgers keep their entries and wallet identifiers.
 - Added a native calculator in Transactions, with Decimal precedence, history, haptics and amount handoff.
 - 新增本地定投记账、手续费明细与账单计算器。定投只记录投入金额，手续费用实际账单核对。历史数据通过增量 SwiftData 迁移保留。
 - [Usage and limitations / 使用指南](docs/planned-entries.md)
+
+[Release v0.2.0](https://github.com/yann359/WorldWallet/releases/tag/v0.2.0) · [IPA](https://github.com/yann359/WorldWallet/releases/download/v0.2.0/WorldWallet-v0.2.0.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.2.0/WorldWallet-v0.2.0.ipa.sha256)
 
 ## Repository maintenance since v0.1.0
 
