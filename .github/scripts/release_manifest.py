@@ -8,6 +8,7 @@ import subprocess
 import zipfile
 
 from check_version import check
+from collect_screenshots import SCREENS
 from verify_ipa import verify
 
 
@@ -26,8 +27,11 @@ def create(dist, media):
         raise ValueError("IPA SHA-256 does not match the checksum file")
 
     assets = sorted((media / "screenshots").glob("*/*/*.png"))
-    if len(assets) != 64:
-        raise ValueError(f"Expected 64 screenshots, found {len(assets)}")
+    expected = {f"{language}/{appearance}/{screen}.png" for language in ("en-US", "zh-CN")
+                for appearance in ("light", "dark") for screen in SCREENS}
+    actual = {asset.relative_to(media / "screenshots").as_posix() for asset in assets}
+    if actual != expected:
+        raise ValueError(f"Missing or unexpected screenshots: {sorted(actual ^ expected)}")
     for name in ("quick.mp4", "full.mp4", "cover.png", "preview.gif"):
         asset = media / "previews" / name
         if not asset.is_file() or not asset.stat().st_size:

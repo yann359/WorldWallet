@@ -7,15 +7,24 @@ import shutil
 import struct
 
 
+SCREENS = (
+    "01-first-launch", "02-wallet-home", "03-add-wallet", "04-wallet-details", "05-edit-wallet",
+    "06-asset-mix", "07-exchange", "08-currency-picker", "09-cash-flow", "10-entry-details",
+    "11-expense", "12-income", "13-settings", "14-calculator", "15-fee-rule", "16-recurring-plan",
+)
+
+
 def collect(source, destination, partial=False):
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
     screenshots = {}
+    variants = set()
     for test in manifest:
         for attachment in test["attachments"]:
             readable = attachment["suggestedHumanReadableName"]
             match = re.search(r"ww-(en-US|zh-CN)-(light|dark)-(\d{2}-[a-z-]+?)(?=_|\.png$|$)", readable, re.I)
             if match:
                 language, appearance, filename = match.groups()
+                variants.add((language, appearance))
                 image = source / Path(attachment["exportedFileName"]).name
                 with image.open("rb") as handle:
                     header = handle.read(24)
@@ -25,8 +34,10 @@ def collect(source, destination, partial=False):
                 if not 1000 <= width < height or filename in screenshots:
                     raise ValueError(f"Invalid dimensions or duplicate name: {readable}")
                 screenshots[filename] = image
-    if not partial and len(screenshots) != 16:
-        raise ValueError(f"Expected 16 screenshots, got {sorted(screenshots)}")
+    if len(variants) > 1:
+        raise ValueError(f"Mixed locales or appearances in one capture run: {variants}")
+    if not partial and set(screenshots) != set(SCREENS):
+        raise ValueError(f"Unexpected screenshot set: {sorted(screenshots)}")
     if not screenshots:
         return
     output = destination / language / appearance

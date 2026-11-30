@@ -52,7 +52,10 @@ struct InvestmentPlanView: View {
                     Text(verbatim: terms.schedule.calendar.timeZone.identifier).font(.caption)
                     if enabled {
                         let date = nextDate
-                        if let date { LabeledContent("Next entry") { Text(date.formatted()) } }
+                        if let date {
+                            LabeledContent("Next entry") { Text(date, format: .dateTime.year().month().day().hour().minute().timeZone()) }
+                                .environment(\.timeZone, terms.schedule.calendar.timeZone)
+                        }
                         else { Text(LocalizedStringKey(LedgerError.calendar.rawValue)).foregroundStyle(.secondary) }
                     }
                 }
