@@ -23,7 +23,13 @@ struct EntryEditor: View {
                 Picker("Entry type", selection: $draft.kind) {
                     ForEach(EntryKind.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                 }.pickerStyle(.segmented)
-                    .onChange(of: draft.kind) { _, _ in draft.category = ""; error = nil }
+                    .onChange(of: draft.kind) { _, kind in
+                        draft.category = ""; error = nil
+                        draft.operation = kind == .income ? .deposit : kind == .expense ? .withdraw : .transfer
+                    }
+                    .onChange(of: draft.chargeEnabled) { _, enabled in
+                        if enabled && draft.operation == .transfer { draft.operation = draft.kind == .income ? .deposit : .withdraw }
+                    }
                 Section("Account and amount") {
                     accountPicker("Wallet", selection: $draft.source, wallets: model.wallets)
                     amountField(draft.kind == .transfer ? "Amount sent" : "Amount", text: $draft.amount, code: source?.code)
@@ -34,7 +40,10 @@ struct EntryEditor: View {
                         }
                     }
                 }
-                if draft.kind == .transfer {
+                if draft.kind != .transfer {
+                    Toggle("Apply a transaction fee", isOn: $draft.chargeEnabled)
+                }
+                if draft.kind == .transfer || draft.chargeEnabled {
                     Section("Fee calculation") {
                         Picker("Operation", selection: $draft.operation) {
                             ForEach(FeeOperation.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
@@ -47,9 +56,9 @@ struct EntryEditor: View {
                         }
                     }
                     Section("Posting preview") {
-                        if let source, let target {
+                        if let source, draft.kind != .transfer || target != nil {
                             switch preview {
-                            case .success(let quote): FeeBreakdown(quote: quote, source: source.code, target: target.code)
+                            case .success(let quote): FeeBreakdown(quote: quote, source: source.code, target: draft.kind == .transfer ? target?.code ?? source.code : source.code, kind: draft.kind)
                             case .failure(let issue): Text(LocalizedStringKey(issue.rawValue)).foregroundStyle(.secondary)
                             }
                         }
@@ -71,9 +80,10 @@ struct EntryEditor: View {
                 FormError(error: error)
             }.scrollDismissesKeyboard(.interactively)
                 .animation(MotionSystem.spring(reduced), value: draft.kind)
-                .onChange(of: draft.operation) { _, _ in draft.rule = nil }
-                .onChange(of: draft.feePayer) { _, _ in draft.rule = nil; draft.fee = ""; draft.feeExchangeRate = "" }
-                .onChange(of: draft.source) { _, new in draft.feeExchangeRate = ""; if draft.target == new { draft.target = nil } }
+                .onAppear { if existing == nil && draft.rule == nil { selectDefault() } }
+                .onChange(of: draft.operation) { _, _ in selectDefault() }
+                .onChange(of: draft.feePayer) { _, _ in selectDefault(); draft.fee = ""; draft.feeExchangeRate = "" }
+                .onChange(of: draft.source) { _, new in selectDefault(); draft.feeExchangeRate = ""; if draft.target == new { draft.target = nil } }
                 .navigationTitle(existing == nil ? "Add entry" : "Edit entry").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -84,6 +94,10 @@ struct EntryEditor: View {
                     }.disabled(submitted || draft.source == nil || draft.amount.isEmpty) }
                 }
         }.presentationDragIndicator(.visible)
+    }
+
+    private func selectDefault() {
+        draft.rule = model.defaultRule(wallet: draft.source, operation: draft.operation, payer: draft.feePayer)
     }
 
     private var preview: Result<FeeQuote, LedgerError> {

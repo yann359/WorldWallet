@@ -10,6 +10,8 @@ import SwiftData
         let matches = model.wallets.filter { $0.id != wallet.id && hints.contains(where: $0.name.lowercased().contains) }
         if matches.count == 1 { terms.source = matches[0].id }
         terms.currency = matches.count == 1 ? matches[0].code : wallet.code
+        let operation: FeeOperation = investment == .crypto ? .crypto : .subscribe
+        terms.ruleID = model.defaultRule(wallet: terms.source, operation: operation, payer: terms.source)?.id
         return terms
     }
 

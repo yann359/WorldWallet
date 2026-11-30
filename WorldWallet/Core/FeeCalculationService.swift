@@ -17,6 +17,7 @@ struct FeeTier: Codable, Equatable {
 /// A user-supplied tariff. Thresholds apply to the whole amount, in the fee currency.
 struct FeeRule: Identifiable, Codable, Equatable {
     var id = UUID()
+    var defaultWalletID: UUID?
     var platform = ""
     var operation = FeeOperation.transfer
     var currency = "CNY"

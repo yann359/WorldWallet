@@ -27,6 +27,7 @@ import SwiftData
     func transferDraft(_ entry: Transaction) -> EntryDraft {
         var draft = EntryDraft(entry: entry)
         if let receipt = receipts[entry.id], let q = receipt.quote {
+            draft.chargeEnabled = true
             draft.amount = AmountFormatter.storage(q.principal)
             draft.fee = q.actualFee ? AmountFormatter.storage(q.fee) : ""
             draft.rule = q.rule
@@ -39,8 +40,9 @@ import SwiftData
     }
 
     func preview(_ draft: EntryDraft, locale: Locale, saved: TransferReceipt? = nil) throws -> FeeQuote {
-        let source = try lookup(draft.source), target = try lookup(draft.target)
-        guard source.id != target.id else { throw LedgerError.destination }
+        let source = try lookup(draft.source)
+        let target = draft.kind == .transfer ? try lookup(draft.target) : source
+        guard draft.kind != .transfer || source.id != target.id else { throw LedgerError.destination }
         let payer = try lookup(draft.feePayer ?? source.id)
         let amount = try AmountFormatter.parse(draft.amount, scale: Currency.byCode[source.code]!.minorUnits, locale: locale)
         let actual = draft.fee.isEmpty ? nil : try AmountFormatter.parse(draft.fee, scale: Currency.byCode[payer.code]!.minorUnits, locale: locale)
@@ -77,29 +79,38 @@ import SwiftData
         _ = try Posting(kind: .transfer, source: source.id, code: source.code, amount: q.netPrincipal,
                         target: target.id, targetCode: target.code, received: q.received, fee: localFee)
         let entry = existing ?? Transaction()
-        let receipt = try TransferReceipt(id: entry.id, payer: payer.id, quote: q, operation: operation)
-        if let old = receipts[entry.id] {
-            // Reuse the unique receipt when editing instead of deleting and upserting the same key.
-            if let charge = old.chargeID.flatMap({ entriesByID[$0] }) { context.delete(charge) }
-        }
-        let saved = receipts[entry.id] ?? receipt
-        saved.quoteData = receipt.quoteData; saved.operation = operation.rawValue
-        saved.feeWallet = payer.id; saved.occurrence = occurrence; saved.chargeID = nil
+        let saved = try stageReceipt(q, id: entry.id, payer: payer, operation: operation)
+        saved.occurrence = occurrence
         if existing == nil { context.insert(entry) }
-        if receipts[entry.id] == nil { context.insert(saved) }
         entry.wallet = source; entry.destination = target; entry.category = nil
         entry.kindName = EntryKind.transfer.rawValue; entry.code = source.code; entry.destinationCode = target.code
         entry.amountText = AmountFormatter.storage(q.netPrincipal); entry.receivedText = AmountFormatter.storage(q.received)
         entry.rateText = AmountFormatter.storage(q.rate); entry.feeText = AmountFormatter.storage(localFee)
         entry.date = date; entry.note = note; entry.updatedAt = .now
-        if payer.id != source.id && q.fee > 0 {
-            let charge = Transaction()
-            charge.wallet = payer; charge.code = payer.code; charge.kindName = EntryKind.expense.rawValue
-            charge.amountText = AmountFormatter.storage(q.fee); charge.date = date; charge.note = "Fee"
-            saved.chargeID = charge.id
-            context.insert(charge)
-        }
+        if payer.id != source.id { stageCharge(q, receipt: saved, payer: payer, date: date) }
         return entry
+    }
+
+    func stageReceipt(_ quote: FeeQuote, id: UUID, payer: Wallet, operation: FeeOperation) throws -> TransferReceipt {
+        if let receipt = receipts[id] {
+            let encoded = try JSONEncoder().encode(quote)
+            if let charge = receipt.chargeID.flatMap({ entriesByID[$0] }) { context.delete(charge) }
+            receipt.quoteData = encoded; receipt.operation = operation.rawValue; receipt.feeWallet = payer.id
+            receipt.chargeID = nil
+            return receipt
+        }
+        let receipt = try TransferReceipt(id: id, payer: payer.id, quote: quote, operation: operation)
+        context.insert(receipt)
+        return receipt
+    }
+
+    func stageCharge(_ quote: FeeQuote, receipt: TransferReceipt, payer: Wallet, date: Date) {
+        guard quote.fee > 0 else { return }
+        let charge = Transaction()
+        charge.wallet = payer; charge.code = payer.code; charge.kindName = EntryKind.expense.rawValue
+        charge.amountText = AmountFormatter.storage(quote.fee); charge.date = date; charge.note = "Fee"
+        receipt.chargeID = charge.id
+        context.insert(charge)
     }
 
     func saveTransfer(_ draft: EntryDraft, existing: Transaction?, locale: Locale) throws {
@@ -135,6 +146,12 @@ import SwiftData
             try persist()
         } catch { context.rollback(); throw error }
         try reload()
+    }
+
+    func defaultRule(wallet: UUID?, operation: FeeOperation, payer: UUID?) -> FeeRule? {
+        guard let wallet, let code = wallets.first(where: { $0.id == (payer ?? wallet) })?.code else { return nil }
+        let matches = feeRules.filter { $0.defaultWalletID == wallet && $0.operation == operation && $0.currency == code }
+        return matches.count == 1 ? matches.first : nil
     }
 
     func storeRule(_ rule: FeeRule) throws {

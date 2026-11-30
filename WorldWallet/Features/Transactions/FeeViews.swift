@@ -5,6 +5,7 @@ struct FeeBreakdown: View {
     let source: String
     let target: String
     var hidden = false
+    var kind = EntryKind.transfer
     var body: some View {
         Group {
             if let contribution = quote.contribution, contribution.currency != source {
@@ -14,7 +15,9 @@ struct FeeBreakdown: View {
             row("Principal", quote.principal, source)
             row(quote.actualFee && !quote.scheduledEstimate ? "Entered fee" : "Estimated fee", quote.fee, quote.feeCode)
             row("Amount received", quote.received, target)
-            row("Source debit", quote.sourceDebit, source)
+            if kind == .income {
+                row("Fee wallet debit", quote.fee, quote.feeCode)
+            } else { row("Source debit", quote.sourceDebit, source) }
             if let rate = quote.feeRate, quote.feeCode != source {
                 row("Source to fee currency", rate, "\(quote.feeCode)/\(source)")
             }
@@ -117,6 +120,10 @@ private struct FeeRuleEditor: View {
                     }
                     Picker("Operation", selection: $rule.operation) {
                         ForEach(FeeOperation.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                    }
+                    Picker("Default for wallet", selection: $rule.defaultWalletID) {
+                        Text("Choose per entry").tag(nil as UUID?)
+                        ForEach(model.wallets) { wallet in Text(verbatim: wallet.name).tag(Optional(wallet.id)) }
                     }
                     Button { picking = true } label: { LabeledContent("Fee currency", value: rule.currency) }
                     TextField("Applicable conditions", text: $rule.conditions)

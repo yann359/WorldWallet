@@ -11,6 +11,7 @@ struct ExchangeHome: View {
     @State private var active = Side.from
     @State private var picker: Side?
     @State private var swaps = 0
+    @State private var conversion: EntryDraft?
     @FocusState private var focus: Side?
 
     private var table: RateTable { model.quotation?.table ?? RateTable(base: "EUR", rates: [:]) }
@@ -73,7 +74,22 @@ struct ExchangeHome: View {
         .sheet(item: $picker) { side in
             CurrencyPicker(selected: code(side)) { new in if side == .from { from = new } else { to = new } }
         }
-        .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { focus = nil } } }
+        .sheet(item: $conversion) { EntryEditor(draft: $0) }
+        .toolbar {
+            if from != to, model.wallets.contains(where: { $0.code == from }), model.wallets.contains(where: { $0.code == to }) {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Record conversion", systemImage: "square.and.pencil") {
+                        let sources = model.wallets.filter { $0.code == from }, targets = model.wallets.filter { $0.code == to }
+                        var draft = EntryDraft(kind: .transfer, wallet: sources.count == 1 ? sources[0].id : nil)
+                        draft.operation = .exchange
+                        draft.target = targets.count == 1 ? targets[0].id : nil
+                        draft.amount = value(.from)
+                        conversion = draft
+                    }
+                }
+            }
+            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { focus = nil } }
+        }
     }
 
     private func field(_ side: Side, label: LocalizedStringKey) -> some View {

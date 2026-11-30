@@ -34,6 +34,7 @@ struct EntryDraft: Identifiable {
     var amount = ""
     var received = ""
     var rule: FeeRule?
+    var chargeEnabled = false
     var feeExchangeRate = ""
     var feePayer: UUID?
     var feeMode = FeeMode.extra
@@ -290,7 +291,9 @@ struct EntryDraft: Identifiable {
         let previous = try existing?.posting()
         let hasReceipt = existing.flatMap { receipts[$0.id] } != nil
         let amount = try AmountFormatter.parse(draft.amount, scale: currency.minorUnits, locale: locale)
-        let posting = try Posting(kind: draft.kind, source: wallet.id, code: wallet.code, amount: amount)
+        let quote = draft.chargeEnabled ? try preview(draft, locale: locale, saved: existing.flatMap { receipts[$0.id] }) : nil
+        let ledgerAmount = draft.kind == .expense ? quote?.netPrincipal ?? amount : amount
+        let posting = try Posting(kind: draft.kind, source: wallet.id, code: wallet.code, amount: ledgerAmount)
         let categoryName = draft.category.trimmingCharacters(in: .whitespacesAndNewlines)
         var category: TransactionCategory?
         do {
@@ -302,14 +305,14 @@ struct EntryDraft: Identifiable {
                 category = new
             }
         }
-        if let existing { removeReceipt(existing.id) }
+        if let existing, quote == nil { removeReceipt(existing.id) }
         let entry = existing ?? Transaction()
         if existing == nil { context.insert(entry) }
         entry.wallet = wallet
         entry.destination = nil
         entry.category = category
         entry.kindName = draft.kind.rawValue
-        entry.amountText = AmountFormatter.storage(amount)
+        entry.amountText = AmountFormatter.storage(ledgerAmount)
         entry.code = wallet.code
         entry.destinationCode = nil
         entry.receivedText = "0"
@@ -318,8 +321,15 @@ struct EntryDraft: Identifiable {
         entry.date = draft.date
         entry.note = draft.note
         entry.updatedAt = .now
-        try persist()
-        if hasReceipt { try reload(); notice = "Entry saved"; return }
+        do {
+            if let quote {
+                let payer = try lookup(draft.feePayer ?? wallet.id)
+                let receipt = try stageReceipt(quote, id: entry.id, payer: payer, operation: draft.operation)
+                stageCharge(quote, receipt: receipt, payer: payer, date: entry.date)
+            }
+            try persist()
+        } catch { context.rollback(); throw error }
+        if hasReceipt || quote != nil { try reload(); notice = "Entry saved"; return }
         if let previous { removeProjection(entry.id, at: entries.firstIndex { $0.id == entry.id }, posting: previous) }
         insertProjection(entry, posting: posting)
         if let category, !categories.contains(where: { $0.id == category.id }) {

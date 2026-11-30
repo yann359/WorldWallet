@@ -30,7 +30,7 @@ struct EntryDetail: View {
             }
             if let receipt = model.receipts[entry.id], let quote = receipt.quote {
                 Section("Posting details") {
-                    FeeBreakdown(quote: quote, source: entry.code, target: entry.destinationCode ?? entry.code, hidden: model.settings.hidden)
+                    FeeBreakdown(quote: quote, source: entry.code, target: entry.destinationCode ?? entry.code, hidden: model.settings.hidden, kind: EntryKind(rawValue: entry.kindName) ?? .transfer)
                     if receipt.occurrence != nil {
                         Button("Record actual fee") { actual = ""; feeError = nil; adjusting = true }
                     }

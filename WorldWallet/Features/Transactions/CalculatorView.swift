@@ -4,6 +4,7 @@ import UIKit
 struct CalculatorView: View {
     @Environment(LedgerViewModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
     @State private var engine = CalculatorEngine()
     @State private var history = false
@@ -30,7 +31,7 @@ struct CalculatorView: View {
                                         Text(verbatim: key).font(.title2.weight(.medium))
                                             .frame(maxWidth: .infinity, minHeight: 50)
                                             .background(key == "=" ? ColorTokens.jade : ColorTokens.panel, in: RoundedRectangle(cornerRadius: 14))
-                                            .foregroundStyle(key == "=" ? Color.white : Color.primary)
+                                            .foregroundStyle(key == "=" ? (scheme == .dark ? ColorTokens.ink : Color.white) : Color.primary)
                                     }.buttonStyle(TactileStyle()).accessibilityIdentifier("calc." + key)
                                 }
                             }

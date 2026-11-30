@@ -108,6 +108,31 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertTrue(model.occurrences.isEmpty && model.plans.isEmpty && model.receipts.isEmpty && model.feeRules.isEmpty)
     }
 
+    @MainActor func testSingleWalletDepositWithdrawalAndFeeOverrides() throws {
+        let container = try LocalStore.open(inMemory: true)
+        let model = try LedgerViewModel(context: container.mainContext)
+        var w = WalletDraft(); w.name = "Fee test"; w.opening = "100"
+        try model.saveWallet(w, editing: nil, locale: locale)
+        let wallet = model.wallets[0]
+        let rule = FeeRule(defaultWalletID: wallet.id, platform: "Fixture", operation: .deposit, currency: "CNY",
+                           fixed: 1, source: "Fixture", conditions: "Sample only")
+        try model.storeRule(rule)
+        var d = EntryDraft(kind: .income, wallet: wallet.id)
+        d.operation = .deposit; d.chargeEnabled = true; d.amount = "20"; d.category = "Deposit"; d.feeMode = .included
+        d.rule = model.defaultRule(wallet: wallet.id, operation: d.operation, payer: nil)
+        XCTAssertEqual(d.rule?.id, rule.id)
+        try model.saveEntry(d, editing: nil, locale: locale)
+        let id = try XCTUnwrap(model.receipts.keys.first), original = try XCTUnwrap(model.entriesByID[id])
+        XCTAssertEqual(model.balances[wallet.id], 119)
+        let totals = try SearchResult.build(model.searchRows, filter: EntryFilter()).totals["CNY"]
+        XCTAssertEqual(totals, FlowTotals(income: 20, expense: 1))
+        d = model.transferDraft(original); d.kind = .expense; d.operation = .withdraw; d.fee = "2"; d.category = "Withdrawal"
+        try model.saveEntry(d, editing: original, locale: locale)
+        XCTAssertEqual(model.entries.count, 2); XCTAssertEqual(model.balances[wallet.id], 80)
+        try model.deleteEntry(original)
+        XCTAssertEqual(model.balances[wallet.id], 100); XCTAssertTrue(model.entries.isEmpty)
+    }
+
     @MainActor func testExternalFeeSnapshotAndLinkedEdit() throws {
         let store = try LocalStore.open(inMemory: true), model = try LedgerViewModel(context: store.mainContext)
         for code in ["USD","EUR","JPY"] {
