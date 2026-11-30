@@ -26,7 +26,8 @@ struct WalletDraft {
     }
 }
 
-struct EntryDraft {
+struct EntryDraft: Identifiable {
+    let id = UUID()
     var kind: EntryKind
     var source: UUID?
     var target: UUID?

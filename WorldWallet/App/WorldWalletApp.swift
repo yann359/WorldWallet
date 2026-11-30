@@ -16,7 +16,8 @@ import BackgroundTasks
     static var shared: LedgerViewModel?
     static func productionModel() throws -> LedgerViewModel {
         if let shared { return shared }
-        let model = try LedgerViewModel(context: LocalStore.open().mainContext)
+        let container = try LocalStore.open()
+        let model = try withExtendedLifetime(container) { try LedgerViewModel(context: container.mainContext) }
         shared = model
         return model
     }

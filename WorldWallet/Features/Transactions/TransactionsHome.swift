@@ -21,7 +21,7 @@ struct TransactionsHome: View {
     @State private var limit = 60
     @State private var calculator = false
     @State private var prepared: EntryDraft?
-    @State private var adding = false
+    @State private var entrySheet: EntryDraft?
     @State private var addingWallet = false
     @State private var showFilters = false
 
@@ -95,14 +95,14 @@ struct TransactionsHome: View {
                 Button("Calculator", systemImage: "function") { calculator = true }.accessibilityIdentifier("ledger.calculator")
             }
             ToolbarItem(placement: .primaryAction) { Button("Add entry", systemImage: "plus") { add() }.accessibilityIdentifier("ledger.add") } }
-        .sheet(isPresented: $calculator, onDismiss: { if prepared != nil { adding = true } }) {
+        .sheet(isPresented: $calculator, onDismiss: { entrySheet = prepared; prepared = nil }) {
             CalculatorView { kind, amount in
                 var draft = EntryDraft(kind: kind, wallet: model.wallets.first?.id)
                 draft.amount = amount
                 prepared = draft
             }
         }
-        .sheet(isPresented: $adding, onDismiss: { prepared = nil }) { EntryEditor(draft: prepared ?? EntryDraft(wallet: model.wallets.first?.id)) }
+        .sheet(item: $entrySheet) { draft in EntryEditor(draft: draft) }
         .sheet(isPresented: $addingWallet) { WalletEditor(base: model.settings.base) }
         .onChange(of: start) { _, value in if end < value { end = value } }
         .task(id: request) {
@@ -117,7 +117,7 @@ struct TransactionsHome: View {
         }
     }
 
-    private func add() { if model.wallets.isEmpty { addingWallet = true } else { adding = true } }
+    private func add() { if model.wallets.isEmpty { addingWallet = true } else { entrySheet = EntryDraft(wallet: model.wallets.first?.id) } }
 }
 
 private struct FlowChart: View {

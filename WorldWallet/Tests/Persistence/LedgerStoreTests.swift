@@ -21,7 +21,8 @@ final class LedgerStoreTests: XCTestCase {
             old.mainContext.insert(wallet); old.mainContext.insert(entry)
             try old.mainContext.save()
         }
-        let model = try LedgerViewModel(context: LocalStore.open(at: url).mainContext)
+        let upgraded = try LocalStore.open(at: url)
+        let model = try withExtendedLifetime(upgraded) { try LedgerViewModel(context: upgraded.mainContext) }
         XCTAssertEqual(model.balances[id], Decimal(string: "73.58"))
         XCTAssertEqual(model.entries.count, 1); XCTAssertEqual(model.entries[0].wallet?.id, id)
         XCTAssertTrue(model.plans.isEmpty && model.occurrences.isEmpty && model.feeRules.isEmpty)
