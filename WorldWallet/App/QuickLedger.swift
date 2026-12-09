@@ -42,11 +42,11 @@ struct ShortcutWallet: AppEntity {
 
 struct WalletQuery: EntityQuery {
     @MainActor func entities(for identifiers: [UUID]) async throws -> [ShortcutWallet] {
-        let wallets = try PlanRefresh.productionModel().wallets
+        let wallets = try QuickLedger.model().wallets
         return identifiers.compactMap { id in wallets.first { $0.id == id }.map(ShortcutWallet.init) }
     }
     @MainActor func suggestedEntities() async throws -> [ShortcutWallet] {
-        try QuickLedger.wallets(in: PlanRefresh.productionModel(), kind: nil)
+        try QuickLedger.wallets(in: QuickLedger.model(), kind: nil)
     }
 }
 
@@ -68,11 +68,11 @@ struct ShortcutCategory: AppEntity {
 
 struct CategoryQuery: EntityQuery {
     @MainActor func entities(for identifiers: [String]) async throws -> [ShortcutCategory] {
-        let options = try suggested(in: PlanRefresh.productionModel())
+        let options = try suggested(in: QuickLedger.model())
         return identifiers.compactMap { id in options.first { $0.id == id } }
     }
     @MainActor func suggestedEntities() async throws -> [ShortcutCategory] {
-        try suggested(in: PlanRefresh.productionModel())
+        try suggested(in: QuickLedger.model())
     }
     @MainActor private func suggested(in model: LedgerViewModel) -> [ShortcutCategory] {
         [.expense, .income].flatMap { QuickLedger.categories(in: model, kind: $0) }
@@ -97,6 +97,16 @@ extension LedgerError: LocalizedError {
 }
 
 @MainActor enum QuickLedger {
+    #if DEBUG && targetEnvironment(simulator)
+    static var simulatedLedger: LedgerViewModel?
+    #endif
+    static func model() throws -> LedgerViewModel {
+        #if DEBUG && targetEnvironment(simulator)
+        if let simulatedLedger { return simulatedLedger }
+        #endif
+        return try PlanRefresh.productionModel()
+    }
+
     static let preferenceKey = "quickEntry.defaultExpenseWallet"
     static var preferredWallet: UUID? {
         get { UserDefaults.standard.string(forKey: preferenceKey).flatMap(UUID.init(uuidString:)) }
@@ -205,7 +215,7 @@ struct QuickLedgerIntent: AppIntent {
     @Parameter(title: "Request ID") var requestKey: String?
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let model = try PlanRefresh.productionModel()
+        let model = try QuickLedger.model()
         guard !model.wallets.isEmpty else { throw QuickEntryError.noWallet }
         let type: QuickEntryKind
         if let kind { type = kind } else { type = try await $kind.requestValue("Entry type") }
@@ -262,7 +272,7 @@ struct QuickExpenseIntent: AppIntent {
     @Parameter(title: "Request ID") var requestKey: String?
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let model = try PlanRefresh.productionModel()
+        let model = try QuickLedger.model()
         let choices = QuickLedger.wallets(in: model, kind: .expense)
         guard !choices.isEmpty else { throw QuickEntryError.noWallet }
         var draft = EntryDraft(kind: .expense)

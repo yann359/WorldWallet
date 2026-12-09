@@ -5,6 +5,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runtime:
+        description: iOS compatibility run
+        type: choice
+        options: [default, '17', '27']
+        default: default
   workflow_call:
 
 permissions:
@@ -16,7 +22,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runtime == '27' && 'xcode-27' || inputs.runtime == '17' && 'macos-15' || 'macos-26' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -25,7 +31,15 @@ jobs:
           persist-credentials: false
       - run: python3 .github/scripts/audit_public.py --history
       - run: python3 .github/scripts/check_version.py
+      - name: Install the minimum-version simulator
+        if: inputs.runtime == '17'
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app
+          xcodebuild -downloadPlatform iOS -buildVersion 17.5
+          xcrun simctl create WorldWallet-iOS17 com.apple.CoreSimulator.SimDeviceType.iPhone-15 com.apple.CoreSimulator.SimRuntime.iOS-17-5
       - run: bash .github/scripts/simulator.sh ci
+        env:
+          WW_IOS_MAJOR: ${{ inputs.runtime }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

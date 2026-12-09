@@ -91,6 +91,9 @@ private struct LocalBootstrap: View {
                 }
                 #endif
                 let viewModel = try LedgerViewModel(context: store.mainContext)
+                #if DEBUG && targetEnvironment(simulator)
+                QuickLedger.simulatedLedger = viewModel
+                #endif
                 withAnimation(MotionSystem.fade(reduced)) { model = viewModel }
             } catch { problem = true }
         }

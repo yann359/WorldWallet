@@ -1,6 +1,33 @@
 import XCTest
+#if canImport(AppIntentsTesting)
+import AppIntentsTesting
+#endif
 
 final class WalletUITests: XCTestCase {
+    #if canImport(AppIntentsTesting)
+    @available(iOS 27.0, *)
+    @MainActor func testSystemQuickExpenseWhileAppIsInBackground() async throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WorldWalletUITests", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let add = app.buttons["wallet.add.first"]
+        XCTAssertTrue(add.waitForExistence(timeout: 12))
+        add.tap()
+        app.textFields["Wallet name"].tap()
+        app.textFields["Wallet name"].typeText("Background fixture")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["wallet.card.Background fixture"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        let definitions = IntentDefinitions(bundleIdentifier: "app.worldwallet.personal")
+        _ = try await definitions.intents["QuickExpenseIntent"]
+            .makeIntent(amount: "2", newCategory: "Background sample").run()
+        XCTAssertNotEqual(app.state, .runningForeground)
+        app.activate()
+        app.tabBars.buttons["Transactions"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["ledger.entry.Background sample"].firstMatch.waitForExistence(timeout: 5))
+    }
+    #endif
+
     func testCalculatorStaysIndependentAndPrefillsWithoutPosting() {
         let app = XCUIApplication()
         app.launchArguments = ["-WorldWalletUITests","-AppleLanguages","(en)","-AppleLocale","en_US"]
