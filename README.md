@@ -51,7 +51,9 @@ These images and clips show World Wallet running on an iPhone simulator with fic
 
 ## Install on iPhone
 
-The Xcode source in this release line is **v0.2.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+The Xcode source in this release line is **v0.3.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+
+Log an expense, income or transfer through native iPhone prompts. Open Settings → Quick entry to choose a preferred expense wallet and set up your Action Button. [Shortcuts guide](docs/shortcuts.md)
 
 [Release history and per-version IPA links](CHANGELOG.md) · [Windows and macOS installation steps](docs/installation/README.md)
 

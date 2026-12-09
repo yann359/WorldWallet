@@ -13,6 +13,15 @@ enum QuickEntryKind: String, AppEnum {
     }
 }
 
+extension FeeOperation: AppEnum {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Operation"
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        .transfer: "Transfer", .exchange: "Currency exchange", .subscribe: "Fund subscription",
+        .redeem: "Fund redemption", .crypto: "Crypto trade", .deposit: "Deposit",
+        .withdraw: "Withdrawal", .other: "Other operation"
+    ]
+}
+
 struct ShortcutWallet: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Wallet"
     static let defaultQuery = WalletQuery()
@@ -187,6 +196,7 @@ struct QuickLedgerIntent: AppIntent {
     @Parameter(title: "Category name") var newCategory: String?
     @Parameter(title: "Destination wallet") var destination: ShortcutWallet?
     @Parameter(title: "Amount received") var received: String?
+    @Parameter(title: "Operation") var feeOperation: FeeOperation?
     @Parameter(title: "Actual fee") var fee: String?
     @Parameter(title: "Fee wallet") var payer: ShortcutWallet?
     @Parameter(title: "Deduct fee from principal", default: false) var included: Bool
@@ -209,12 +219,14 @@ struct QuickLedgerIntent: AppIntent {
               try AmountFormatter.parse(draft.amount, scale: currency.minorUnits) > 0 else { throw LedgerError.positive }
         var target: ShortcutWallet?
         var selection: ShortcutCategory?
-        draft.operation = entryKind == .income ? .deposit : entryKind == .expense ? .withdraw : .transfer
+        draft.operation = feeOperation ?? (entryKind == .income ? .deposit : entryKind == .expense ? .withdraw : .transfer)
         if entryKind == .transfer {
             let other = try await QuickLedger.selectWallet($destination, value: destination,
                 choices: QuickLedger.wallets(in: model, kind: .transfer, excluding: source.id), destination: true)
             target = other
-            if source.code != other.code {
+            if source.code == other.code, let received {
+                guard try AmountFormatter.parse(received, scale: currency.minorUnits) == AmountFormatter.parse(draft.amount, scale: currency.minorUnits) else { throw LedgerError.differentAmounts }
+            } else if source.code != other.code {
                 if let received { draft.received = received }
                 else { draft.received = try await $received.requestValue("Amount received in \(other.code)") }
             }
@@ -223,7 +235,7 @@ struct QuickLedgerIntent: AppIntent {
                 nameParameter: $newCategory, model: model, kind: entryKind)
             selection = result.0; draft.category = result.1 ?? ""
         }
-        draft.chargeEnabled = fee != nil || payer != nil || included || feeRate != nil
+        draft.chargeEnabled = feeOperation != nil || fee != nil || payer != nil || included || feeRate != nil
         draft.feeMode = included ? .included : .extra
         draft.feeExchangeRate = feeRate ?? ""
         if let fee { draft.fee = fee }

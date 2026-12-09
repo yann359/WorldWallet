@@ -1,5 +1,9 @@
 # Roadmap · 开发路线
 
+## v0.3.0
+
+Native quick entry adds two App Shortcuts to the local ledger. Next device checks cover the oldest supported iOS, iOS 27, re-signing with different bundle identifiers, lock-screen behavior and importing the shared workflow. [Device checklist](docs/shortcuts.md)
+
 ## Quality and distribution · 验收与分发
 
 - Verify signed IPA installation, upgrade and local data retention on physical iPhones.

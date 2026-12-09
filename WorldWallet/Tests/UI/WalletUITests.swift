@@ -132,6 +132,10 @@ final class WalletShowcaseTests: XCTestCase {
 
         tab(application, "Settings", "设置")
         capture(prefix + "13-settings")
+        tap(application.buttons["settings.shortcuts"])
+        title(application, "Quick entry", "快捷记账")
+        capture(prefix + "17-quick-entry")
+        back(application, showing: application.buttons["settings.shortcuts"])
         tap(application.buttons["settings.fees"])
         tap(application.buttons["tariff." + label("Sample platform","示例平台")].firstMatch)
         title(application, "Fee rule", "手续费规则")
@@ -214,6 +218,9 @@ final class WalletShowcaseTests: XCTestCase {
         }
         tab(application, "Settings", "设置"); beat()
         if full {
+            tap(application.buttons["settings.shortcuts"])
+            title(application, "Quick entry", "快捷记账"); beat()
+            back(application, showing: application.buttons["settings.shortcuts"])
             tap(application.buttons["settings.fees"])
             tap(application.buttons["tariff.Sample platform"])
             title(application, "Fee rule", "手续费规则"); beat()

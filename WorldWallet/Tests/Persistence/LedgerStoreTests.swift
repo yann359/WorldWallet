@@ -5,6 +5,94 @@ import SwiftData
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
+    @MainActor func testShortcutActionsUseTheSameLedgerAndSurviveReopening() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let url = directory.appendingPathComponent("shortcut-fixture.store")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let request = UUID()
+        let previous = PlanRefresh.shared
+        defer { PlanRefresh.shared = previous }
+        do {
+            let store = try LocalStore.open(at: url)
+            let model = try LedgerViewModel(context: store.mainContext)
+            PlanRefresh.shared = model
+            var w = WalletDraft(base: "USD"); w.name = "Fixture"; w.opening = "100"
+            try model.saveWallet(w, editing: nil, locale: locale)
+            let src = ShortcutWallet(model.wallets[0])
+            var jpy = WalletDraft(base: "JPY"); jpy.name = "Test target"
+            try model.saveWallet(jpy, editing: nil, locale: locale)
+            let target = ShortcutWallet(model.wallets[1])
+
+            let expense = QuickExpenseIntent()
+            expense.wallet = src; expense.amount = "3"; expense.newCategory = "Lunch"
+            expense.requestKey = request.uuidString
+            _ = try await expense.perform()
+            XCTAssertEqual(model.balances[src.id], 97)
+            do { _ = try await expense.perform(); XCTFail("Replayed request") }
+            catch QuickEntryError.duplicate { }
+            let category = try XCTUnwrap(model.categories.first)
+
+            w.name = "Renamed"
+            try model.saveWallet(w, editing: model.wallets[0], locale: locale)
+            let resolved = try await WalletQuery().entities(for: [src.id])
+            XCTAssertEqual(resolved.first?.name, "Renamed")
+            let categories = try await CategoryQuery().entities(for: [category.id.uuidString])
+            XCTAssertEqual(categories.first?.name, "Lunch")
+            let income = QuickLedgerIntent()
+            income.kind = .income; income.wallet = src; income.amount = "5"; income.newCategory = "Test income"
+            _ = try await income.perform()
+            XCTAssertEqual(model.balances[src.id], 102)
+
+            let transfer = QuickLedgerIntent()
+            transfer.kind = .transfer; transfer.wallet = src; transfer.destination = target
+            transfer.amount = "10"; transfer.received = "1500"; transfer.fee = "1"
+            _ = try await transfer.perform()
+            XCTAssertEqual(model.entries.count, 3); XCTAssertEqual(model.receipts.count, 1)
+            XCTAssertEqual(model.balances[src.id], 91); XCTAssertEqual(model.balances[target.id], 1500)
+            let totals = try SearchResult.build(model.searchRows, filter: EntryFilter()).totals
+            XCTAssertEqual(totals["USD"]?.income, 5); XCTAssertEqual(totals["USD"]?.expense, 4)
+            PlanRefresh.shared = nil
+        }
+        let reopened = try LocalStore.open(at: url)
+        let restored = try LedgerViewModel(context: reopened.mainContext)
+        PlanRefresh.shared = restored
+        XCTAssertEqual(restored.entries.count, 3)
+        XCTAssertEqual(restored.balances[restored.wallets[0].id], 91)
+        XCTAssertNotNil(restored.entriesByID[request])
+        let replay = QuickExpenseIntent()
+        replay.amount = "3"; replay.wallet = ShortcutWallet(restored.wallets[0])
+        replay.newCategory = "Lunch"; replay.requestKey = request.uuidString
+        do { _ = try await replay.perform(); XCTFail("Replayed after reopening") }
+        catch QuickEntryError.duplicate { }
+    }
+
+    @MainActor func testShortcutRejectsInvalidStaleAndCancelledInputsBeforeWriting() async throws {
+        let store = try LocalStore.open(inMemory: true)
+        let model = try LedgerViewModel(context: store.mainContext)
+        let previous = PlanRefresh.shared; PlanRefresh.shared = model
+        defer { PlanRefresh.shared = previous }
+        var w = WalletDraft(base: "JPY"); w.name = "Disposable"
+        try model.saveWallet(w, editing: nil, locale: locale)
+        let wallet = ShortcutWallet(model.wallets[0])
+        let expense = QuickExpenseIntent()
+        expense.wallet = wallet; expense.newCategory = "Sample"; expense.amount = "2.5"
+        do { _ = try await expense.perform(); XCTFail("Fractional JPY") }
+        catch LedgerError.invalidAmount { }
+        expense.amount = "2"
+        let cancelled = Task { @MainActor in try await expense.perform() }
+        cancelled.cancel()
+        do { _ = try await cancelled.value; XCTFail("Cancelled before commit") }
+        catch is CancellationError { }
+        var draft = EntryDraft(kind: .expense); draft.amount = "2"; draft.submissionID = UUID()
+        let missing = ShortcutCategory(id: UUID().uuidString, name: "Removed", kind: .expense)
+        XCTAssertThrowsError(try QuickLedger.commit(draft, source: wallet, category: missing, in: model))
+        try model.deleteWallet(model.wallets[0])
+        let wallets = try await WalletQuery().entities(for: [wallet.id])
+        XCTAssertTrue(wallets.isEmpty)
+        XCTAssertThrowsError(try QuickLedger.commit(draft, source: wallet, category: .new(.expense), in: model))
+        XCTAssertTrue(model.entries.isEmpty && model.categories.isEmpty && model.receipts.isEmpty)
+    }
+
     @MainActor func testDiskMigrationFromV1PreservesUUIDAndBalances() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

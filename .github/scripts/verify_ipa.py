@@ -57,6 +57,13 @@ def verify(path, version, build=None):
         if build is not None:
             require(str(info['CFBundleVersion']) == str(build), 'Unexpected build number')
         require(archive.getinfo(bundle + "Assets.car").file_size > 0, "Empty asset catalog")
+        if tuple(map(int, version.split("."))) >= (0, 3, 0):
+            metadata = bundle + "Metadata.appintents/extract.actionsdata"
+            require(metadata in members and archive.getinfo(metadata).file_size > 0,
+                    "Missing App Intents metadata in the device package")
+            actions = archive.read(metadata)
+            for action in (b"QuickLedgerIntent", b"QuickExpenseIntent"):
+                require(action in actions, "Missing quick entry action in App Intents metadata")
         executable = archive.getinfo(bundle + "WorldWallet")
         require((executable.external_attr >> 16) & 0o111, "Missing executable permission")
         binary = archive.read(executable)

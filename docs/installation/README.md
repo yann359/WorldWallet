@@ -1,5 +1,7 @@
 # Install on iPhone · iPhone 签名安装
 
+After signing and installing v0.3.0, create a wallet and open Settings → Quick entry. Check that the Shortcuts app lists Quick entry and Quick expense. An iCloud import link is pending physical-device verification. [快捷记账与侧载验收](../shortcuts.md)
+
 World Wallet requires an iPhone running iOS 17 or later. The GitHub IPA is unsigned. It needs a valid Apple signature and provisioning profile tied to your installation. The project has verified the archive and simulator build. Physical-device installation and upgrades have their own acceptance test.
 
 ## Verify the file · 校验下载

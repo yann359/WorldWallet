@@ -4573,6 +4573,465 @@
           }
         }
       }
+    },
+    "Quick entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick entry"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷记账"
+          }
+        }
+      }
+    },
+    "Quick expense": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick expense"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接记支出"
+          }
+        }
+      }
+    },
+    "New category": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New category"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建分类"
+          }
+        }
+      }
+    },
+    "Choose a category": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a category"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择分类"
+          }
+        }
+      }
+    },
+    "Request ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request ID"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求标识"
+          }
+        }
+      }
+    },
+    "Deduct fee from principal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deduct fee from principal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从本金扣除手续费"
+          }
+        }
+      }
+    },
+    "Actual fee in %@ (enter 0 if none)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual fee in %@ (enter 0 if none)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际手续费（%@，无手续费请输入 0）"
+          }
+        }
+      }
+    },
+    "Amount received in %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amount received in %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际到账金额（%@）"
+          }
+        }
+      }
+    },
+    "Create a wallet in World Wallet first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a wallet in World Wallet first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 World Wallet 创建钱包。"
+          }
+        }
+      }
+    },
+    "A transfer needs a second wallet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A transfer needs a second wallet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转账需要两个不同的钱包。"
+          }
+        }
+      }
+    },
+    "This choice changed. Run the shortcut again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This choice changed. Run the shortcut again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选项目已变更，请重新运行快捷指令。"
+          }
+        }
+      }
+    },
+    "This request has already been recorded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request has already been recorded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔请求已记账。"
+          }
+        }
+      }
+    },
+    "Use a unique UUID for each payment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a unique UUID for each payment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请为每笔付款使用一个独立的 UUID。"
+          }
+        }
+      }
+    },
+    "Add quick entry shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add quick entry shortcut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加快捷记账指令"
+          }
+        }
+      }
+    },
+    "Copy shortcut link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy shortcut link"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制快捷指令链接"
+          }
+        }
+      }
+    },
+    "The iCloud sharing link is pending. Open App Shortcuts above to use Quick entry now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The iCloud sharing link is pending. Open App Shortcuts above to use Quick entry now."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 分享链接待生成。点上方系统按钮即可使用「快捷记账」。"
+          }
+        }
+      }
+    },
+    "Default expense wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default expense wallet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认支出钱包"
+          }
+        }
+      }
+    },
+    "No preference": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No preference"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不设默认钱包"
+          }
+        }
+      }
+    },
+    "Using quick entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using quick entry"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用说明"
+          }
+        }
+      }
+    },
+    "Choose Quick entry for income, expense or transfer. Quick expense skips the type question. The preferred wallet appears first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Quick entry for income, expense or transfer. Quick expense skips the type question. The preferred wallet appears first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择「快捷记账」可登记收入、支出或转账。「直接记支出」可跳过类型选择。默认支出钱包会排在首位。"
+          }
+        }
+      }
+    },
+    "Leave Note empty to skip it. In the shortcut editor you can set a wallet, category or Ask Each Time for Note.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave Note empty to skip it. In the shortcut editor you can set a wallet, category or Ask Each Time for Note."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备注留空即可跳过。可在快捷指令编辑器预设钱包、分类，或将备注设为「每次询问」。"
+          }
+        }
+      }
+    },
+    "Action Button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action Button"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作按钮"
+          }
+        }
+      }
+    },
+    "In Settings > Action Button, choose Shortcut, then select Quick entry or your saved shortcut.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Settings > Action Button, choose Shortcut, then select Quick entry or your saved shortcut."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往系统「设置 → 操作按钮」，选择「快捷指令」，再选「快捷记账」或已保存的指令。"
+          }
+        }
+      }
+    },
+    "Back Tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点背面"
+          }
+        }
+      }
+    },
+    "Save Quick entry as a shortcut. In Settings > Accessibility > Touch > Back Tap, choose Double Tap or Triple Tap and select it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Quick entry as a shortcut. In Settings > Accessibility > Touch > Back Tap, choose Double Tap or Triple Tap and select it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先将「快捷记账」存为个人快捷指令。在系统「设置 → 辅助功能 → 触控 → 轻点背面」选择轻点两下或三下，再选该指令。"
+          }
+        }
+      }
+    },
+    "Control Center and Siri": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control Center and Siri"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心与 Siri"
+          }
+        }
+      }
+    },
+    "On iOS 18 or later, add the Shortcut control and choose your saved shortcut. You can also ask Siri to run it by name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On iOS 18 or later, add the Shortcut control and choose your saved shortcut. You can also ask Siri to run it by name."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iOS 18 及以上的控制中心添加「快捷指令」控件，选择已保存的指令。也可以直接对 Siri 说出指令名称。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
