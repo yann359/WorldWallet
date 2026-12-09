@@ -11,7 +11,7 @@ import BackgroundTasks
     }
 }
 
-@MainActor private enum PlanRefresh {
+@MainActor enum PlanRefresh {
     static let identifier = "app.worldwallet.personal.recurring"
     static var shared: LedgerViewModel?
     static func productionModel() throws -> LedgerViewModel {

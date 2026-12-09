@@ -74,11 +74,12 @@ import SwiftData
 
     /// Stage both legs and the fee snapshot in the caller's single SwiftData save.
     func stage(_ q: FeeQuote, source: Wallet, target: Wallet, payer: Wallet, date: Date,
-               operation: FeeOperation, note: String, existing: Transaction? = nil, occurrence: String? = nil) throws -> Transaction {
+               operation: FeeOperation, note: String, existing: Transaction? = nil, occurrence: String? = nil, id: UUID? = nil) throws -> Transaction {
         let localFee = source.id == payer.id ? q.fee : 0
         _ = try Posting(kind: .transfer, source: source.id, code: source.code, amount: q.netPrincipal,
                         target: target.id, targetCode: target.code, received: q.received, fee: localFee)
         let entry = existing ?? Transaction()
+        if existing == nil, let id { entry.id = id }
         let saved = try stageReceipt(q, id: entry.id, payer: payer, operation: operation)
         saved.occurrence = occurrence
         if existing == nil { context.insert(entry) }
@@ -118,7 +119,7 @@ import SwiftData
         do {
             _ = try stage(q, source: lookup(draft.source), target: lookup(draft.target),
                           payer: lookup(draft.feePayer ?? draft.source), date: draft.date,
-                          operation: draft.operation, note: draft.note, existing: existing)
+                          operation: draft.operation, note: draft.note, existing: existing, id: draft.submissionID)
             try persist()
         } catch { context.rollback(); throw error }
         try reload()

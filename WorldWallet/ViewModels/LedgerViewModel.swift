@@ -28,6 +28,7 @@ struct WalletDraft {
 
 struct EntryDraft: Identifiable {
     let id = UUID()
+    var submissionID: UUID?
     var kind: EntryKind
     var source: UUID?
     var target: UUID?
@@ -267,6 +268,7 @@ struct EntryDraft: Identifiable {
         context.delete(wallet)
         try persist()
         if let index { wallets.remove(at: index) }
+        if QuickLedger.preferredWallet == id { QuickLedger.preferredWallet = nil }
         plans.removeAll { $0.walletID == id }; classifications[id] = nil
         balances[id] = nil
         revision += 1
@@ -307,7 +309,10 @@ struct EntryDraft: Identifiable {
         }
         if let existing, quote == nil { removeReceipt(existing.id) }
         let entry = existing ?? Transaction()
-        if existing == nil { context.insert(entry) }
+        if existing == nil {
+            if let id = draft.submissionID { entry.id = id }
+            context.insert(entry)
+        }
         entry.wallet = wallet
         entry.destination = nil
         entry.category = category
@@ -403,6 +408,7 @@ struct EntryDraft: Identifiable {
         settings.recent = []
         settings.updatedAt = .now
         try persist()
+        QuickLedger.preferredWallet = nil
         generation = UUID()
         refreshing = false
         refreshFailed = false
