@@ -1,12 +1,13 @@
 import os
+import re
 import json
 import sys
 
 
 runtimes = json.load(sys.stdin)['devices']
 iphones = [
-    (tuple(map(int, runtime.split('.iOS-')[-1].split('-'))), device)
-    for runtime, devices in runtimes.items() if '.iOS-' in runtime
+    (tuple(map(int, version.group(1).split('-'))), device)
+    for runtime, devices in runtimes.items() if (version := re.search(r'\.iOS-(\d+(?:-\d+)*)', runtime))
     for device in devices if device['isAvailable'] and device['name'].startswith('iPhone')
 ]
 major = os.environ.get('WW_IOS_MAJOR', '')

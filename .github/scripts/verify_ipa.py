@@ -1,5 +1,6 @@
 """Verify an unsigned arm64 iPhone device IPA without Apple tooling."""
 
+import json
 import plistlib
 import struct
 import sys
@@ -61,9 +62,14 @@ def verify(path, version, build=None):
             metadata = bundle + "Metadata.appintents/extract.actionsdata"
             require(metadata in members and archive.getinfo(metadata).file_size > 0,
                     "Missing App Intents metadata in the device package")
-            actions = archive.read(metadata)
-            for action in (b"QuickLedgerIntent", b"QuickExpenseIntent"):
-                require(action in actions, "Missing quick entry action in App Intents metadata")
+            catalog = json.loads(archive.read(metadata))
+            for action in ("QuickLedgerIntent", "QuickExpenseIntent"):
+                definition = catalog["actions"][action]
+                require(definition["isDiscoverable"] and not definition["openAppWhenRun"],
+                        "Quick entry must be discoverable and run in the background")
+            require({"WalletQuery", "CategoryQuery"} <= catalog["queries"].keys(),
+                    "Missing dynamic wallet or category query")
+            require(len(catalog["autoShortcuts"]) >= 2, "Missing App Shortcuts")
         executable = archive.getinfo(bundle + "WorldWallet")
         require((executable.external_attr >> 16) & 0o111, "Missing executable permission")
         binary = archive.read(executable)

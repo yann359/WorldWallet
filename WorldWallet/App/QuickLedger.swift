@@ -200,17 +200,17 @@ struct QuickLedgerIntent: AppIntent {
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     private let invocationID = UUID()
     @Parameter(title: "Entry type") var kind: QuickEntryKind?
-    @Parameter(title: "Amount") var amount: String?
+    @Parameter(title: "Amount", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var amount: String?
     @Parameter(title: "Wallet") var wallet: ShortcutWallet?
     @Parameter(title: "Category") var category: ShortcutCategory?
     @Parameter(title: "Category name") var newCategory: String?
     @Parameter(title: "Destination wallet") var destination: ShortcutWallet?
-    @Parameter(title: "Amount received") var received: String?
+    @Parameter(title: "Amount received", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var received: String?
     @Parameter(title: "Operation") var feeOperation: FeeOperation?
-    @Parameter(title: "Actual fee") var fee: String?
+    @Parameter(title: "Actual fee", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var fee: String?
     @Parameter(title: "Fee wallet") var payer: ShortcutWallet?
     @Parameter(title: "Deduct fee from principal", default: false) var included: Bool
-    @Parameter(title: "Source to fee currency") var feeRate: String?
+    @Parameter(title: "Source to fee currency", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var feeRate: String?
     @Parameter(title: "Optional note") var note: String?
     @Parameter(title: "Request ID") var requestKey: String?
 
@@ -264,7 +264,7 @@ struct QuickExpenseIntent: AppIntent {
     static let openAppWhenRun = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     private let invocationID = UUID()
-    @Parameter(title: "Amount") var amount: String?
+    @Parameter(title: "Amount", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var amount: String?
     @Parameter(title: "Wallet") var wallet: ShortcutWallet?
     @Parameter(title: "Category") var category: ShortcutCategory?
     @Parameter(title: "Category name") var newCategory: String?
