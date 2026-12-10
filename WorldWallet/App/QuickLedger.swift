@@ -196,6 +196,10 @@ extension LedgerError: LocalizedError {
 
 struct QuickLedgerIntent: AppIntent {
     static let title: LocalizedStringResource = "Quick entry"
+    #if compiler(>=6.2)
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .background }
+    #endif
     static let openAppWhenRun = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     private let invocationID = UUID()
@@ -261,6 +265,10 @@ struct QuickLedgerIntent: AppIntent {
 
 struct QuickExpenseIntent: AppIntent {
     static let title: LocalizedStringResource = "Quick expense"
+    #if compiler(>=6.2)
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .background }
+    #endif
     static let openAppWhenRun = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     private let invocationID = UUID()

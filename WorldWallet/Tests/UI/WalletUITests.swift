@@ -17,13 +17,20 @@ final class WalletUITests: XCTestCase {
         app.textFields["Wallet name"].typeText("Background fixture")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["wallet.card.Background fixture"].waitForExistence(timeout: 5))
-        XCUIDevice.shared.press(.home)
         let definitions = IntentDefinitions(bundleIdentifier: "app.worldwallet.personal")
-        _ = try await definitions.intents["QuickExpenseIntent"]
-            .makeIntent(amount: "2", newCategory: "Background sample").run()
+        let action = try definitions.intents["QuickExpenseIntent"]
+            .makeIntent(amount: "2", newCategory: "Background sample")
+        XCUIDevice.shared.press(.home)
+        let backgrounded = NSPredicate { _, _ in
+            app.state == .runningBackground || app.state == .runningBackgroundSuspended
+        }
+        let leftForeground = XCTNSPredicateExpectation(predicate: backgrounded, object: nil)
+        let ready = await XCTWaiter.fulfillment(of: [leftForeground], timeout: 10)
+        XCTAssertEqual(ready, .completed)
+        _ = try await action.run()
         XCTAssertNotEqual(app.state, .runningForeground)
         app.activate()
-        app.tabBars.buttons["Transactions"].tap()
+        tapTab("Transactions", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["ledger.entry.Background sample"].firstMatch.waitForExistence(timeout: 5))
     }
     #endif
@@ -35,7 +42,7 @@ final class WalletUITests: XCTestCase {
         let add = app.buttons["wallet.add.first"]; XCTAssertTrue(add.waitForExistence(timeout: 12)); add.tap()
         app.textFields["Wallet name"].tap(); app.textFields["Wallet name"].typeText("Calculator fixture")
         app.buttons["Save"].tap()
-        app.tabBars.buttons["Transactions"].tap()
+        tapTab("Transactions", in: app)
         app.buttons["ledger.calculator"].tap()
         for key in ["2","+","3","×","4","="] { app.buttons["calc." + key].tap() }
         XCTAssertEqual(app.staticTexts["calc.result"].label, "14")
@@ -63,10 +70,20 @@ final class WalletUITests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Test cash"].waitForExistence(timeout: 3))
         for title in ["Exchange", "Transactions", "Settings", "Wallet"] {
-            app.tabBars.buttons[title].tap()
+            tapTab(title, in: app)
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 3))
         }
     }
+    private func tapTab(_ title: String, in app: XCUIApplication) {
+        let legacy = app.tabBars.buttons[title]
+        if legacy.exists { legacy.tap(); return }
+        let control = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@", title)
+        ).allElementsBoundByIndex.first { $0.isHittable }
+        guard let control else { XCTFail("Missing tab \(title): \(app.debugDescription)"); return }
+        control.tap()
+    }
+
 }
 
 /// Run explicitly on the macOS showcase workflow. Ordinary CI exercises WalletUITests only.

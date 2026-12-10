@@ -31,6 +31,13 @@ build build-for-testing | tee "$RUNNER_TEMP/ww-build-for-testing.log"
 xcrun simctl bootstatus "$device" -b 2>&1 | tee -a "$RUNNER_TEMP/ww-boot.log"
 xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active \
   --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
+if [[ "${WW_IOS_MAJOR:-}" == 27 ]]; then
+  if xcrun simctl get_app_container "$device" com.apple.shortcuts app; then
+    echo 'System Shortcuts app is installed on this simulator.'
+  else
+    echo 'System Shortcuts app is absent from this simulator.'
+  fi
+fi
 mode="${1:-ci}"
 if [[ "$mode" == ci || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests
