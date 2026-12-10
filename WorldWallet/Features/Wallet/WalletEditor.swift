@@ -56,7 +56,7 @@ struct WalletEditor: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 45))]) {
                         ForEach(icons, id: \.self) { icon in
                             Button { draft.icon = icon } label: {
-                                Image(systemName: icon).frame(width: 44, height: 44)
+                                Image(systemName: WalletSymbol.resolve(icon)).frame(width: 44, height: 44)
                                     .background(draft.icon == icon ? ColorTokens.jade.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 9))
                             }.buttonStyle(.borderless).accessibilityLabel(LocalizedStringKey(icon))
                                 .accessibilityAddTraits(draft.icon == icon ? .isSelected : [])
@@ -97,7 +97,7 @@ struct WalletOrder: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(model.wallets) { wallet in Label(wallet.name, systemImage: wallet.icon) }
+                ForEach(model.wallets) { wallet in Label(wallet.name, systemImage: WalletSymbol.resolve(wallet.icon)) }
                     .onMove { offsets, index in
                         var reordered = model.wallets
                         reordered.move(fromOffsets: offsets, toOffset: index)

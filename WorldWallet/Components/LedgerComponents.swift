@@ -1,5 +1,10 @@
 import SwiftUI
 
+enum WalletSymbol {
+    static let defaultName = UIImage(systemName: "wallet.bifold") == nil ? "wallet.pass" : "wallet.bifold"
+    static func resolve(_ name: String) -> String { name == "wallet.bifold" ? defaultName : name }
+}
+
 struct MoneyText: View {
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -23,7 +28,7 @@ struct WalletGlyph: View {
     let icon: String
     let tint: String
     var body: some View {
-        Image(systemName: icon).font(.headline)
+        Image(systemName: WalletSymbol.resolve(icon)).font(.headline)
             .foregroundStyle(ColorTokens.color(tint))
             .frame(width: 42, height: 42)
             .background(ColorTokens.color(tint).opacity(0.14), in: RoundedRectangle(cornerRadius: CornerRadius.row))
@@ -37,7 +42,7 @@ struct EmptyPanel: View {
     let detail: LocalizedStringKey
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.gap) {
-            Image(systemName: icon).font(.title2).foregroundStyle(ColorTokens.jade).accessibilityHidden(true)
+            Image(systemName: WalletSymbol.resolve(icon)).font(.title2).foregroundStyle(ColorTokens.jade).accessibilityHidden(true)
             Text(title).font(Typography.section)
             Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }

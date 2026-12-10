@@ -70,7 +70,7 @@ private struct QuickEntrySettings: View {
                 Picker("Default expense wallet", selection: $preferred) {
                     Text("No preference").tag("")
                     ForEach(model.wallets) { wallet in
-                        Label("\(wallet.name) · \(wallet.code)", systemImage: wallet.icon).tag(wallet.id.uuidString)
+                        Label("\(wallet.name) · \(wallet.code)", systemImage: WalletSymbol.resolve(wallet.icon)).tag(wallet.id.uuidString)
                     }
                 }
             }

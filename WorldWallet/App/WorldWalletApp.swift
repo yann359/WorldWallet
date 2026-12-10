@@ -112,7 +112,7 @@ private struct WalletShell: View {
     private var tabs: some View {
         TabView(selection: $tab) {
             NavigationStack { WalletHome() }.tabArrival(tab, reduced: reduced)
-                .tag(0).tabItem { Label("Wallet", systemImage: "wallet.bifold") }
+                .tag(0).tabItem { Label("Wallet", systemImage: WalletSymbol.defaultName) }
             NavigationStack { ExchangeHome() }.tabArrival(tab, reduced: reduced)
                 .tag(1).tabItem { Label("Exchange", systemImage: "arrow.left.arrow.right") }
             NavigationStack { TransactionsHome() }.tabArrival(tab, reduced: reduced)

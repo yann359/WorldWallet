@@ -32,7 +32,7 @@ struct ShortcutWallet: AppEntity {
     let icon: String
 
     @MainActor init(_ wallet: Wallet) {
-        id = wallet.id; name = wallet.name; code = wallet.code; icon = wallet.icon
+        id = wallet.id; name = wallet.name; code = wallet.code; icon = WalletSymbol.resolve(wallet.icon)
         type = AccountType(rawValue: wallet.typeName).map { NSLocalizedString($0.rawValue, comment: "") } ?? wallet.typeName
     }
     var displayRepresentation: DisplayRepresentation {

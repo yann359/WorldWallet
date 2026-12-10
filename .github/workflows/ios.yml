@@ -35,7 +35,8 @@ jobs:
         if: inputs.runtime == '17'
         run: |
           sudo xcode-select -s /Applications/Xcode_16.4.app
-          xcodebuild -downloadPlatform iOS -buildVersion 17.5
+          xcrun simctl list runtimes
+          xcodebuild -downloadPlatform iOS -buildVersion 17.5 || xcodebuild -downloadPlatform iOS -buildVersion 17.5
           xcrun simctl create WorldWallet-iOS17 com.apple.CoreSimulator.SimDeviceType.iPhone-15 com.apple.CoreSimulator.SimRuntime.iOS-17-5
       - run: bash .github/scripts/simulator.sh ci
         env:

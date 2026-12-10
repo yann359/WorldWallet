@@ -105,8 +105,11 @@ final class LedgerStoreTests: XCTestCase {
             let old = try ModelContainer(for: schema, configurations: [config])
             let wallet = Wallet(name: "Migration fixture", code: "USD", rank: 0)
             wallet.openingText = "100"; id = wallet.id
-            let entry = Transaction(); entry.wallet = wallet; entry.code = "USD"; entry.amountText = "26.42"
-            old.mainContext.insert(wallet); old.mainContext.insert(entry)
+            // Register each V1 fixture once before assigning the inverse relationship on iOS 17.
+            old.mainContext.insert(wallet)
+            let entry = Transaction()
+            old.mainContext.insert(entry)
+            entry.wallet = wallet; entry.code = "USD"; entry.amountText = "26.42"
             try old.mainContext.save()
         }
         let upgraded = try LocalStore.open(at: url)
