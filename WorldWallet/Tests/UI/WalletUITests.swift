@@ -18,16 +18,18 @@ final class WalletUITests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["wallet.card.Background fixture"].waitForExistence(timeout: 5))
         let definitions = IntentDefinitions(bundleIdentifier: "app.worldwallet.personal")
-        let action = try definitions.intents["QuickExpenseIntent"]
+        let action = definitions.intents["QuickExpenseIntent"]
             .makeIntent(amount: "2", newCategory: "Background sample")
-        XCUIDevice.shared.press(.home)
-        let backgrounded = NSPredicate { _, _ in
-            app.state == .runningBackground || app.state == .runningBackgroundSuspended
+        // Keep another real app onscreen, as when starting a shortcut immediately after paying.
+        let otherApp = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        otherApp.launch()
+        XCTAssertTrue(otherApp.wait(for: .runningForeground, timeout: 10))
+        guard app.state == .runningBackground || app.state == .runningBackgroundSuspended else {
+            XCTFail("Expected World Wallet in the background before invoking the action, got \(app.state.rawValue)")
+            return
         }
-        let leftForeground = XCTNSPredicateExpectation(predicate: backgrounded, object: nil)
-        let ready = await XCTWaiter.fulfillment(of: [leftForeground], timeout: 10)
-        XCTAssertEqual(ready, .completed)
         _ = try await action.run()
+        XCTAssertEqual(otherApp.state, .runningForeground)
         XCTAssertNotEqual(app.state, .runningForeground)
         app.activate()
         tapTab("Transactions", in: app)
