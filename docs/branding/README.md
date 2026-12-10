@@ -18,4 +18,4 @@ Upload the social preview in **Settings → General → Social preview → Edit 
 
 Run `python Scripts/compose_branding.py` with Pillow and a complete screenshot set to regenerate the artwork. `--identity-only` regenerates the logo, banner and social preview.
 
-v0.3.0 uses the same banner, icon and social preview as v0.2.0 (byte-identical). Screen-based artwork uses the v0.3.0 candidate captures. [Capture source](https://github.com/yann359/WorldWallet/actions/runs/48266087313)
+v0.3.0 uses the same banner, icon and social preview as v0.2.0 (byte-identical). Screen-based artwork uses the v0.3.0 candidate captures. [Capture source](https://github.com/yann359/WorldWallet/actions/runs/48497822099)
