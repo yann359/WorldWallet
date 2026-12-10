@@ -4,6 +4,9 @@ set -euo pipefail
 # Use the supported runner Xcode. Xcode patches can move with the image.
 xcodebuild -version
 xcodebuild -showsdks
+if [[ "${WW_IOS_MAJOR:-}" == 27 ]]; then
+  export WW_IOS_VERSION="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+fi
 device="$(xcrun simctl list devices available -j | python3 .github/scripts/choose_simulator.py)"
 destination="platform=iOS Simulator,id=$device"
 derived="$RUNNER_TEMP/ww-simulator"

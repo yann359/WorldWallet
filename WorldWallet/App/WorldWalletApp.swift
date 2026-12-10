@@ -109,7 +109,7 @@ private struct WalletShell: View {
     private var locale: Locale {
         model.settings.language == "System" ? .autoupdatingCurrent : Locale(identifier: model.settings.language)
     }
-    var body: some View {
+    private var tabs: some View {
         TabView(selection: $tab) {
             NavigationStack { WalletHome() }.tabArrival(tab, reduced: reduced)
                 .tag(0).tabItem { Label("Wallet", systemImage: "wallet.bifold") }
@@ -120,6 +120,10 @@ private struct WalletShell: View {
             NavigationStack { SettingsHome() }.tabArrival(tab, reduced: reduced)
                 .tag(3).tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
         }
+    }
+
+    var body: some View {
+        tabs
         .overlay(alignment: .top) {
             if let notice = model.notice {
                 Label(LocalizedStringKey(notice), systemImage: "checkmark.circle.fill")
@@ -136,24 +140,7 @@ private struct WalletShell: View {
         .animation(MotionSystem.spring(reduced), value: model.notice)
         .animation(MotionSystem.fade(reduced), value: tab)
         .task(id: "\(phase)-\(model.plans.filter(\.enabled).count)") {
-            guard phase == .active else {
-                if model === PlanRefresh.shared { PlanRefresh.schedule(model) }
-                return
-            }
-            if model === PlanRefresh.shared { PlanRefresh.schedule(model) }
-            do {
-                for item in model.occurrences where item.transferID == nil && model.plans.contains(where: { $0.walletID == item.walletID && $0.enabled }) {
-                    try Task.checkCancellation()
-                    try RecurringInvestmentService.retry(item, model: model)
-                    await Task.yield()
-                }
-                while !Task.isCancelled && model.plans.contains(where: \.enabled) {
-                    try await RecurringInvestmentService.process(model)
-                    let due = model.plans.filter(\.enabled).map(\.cursor).min()
-                    try await Task.sleep(for: .seconds(max(1, min(60, due.map { $0.timeIntervalSinceNow > 0 ? $0.timeIntervalSinceNow : 60 } ?? 60))))
-                }
-            } catch is CancellationError { }
-            catch { model.failure = .save }
+            await processPlans()
         }
         .task(id: model.notice) {
             guard model.notice != nil else { return }
@@ -168,6 +155,27 @@ private struct WalletShell: View {
         .environment(\.locale, locale)
         .preferredColorScheme(model.settings.appearance == "Dark" ? .dark : model.settings.appearance == "Light" ? .light : nil)
         .tint(ColorTokens.jade)
+    }
+
+    @MainActor private func processPlans() async {
+        guard phase == .active else {
+            if model === PlanRefresh.shared { PlanRefresh.schedule(model) }
+            return
+        }
+        if model === PlanRefresh.shared { PlanRefresh.schedule(model) }
+        do {
+            for item in model.occurrences where item.transferID == nil && model.plans.contains(where: { $0.walletID == item.walletID && $0.enabled }) {
+                try Task.checkCancellation()
+                try RecurringInvestmentService.retry(item, model: model)
+                await Task.yield()
+            }
+            while !Task.isCancelled && model.plans.contains(where: \.enabled) {
+                try await RecurringInvestmentService.process(model)
+                let due = model.plans.filter(\.enabled).map(\.cursor).min()
+                try await Task.sleep(for: .seconds(max(1, min(60, due.map { $0.timeIntervalSinceNow > 0 ? $0.timeIntervalSinceNow : 60 } ?? 60))))
+            }
+        } catch is CancellationError { }
+        catch { model.failure = .save }
     }
 }
 

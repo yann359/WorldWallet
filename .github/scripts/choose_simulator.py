@@ -13,6 +13,10 @@ iphones = [
 major = os.environ.get('WW_IOS_MAJOR', '')
 if major.isdigit():
     iphones = [item for item in iphones if item[0][0] == int(major)]
+version = os.environ.get('WW_IOS_VERSION')
+if version:
+    expected = tuple(map(int, version.split('.')[:2]))
+    iphones = [item for item in iphones if item[0][:2] == expected]
 if not iphones:
     raise SystemExit('No available iPhone simulator on this runner')
 _, device = max(iphones, key=lambda pair: (pair[0], pair[1]['name'].endswith('Pro Max'), pair[1]['name']))
