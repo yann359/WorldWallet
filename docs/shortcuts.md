@@ -20,7 +20,7 @@
 
 ## iCloud 分享与侧载验收
 
-安装并运行 World Wallet 后，可在「设置 → 快捷记账」添加任一指令。也可以直接打开以下分享页，在系统快捷指令中点击「添加快捷指令」。
+安装并运行 World Wallet 后，可在「设置 → 快捷记账」打开系统导入面板，或复制公开分享链接。如果从其他 App 打开分享页失败，回到 World Wallet 使用「添加」入口。
 
 - [添加快捷记账](https://www.icloud.com/shortcuts/5869fe521375469db6c5c2ecbb1c2837)。支持收入、支出与转账。
 - [添加直接记支出](https://www.icloud.com/shortcuts/13745f2593194bd68861e6a794ec886f)。跳过交易类型选择。
@@ -33,5 +33,5 @@
 
 ## English
 
-Open Settings → Quick entry in World Wallet and tap the system Shortcuts button. Choose Quick entry for an expense, income or transfer, or use Quick expense. Save a personal shortcut containing the single action to assign it to Back Tap, the Action Button or the Shortcut control. Optional notes can use Ask Each Time. For transfers, enter the actual credited amount in the receiving currency and the actual fee if there is no matching tariff. The links above open the iCloud import pages. If iOS cannot resolve an imported action after re-signing, use the installed App Shortcut to create a personal shortcut.
+Open Settings → Quick entry in World Wallet and tap the system Shortcuts button. Choose Quick entry for an expense, income or transfer, or use Quick expense. Save a personal shortcut containing the single action to assign it to Back Tap, the Action Button or the Shortcut control. Optional notes can use Ask Each Time. For transfers, enter the actual credited amount in the receiving currency and the actual fee if there is no matching tariff. The links above open the iCloud share pages. Settings → Quick entry hands off directly to the system import screen on iPhone. If iOS cannot resolve an imported action after re-signing, use the installed App Shortcut to create a personal shortcut.
 

@@ -52,6 +52,7 @@ struct SettingsHome: View {
 
 private struct QuickEntrySettings: View {
     @Environment(LedgerViewModel.self) private var model
+    @Environment(\.openURL) private var openURL
     @AppStorage(QuickLedger.preferenceKey) private var preferred = ""
     private let quickEntryURL = URL(string: "https://www.icloud.com/shortcuts/5869fe521375469db6c5c2ecbb1c2837")
     private let quickExpenseURL = URL(string: "https://www.icloud.com/shortcuts/13745f2593194bd68861e6a794ec886f")
@@ -69,8 +70,8 @@ private struct QuickEntrySettings: View {
             }
             Section {
                 if let quickEntryURL, let quickExpenseURL {
-                    Link("Add quick entry shortcut", destination: quickEntryURL)
-                    Link("Add quick expense shortcut", destination: quickExpenseURL)
+                    Button("Add quick entry shortcut") { addShortcut(from: quickEntryURL) }
+                    Button("Add quick expense shortcut") { addShortcut(from: quickExpenseURL) }
                     Menu("Copy shortcut link") {
                         Button("Quick entry") { UIPasteboard.general.url = quickEntryURL }
                         Button("Quick expense") { UIPasteboard.general.url = quickExpenseURL }
@@ -99,4 +100,15 @@ private struct QuickEntrySettings: View {
         .navigationBarTitleDisplayMode(.inline)
         .scrollContentBackground(.hidden).background(ColorTokens.paper)
     }
+    private func addShortcut(from shareURL: URL) {
+        // This is the same handoff used by the iCloud page's import button on iPhone.
+        guard let importURL = URL(string: "workflow://shortcuts/\(shareURL.lastPathComponent)") else {
+            openURL(shareURL)
+            return
+        }
+        openURL(importURL) { accepted in
+            if !accepted { openURL(shareURL) }
+        }
+    }
+
 }
