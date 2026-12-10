@@ -53,7 +53,7 @@ World Wallet 在本机记录个人财务。定投计划由用户主动开启。[
 
 当前源码版本为 **v0.3.0**，最新公开版本以实时徽章和 Release 页面为准。系统需为 **iOS 17 或更高版本**。安装到 iPhone 前，请校验 SHA-256，并使用有效的 Apple 签名凭据对未签名的 IPA 重新签名。
 
-付款后可用 iPhone 系统弹窗记录支出、收入或转账。在「设置 → 快捷记账」选择常用钱包，查看操作按钮绑定方式。[快捷记账指南](docs/shortcuts.md)
+付款后可用 iPhone 系统弹窗记录支出、收入或转账。在「设置 → 快捷记账」选择常用钱包，查看操作按钮绑定方式。[快捷记账指南](docs/shortcuts.md) · [查看快捷记账截图](docs/screenshots/zh-CN/light/17-quick-entry.png)
 
 [版本记录与各版 IPA 链接](CHANGELOG.md) · [Windows 和 macOS 安装步骤](docs/installation/README.md)
 
