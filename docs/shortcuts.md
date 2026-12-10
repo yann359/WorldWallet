@@ -20,16 +20,18 @@
 
 ## iCloud 分享与侧载验收
 
-当前没有已验证的 iCloud 导入链接。系统自带的 App Shortcuts 入口随 App 安装提供。生成公开工作流的步骤如下。
+安装并运行 World Wallet 后，可在「设置 → 快捷记账」添加任一指令。也可以直接打开以下分享页，在系统快捷指令中点击「添加快捷指令」。
 
-1. 用实际分发的签名方式安装 IPA，记录 iOS 版本、App 版本、构建号以及重签后的 Bundle ID。只使用虚构钱包。在快捷指令 App 找到 World Wallet 的两个动作。
-2. 按上面第 1 步保存单动作工作流，保持所有个人参数为空。测试退回主屏、冷启动、锁屏解锁、选择中途取消、两次连续记账以及跨币种到账。逐笔在 App 内核对余额和分类。检查首选钱包、重命名和删除后的列表，用 Siri、操作按钮、轻点背面和控制中心分别运行。
-3. 在快捷指令编辑器点分享，选择「复制 iCloud 链接」。在安装了同一版本 App 的第二台 iPhone 打开链接，确认能进入系统导入页、添加并用第二台手机自己的钱包完成记账。如果面向会改包名的侧载方式，还需验证改包名后的动作匹配。
-4. 将验证成功的链接填入设置页的 `sharedWorkflowURL`，更新下载说明，并记录测试机型和系统版本。分享内容只包含动作。
+- [添加快捷记账](https://www.icloud.com/shortcuts/5869fe521375469db6c5c2ecbb1c2837)。支持收入、支出与转账。
+- [添加直接记支出](https://www.icloud.com/shortcuts/13745f2593194bd68861e6a794ec886f)。跳过交易类型选择。
+
+两个 iCloud 页面均已验证可访问，分享文件各含一个 World Wallet 动作。首次使用请用虚构钱包测试。分享文件引用创建时的签名团队和 App 标识。用其他证书重签或修改包名后，如果系统无法识别导入的动作，从「App 快捷指令 → World Wallet」新建单动作指令，再绑定操作按钮即可。
+
+分享新版本时，在指令编辑器选择「分享 → 复制 iCloud 链接」。金额、钱包、分类和备注保持空白。验收导入时打开分享页，在当前安装上添加指令并运行一次，再逐步验证其他签名方式。
 
 [Apple 分享步骤](https://support.apple.com/guide/shortcuts/share-shortcuts-apdf01f8c054/ios)
 
 ## English
 
-Open Settings → Quick entry in World Wallet and tap the system Shortcuts button. Choose Quick entry for an expense, income or transfer, or use Quick expense. Save a personal shortcut containing the single action to assign it to Back Tap, the Action Button or the Shortcut control. Optional notes can use Ask Each Time. For transfers, enter the actual credited amount in the receiving currency and the actual fee if there is no matching tariff. An iCloud import link awaits verification on a second signed iPhone.
+Open Settings → Quick entry in World Wallet and tap the system Shortcuts button. Choose Quick entry for an expense, income or transfer, or use Quick expense. Save a personal shortcut containing the single action to assign it to Back Tap, the Action Button or the Shortcut control. Optional notes can use Ask Each Time. For transfers, enter the actual credited amount in the receiving currency and the actual fee if there is no matching tariff. The links above open the iCloud import pages. If iOS cannot resolve an imported action after re-signing, use the installed App Shortcut to create a personal shortcut.
 

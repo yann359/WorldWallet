@@ -4,7 +4,7 @@
 
 - Record expenses, income and transfers from Shortcuts and Siri using the same local ledger as the app. Choose live wallets and categories, including new categories, with recent choices first.
 - Set a preferred expense wallet and bind a saved shortcut to the Action Button, Back Tap or Control Center. Cross-currency transfers use actual proceeds and existing fee rules.
-- 支持系统快捷记账和直接记支出。iCloud 分享链接待双机验证；当前可从 App「设置 → 快捷记账」使用系统入口。实际侧载设备验证状态见项目记录。
+- 支持系统快捷记账和直接记支出。App「设置 → 快捷记账」提供两条 iCloud 导入链接及内置入口。侧载重签后的兼容范围见指南。实际侧载设备验证状态见项目记录。
 
 ## [v0.2.0] — 2026-11-30
 

@@ -14,4 +14,4 @@ World Wallet v0.3.0 brings Quick entry and Quick expense to iPhone Shortcuts. Ch
 
 ## Telegram draft
 
-Add a personal shortcut with the World Wallet Quick entry action, then assign it to Back Tap or your Action Button. For a transfer between currencies, enter the actual amount received. The iCloud import link is pending a second-device check.
+Add a personal shortcut with the World Wallet Quick entry action, then assign it to Back Tap or your Action Button. For a transfer between currencies, enter the actual amount received. Get both iCloud import links under Settings → Quick entry. If your signing configuration cannot resolve an imported action, use the built-in World Wallet shortcuts.

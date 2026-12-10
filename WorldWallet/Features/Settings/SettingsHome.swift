@@ -53,26 +53,33 @@ struct SettingsHome: View {
 private struct QuickEntrySettings: View {
     @Environment(LedgerViewModel.self) private var model
     @AppStorage(QuickLedger.preferenceKey) private var preferred = ""
-    // Set only after importing and running the published workflow on a second device.
-    private let sharedWorkflowURL: URL? = nil
+    private let quickEntryURL = URL(string: "https://www.icloud.com/shortcuts/5869fe521375469db6c5c2ecbb1c2837")
+    private let quickExpenseURL = URL(string: "https://www.icloud.com/shortcuts/13745f2593194bd68861e6a794ec886f")
 
     var body: some View {
         Form {
             Section("Quick entry") {
                 ShortcutsLink()
-                if let url = sharedWorkflowURL {
-                    Link("Add quick entry shortcut", destination: url)
-                    Button("Copy shortcut link") { UIPasteboard.general.url = url }
-                } else {
-                    Text("The iCloud sharing link is pending. Open App Shortcuts above to use Quick entry now.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
                 Picker("Default expense wallet", selection: $preferred) {
                     Text("No preference").tag("")
                     ForEach(model.wallets) { wallet in
                         Label("\(wallet.name) · \(wallet.code)", systemImage: WalletSymbol.resolve(wallet.icon)).tag(wallet.id.uuidString)
                     }
                 }
+            }
+            Section {
+                if let quickEntryURL, let quickExpenseURL {
+                    Link("Add quick entry shortcut", destination: quickEntryURL)
+                    Link("Add quick expense shortcut", destination: quickExpenseURL)
+                    Menu("Copy shortcut link") {
+                        Button("Quick entry") { UIPasteboard.general.url = quickEntryURL }
+                        Button("Quick expense") { UIPasteboard.general.url = quickExpenseURL }
+                    }
+                }
+            } header: {
+                Text("iCloud Shortcuts")
+            } footer: {
+                Text("If an imported action is unavailable after signing, use the built-in shortcuts above.")
             }
             Section("Using quick entry") {
                 Text("Choose Quick entry for income, expense or transfer. Quick expense skips the type question. The preferred wallet appears first.")

@@ -171,6 +171,12 @@ final class WalletShowcaseTests: XCTestCase {
         capture(prefix + "13-settings")
         tap(application.buttons["settings.shortcuts"])
         title(application, "Quick entry", "快捷记账")
+        for name in [label("Add quick entry shortcut", "添加快捷记账指令"),
+                     label("Add quick expense shortcut", "添加直接记支出指令"),
+                     label("Copy shortcut link", "复制快捷指令链接")] {
+            let control = application.descendants(matching: .any).matching(identifier: name).firstMatch
+            XCTAssertTrue(control.waitForExistence(timeout: 3), "Missing shortcut control: \(name)")
+        }
         capture(prefix + "17-quick-entry")
         back(application, showing: application.buttons["settings.shortcuts"])
         tap(application.buttons["settings.fees"])

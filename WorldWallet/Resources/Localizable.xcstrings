@@ -4829,23 +4829,6 @@
         }
       }
     },
-    "The iCloud sharing link is pending. Open App Shortcuts above to use Quick entry now.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The iCloud sharing link is pending. Open App Shortcuts above to use Quick entry now."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 分享链接待生成。点上方系统按钮即可使用「快捷记账」。"
-          }
-        }
-      }
-    },
     "Default expense wallet": {
       "extractionState": "manual",
       "localizations": {
@@ -5029,6 +5012,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 iOS 18 及以上的控制中心添加「快捷指令」控件，选择已保存的指令。也可以直接对 Siri 说出指令名称。"
+          }
+        }
+      }
+    },
+    "iCloud Shortcuts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Shortcuts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 分享指令"
+          }
+        }
+      }
+    },
+    "Add quick expense shortcut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add quick expense shortcut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加直接记支出指令"
+          }
+        }
+      }
+    },
+    "If an imported action is unavailable after signing, use the built-in shortcuts above.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If an imported action is unavailable after signing, use the built-in shortcuts above."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "侧载后如果提示导入的动作不可用，请使用上方的内置快捷指令。"
           }
         }
       }
