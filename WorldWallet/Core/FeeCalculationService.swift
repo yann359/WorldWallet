@@ -1,6 +1,6 @@
 import Foundation
 
-enum FeeOperation: String, CaseIterable, Codable {
+enum FeeOperation: String, CaseIterable, Codable, Sendable {
     case transfer = "Transfer", exchange = "Currency exchange", subscribe = "Fund subscription"
     case redeem = "Fund redemption", crypto = "Crypto trade", deposit = "Deposit", withdraw = "Withdrawal", other = "Other operation"
 }
