@@ -123,7 +123,8 @@ struct ReportRow: Identifiable, Sendable {
     }
     // Linked charges are already ordinary expense rows. Only embedded fees add to the parent's expense.
     var embedded: Decimal { feeOnly || linkedTo != nil ? 0 : feeValue ?? 0 }
-    var fee: Decimal { linkedTo != nil || feeOnly ? amount : entry.fee }
+    var fee: Decimal { linkedTo != nil || feeOnly ? amount : (feeCounted ? entry.fee : 0) }
+    var feeCounted = true
     var path: String { [wallet, destination].compactMap { $0 }.joined(separator: " → ") }
 }
 
@@ -265,7 +266,8 @@ struct DashboardLedger: Sendable {
             let value = !feeOnly && e.destinationCode == base && e.facts.received > 0 ? e.facts.received : convert(amount, rate)
             let fee = parent != nil || feeOnly ? amount : (includeEmbedded && includeCurrency ? e.fee : 0)
             let row = ReportRow(entry: e, wallet: names[e.source] ?? "—", destination: e.destination.flatMap { names[$0] },
-                                origin: origin, linkedTo: parent?.id, feeOnly: feeOnly, value: value, feeValue: convert(fee, rate))
+                                origin: origin, linkedTo: parent?.id, feeOnly: feeOnly, value: value, feeValue: convert(fee, rate),
+                                feeCounted: includeEmbedded && includeCurrency)
             if let category = filter.category, category != row.category { continue }
             if filter.lower != nil || filter.upper != nil {
                 guard let value else {

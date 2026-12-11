@@ -108,6 +108,32 @@ final class DashboardTests: XCTestCase {
         do { _ = try await task.value; XCTFail("Cancelled report published") } catch is CancellationError {}
     }
 
+    @MainActor func testHistoricalPriceAndOriginSurviveRefreshAndNoteEdit() async throws {
+        let store = try LocalStore.open(inMemory: true)
+        let model = try LedgerViewModel(context: store.mainContext, service: ExchangeRateService(provider: ReportQuotes()))
+        var wallet = WalletDraft(base: "EUR")
+        wallet.name = "Travel"
+        try model.saveWallet(wallet, editing: nil, locale: .current)
+        let payer = try XCTUnwrap(model.wallets.first)
+        await model.refresh()
+        var d = EntryDraft(wallet: payer.id)
+        d.category = "Tea"; d.amount = "10"; d.submissionID = UUID()
+        d.date = try XCTUnwrap(ISO8601DateFormatter().date(from: "2025-03-01T12:00:00Z"))
+        try QuickLedger.commit(d, source: ShortcutWallet(payer), category: .new(.expense), in: model)
+        await model.refresh()
+        XCTAssertEqual(model.quotation?.values["CNY"], 9)
+        let old = try XCTUnwrap(model.entries.first)
+        var edit = EntryDraft(entry: old)
+        edit.note = "Edited"
+        try model.saveEntry(edit, editing: old, locale: .current)
+        try model.reload()
+        let r = try model.dashboardLedger.report(.init(period: .all, origin: .shortcut, text: "Edited"))
+        XCTAssertEqual(r.totals.expense, 80)
+        XCTAssertEqual(r.rows.first?.entry.facts.quotedDay, "2025-03-01")
+        model.prefer { $0.base = "USD" }
+        XCTAssertEqual(try model.dashboardLedger.report(.init(period: .all)).totals.missing, 1)
+    }
+
     @MainActor func testV2UpgradeEditDeleteAndClear() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -143,5 +169,14 @@ final class DashboardTests: XCTestCase {
         try model.clear()
         XCTAssertTrue(model.dashboardLedger.entries.isEmpty)
         XCTAssertEqual(try model.context.fetchCount(FetchDescriptor<EntryProvenance>()), 0)
+    }
+}
+
+private actor ReportQuotes: ExchangeRateProvider {
+    private var calls = 0
+    func latest() async throws -> Quotation {
+        calls += 1
+        return Quotation(provider: "Fixture", base: "EUR", quotedDay: calls == 1 ? "2025-03-01" : "2025-03-02",
+                         values: ["CNY": calls == 1 ? 8 : 9])
     }
 }

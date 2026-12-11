@@ -120,7 +120,7 @@ struct StatementView: View {
             } else { Text("—") }
         case .fee:
             if row.fee > 0 { amount(row.fee, e.code) }
-            else if e.facts.charged > 0 {
+            else if e.facts.charged > 0 && e.facts.chargeID != nil {
                 VStack(alignment: .trailing) {
                     amount(e.facts.charged, e.facts.feeCode ?? e.code)
                     Text("Separate entry").font(.caption2).foregroundStyle(.secondary)

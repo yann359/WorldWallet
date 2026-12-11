@@ -119,7 +119,7 @@ struct DashboardAnalysis: View {
                             ForEach(TimeScale.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                         }.labelsHidden()
                     }
-                    TrendChart(buckets: report.points, code: code, drill: drill).id(scale)
+                    TrendChart(buckets: report.points, code: code, scale: scale, drill: drill).id(scale)
                 case .categories:
                     Picker("Category breakdown", selection: $expenses) {
                         Text("Expense").tag(true); Text("Income").tag(false)
@@ -178,7 +178,7 @@ struct DashboardAnalysis: View {
         let buckets = annual ? report.years : report.months
         return LazyVStack(alignment: .leading, spacing: 12) {
             Picker("Summary", selection: $annual) { Text("Monthly").tag(false); Text("Yearly").tag(true) }.pickerStyle(.segmented)
-            TrendChart(buckets: buckets, code: code, drill: drill).id(annual)
+            TrendChart(buckets: buckets, code: code, scale: annual ? .year : .month, drill: drill).id(annual)
             ForEach(buckets.reversed()) { bucket in
                 let t = bucket.totals
                 Divider()
@@ -210,6 +210,7 @@ private struct TrendChart: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     let buckets: [ReportBucket]
     let code: String
+    let scale: TimeScale
     let drill: ReportDrill
     @State private var index: Int?
     @State private var page = 0
@@ -276,11 +277,19 @@ private struct TrendChart: View {
             .chartXAxis {
                 AxisMarks(values: Array(stride(from: window.startIndex, to: window.endIndex, by: max(1, (window.count + 3) / 4)))) { value in
                     if let i = value.as(Int.self), buckets.indices.contains(i) {
-                        AxisValueLabel { Text(buckets[i].id, format: .dateTime.month(.twoDigits).day()) }
+                        AxisValueLabel {
+                            switch scale {
+                            case .year: Text(buckets[i].id, format: .dateTime.year())
+                            case .month: Text(buckets[i].id, format: .dateTime.year(.twoDigits).month(.twoDigits))
+                            case .day, .week: Text(buckets[i].id, format: .dateTime.month(.twoDigits).day())
+                            }
+                        }
                     }
                 }
             }
-            .chartLegend(.hidden).chartXSelection(value: $index)
+            .chartLegend(.hidden).chartXSelection(value: Binding<Int?>(get: { index }, set: { value in
+                if let value, window.indices.contains(value) { index = value }
+            }))
             .frame(height: 154).animation(MotionSystem.spring(reduced), value: page)
             .accessibilityLabel("Cash flow")
     }
