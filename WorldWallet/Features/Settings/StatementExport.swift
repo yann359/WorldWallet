@@ -32,19 +32,23 @@ struct StatementExportSheet: View {
                 } footer: {
                     Text("Exports include unmasked amounts and notes. Only share with trusted recipients.")
                 }
-                if let problem { Text(problem).foregroundStyle(.red) }
-                Button { exporting = true } label: {
-                    HStack {
-                        Label("Create and share", systemImage: "square.and.arrow.up")
-                        Spacer()
-                        if exporting { ProgressView() }
-                    }
-                }.accessibilityIdentifier("statement.share")
-            }.disabled(exporting)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 8) {
+                    if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+                    Button { exporting = true } label: {
+                        HStack {
+                            Label("Create and share", systemImage: "square.and.arrow.up")
+                            if exporting { ProgressView() }
+                        }.frame(maxWidth: .infinity, minHeight: 34)
+                    }.buttonStyle(.borderedProminent).accessibilityIdentifier("statement.share")
+                }.padding(.horizontal, Spacing.inset).padding(.vertical, 10).background(.regularMaterial)
+            }
+            .disabled(exporting)
             .navigationTitle("Export statement").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
-        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        .presentationDetents([.large]).presentationDragIndicator(.visible)
         .sheet(item: $file) { item in
             ShareStatement(url: item.url).onDisappear { item.remove() }
         }

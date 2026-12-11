@@ -68,7 +68,9 @@ final class WalletUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].tap()
         app.buttons["dashboard.export"].tap()
-        XCTAssertTrue(app.buttons["statement.share"].waitForExistence(timeout: 5))
+        let share = app.buttons["statement.share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 6))
+        XCTAssertTrue(share.isHittable)
     }
 
     func testDashboardChartAndCategoryOpenMatchingRows() {
@@ -90,8 +92,9 @@ final class WalletUITests: XCTestCase {
         XCTAssertTrue(categories.waitForExistence(timeout: 5))
         categories.tap()
         let ranked = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Coffee & treats")).firstMatch
-        XCTAssertTrue(ranked.waitForExistence(timeout: 5))
-        if !ranked.isHittable { app.swipeUp() }
+        // The ranking uses a lazy stack below the ring. Reveal it before asserting existence.
+        if !ranked.exists || !ranked.isHittable { app.swipeUp() }
+        XCTAssertTrue(ranked.waitForExistence(timeout: 6))
         ranked.tap()
         XCTAssertTrue(coffee.waitForExistence(timeout: 6))
         XCTAssertFalse(app.buttons["statement.entry.Groceries"].exists)
