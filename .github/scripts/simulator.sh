@@ -41,6 +41,8 @@ fi
 mode="${1:-ci}"
 if [[ "$mode" == ci || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests
+  xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ci.xcresult" --output-path "$RUNNER_TEMP/ww-statement-check"
+  python3 .github/scripts/check_statement.py "$RUNNER_TEMP/ww-statement-check"
 fi
 
 if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release ]]; then
@@ -95,7 +97,7 @@ if [[ "$mode" == video || "$mode" == all || "$mode" == release ]]; then
     sleep 1
     kill -0 "$movie_pid"
     touch "$runner_dir/tmp/ww-recording"
-    for ((attempt = 0; attempt < 240; attempt++)); do
+    for ((attempt = 0; attempt < 360; attempt++)); do
       if [[ -f "$runner_dir/tmp/ww-done" ]] || ! kill -0 "$test_pid" 2>/dev/null; then break; fi
       sleep 1
     done

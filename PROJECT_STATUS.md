@@ -1,10 +1,19 @@
 # World Wallet · 项目状态
 
+## v0.4.0 · 财务看板（build 4，验证中）
+
+设置页新增独立入口，底部导航保持不变。按同一组条件生成总览、明细、表格和导出。统计使用账本现有索引的只读值，在后台按版本计算。取消旧请求，提交前再次核对账本版本、基准币种与筛选条件。手续费按随转账扣款及独立支出两种形式处理。详见[统计口径和回退方案](docs/dashboard.md)。
+
+SwiftData V3 只新增来源和历史折算元数据。V1、V2 模型保持原定义，新增记录与交易同一次保存。旧记录缺少可验证来源时标记「来源未记录」。未找到有效折算依据时保留明细并提示部分合计。
+
+- [iOS 17.5 首轮回归](https://github.com/yann359/WorldWallet/actions/runs/48700275409) · c13a59f 通过 25 项单元及持久化测试、2 项原有 UI 测试。含 V1 和 V2 隔离磁盘升级、快捷指令重开、手续费与旧数据对账。一万笔虚构记录的聚合及金额排序单次耗时 0.177 秒。该轮未包含新页面与导出。
+- 仍需验证完整页面、文件和标签构建。真机侧载升级、ProMotion 帧率、实际触觉与 Numbers 打开文件尚无验收证据。
+
 ## v0.3.0 · 快捷记账（build 3）
 
 ### 正式发布 · 2026-12-10 发布，2026-12-11 复核
 
-**v0.3.0 已公开，GitHub 标记为最新版。** 正式标签指向 `d2708c1801d82a446b4ee89d50d243aa3622dee4`。[主分支 iOS CI](https://github.com/yann359/WorldWallet/actions/runs/48505043043) 和[正式发布的全部 5 个任务](https://github.com/yann359/WorldWallet/actions/runs/48505065292) 均一次通过。发布流程已从公开地址下载并校验全部 6 个附件。
+**v0.3.0 已公开。** 正式标签指向 `d2708c1801d82a446b4ee89d50d243aa3622dee4`。[主分支 iOS CI](https://github.com/yann359/WorldWallet/actions/runs/48505043043) 和[正式发布的全部 5 个任务](https://github.com/yann359/WorldWallet/actions/runs/48505065292) 均一次通过。发布流程已从公开地址下载并校验全部 6 个附件。
 
 [正式 Release](https://github.com/yann359/WorldWallet/releases/tag/v0.3.0) · [iPhone IPA](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0.ipa.sha256) · [发布清单](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/release-manifest.json) · [截图与完整素材](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0-showcase.zip) · [精简录屏](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0-quick.mp4) · [完整录屏](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0-full.mp4)
 

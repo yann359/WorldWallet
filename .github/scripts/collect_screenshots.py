@@ -11,6 +11,7 @@ SCREENS = (
     "01-first-launch", "02-wallet-home", "03-add-wallet", "04-wallet-details", "05-edit-wallet",
     "06-asset-mix", "07-exchange", "08-currency-picker", "09-cash-flow", "10-entry-details",
     "11-expense", "12-income", "13-settings", "14-calculator", "15-fee-rule", "16-recurring-plan", "17-quick-entry",
+    "18-dashboard", "19-statement",
 )
 
 

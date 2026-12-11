@@ -28,6 +28,7 @@ A native SwiftUI personal ledger for your money across currencies. Manage wallet
 | Transactions | Record income, expenses and same- or cross-currency transfers with fees and amounts received. Search and filter entries, and view cash flow by currency. |
 | Settings | Choose a base currency, English or Simplified Chinese, light or dark appearance and haptics. Clear local data after confirmation. |
 | Recurring investments | Schedule local contributions between existing wallets. Review pending entries, retry missing inputs and reconcile actual fees. |
+| [Financial dashboard](docs/dashboard.md) | Open Settings to compare periods, inspect categories and wallet flows, browse the full ledger and export CSV, Excel or PDF on device. |
 | Fees | Fixed, percentage, mixed and whole-amount tiers, limits, rounding and a separate paying wallet. The actual fee takes priority. |
 | Calculator | Evaluate Decimal expressions in Transactions, copy the result, reuse history or prefill an entry. |
 
@@ -51,7 +52,7 @@ These images and clips show World Wallet running on an iPhone simulator with fic
 
 ## Install on iPhone
 
-The Xcode source in this release line is **v0.3.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+The Xcode source in this release line is **v0.4.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
 
 Log an expense, income or transfer through native iPhone prompts. Open Settings → Quick entry to choose a preferred expense wallet and set up your Action Button. [Shortcuts guide](docs/shortcuts.md) · [Quick entry screenshot](docs/screenshots/en-US/light/17-quick-entry.png)
 

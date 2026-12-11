@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0
+
+- Open Settings → Financial dashboard for linked trends, category rankings, wallet flows and period summaries. Browse the full statement in a grouped list or a table with a pinned header.
+- Export all or filtered entries locally to CSV, XLSX or a paginated PDF. Exports include unmasked amounts and notes.
+- 新增独立财务看板，支持组合筛选、分类与时间段下钻、跨钱包转账及手续费核对。缺少历史汇率时明确提示部分合计。旧账单保留原始数据和标识。
+- Back up before upgrading. Keep the same signing identity. [使用及升级说明 / Reporting and migration](https://github.com/yann359/WorldWallet/blob/v0.4.0/docs/dashboard.md)
+
 ## v0.3.0
 
 - Record expenses, income and transfers from Shortcuts and Siri using the same local ledger as the app. Choose live wallets and categories, including new categories, with recent choices first.

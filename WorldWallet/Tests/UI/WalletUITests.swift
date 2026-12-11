@@ -206,6 +206,14 @@ final class WalletShowcaseTests: XCTestCase {
 
         tab(application, "Settings", "设置")
         capture(prefix + "13-settings")
+        tap(application.buttons["settings.dashboard"])
+        title(application, "Financial dashboard", "财务看板")
+        wait(application.buttons["dashboard.bucket"])
+        capture(prefix + "18-dashboard")
+        tap(application.buttons["dashboard.Table"])
+        wait(application.descendants(matching: .any)["statement.table"].firstMatch)
+        capture(prefix + "19-statement")
+        back(application, showing: application.buttons["settings.dashboard"])
         tap(application.buttons["settings.shortcuts"])
         title(application, "Quick entry", "快捷记账")
         for name in [label("Add quick entry shortcut", "添加快捷记账指令"),
@@ -298,6 +306,11 @@ final class WalletShowcaseTests: XCTestCase {
         }
         tab(application, "Settings", "设置"); beat()
         if full {
+            tap(application.buttons["settings.dashboard"])
+            wait(application.buttons["dashboard.bucket"]); beat()
+            tap(application.buttons["dashboard.List"]); beat()
+            tap(application.buttons["dashboard.Table"]); beat()
+            back(application, showing: application.buttons["settings.dashboard"])
             tap(application.buttons["settings.shortcuts"])
             title(application, "Quick entry", "快捷记账"); beat()
             back(application, showing: application.buttons["settings.shortcuts"])

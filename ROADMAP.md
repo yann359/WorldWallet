@@ -1,5 +1,9 @@
 # Roadmap · 开发路线
 
+## v0.4.0
+
+[Financial dashboard](docs/dashboard.md) adds linked analysis, a full statement and three local export formats. Next checks cover re-signed upgrades with synthetic records, high refresh rate scrolling, VoiceOver, sharing to Files and opening exported workbooks in Numbers.
+
 ## v0.3.0
 
 Native quick entry adds two App Shortcuts to the local ledger. Next device checks cover the oldest supported iOS, iOS 27, re-signing with different bundle identifiers, lock-screen behavior and importing the shared workflow. [Device checklist](docs/shortcuts.md)
@@ -15,4 +19,4 @@ Native quick entry adds two App Shortcuts to the local ledger. Next device check
 
 ## Exploration · 后续探索
 
-Import/export and budgeting are candidates for future work. Cloud sync, widgets and additional automation require separate product, migration and privacy decisions. Milestones are set through GitHub Issues as their scope is agreed.
+Import and budgeting are candidates for future work. Cloud sync, widgets and additional automation require separate product, migration and privacy decisions. Milestones are set through GitHub Issues as their scope is agreed.

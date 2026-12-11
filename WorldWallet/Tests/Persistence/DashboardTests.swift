@@ -73,6 +73,12 @@ final class DashboardTests: XCTestCase {
         XCTAssertTrue(csv.contains("\"'=1+1,\n\"\"测试\"\" & <tag>\""))
         let xlsx = try writer.render(.xlsx)
         XCTAssertEqual(Array(xlsx.prefix(4)), [80, 75, 3, 4])
+        for (name, bytes) in [("ww-report-xlsx", xlsx), ("ww-report-csv", try writer.render(.csv))] {
+            let sample = XCTAttachment(data: bytes, uniformTypeIdentifier: "public.data")
+            sample.name = name
+            sample.lifetime = .keepAlways
+            add(sample)
+        }
         let xml = String(decoding: xlsx, as: UTF8.self)
         XCTAssertTrue(xml.contains("xl/worksheets/sheet1.xml"))
         XCTAssertTrue(xml.contains("&amp; &lt;tag&gt;"))

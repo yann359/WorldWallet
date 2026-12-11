@@ -226,7 +226,7 @@ private struct WalletShell: View {
             return wallet
         }
         let entries: [(EntryKind, String, String, Int)] = [
-            (.expense, chinese ? "咖啡与点心" : "Coffee & treats", "18.40", 1),
+            (.expense, chinese ? "咖啡与点心" : "Coffee & treats", "18.40", 0),
             (.income, chinese ? "设计收入" : "Design project", "1450", 2),
             (.expense, chinese ? "生活采购" : "Groceries", "86.25", 4),
             (.expense, chinese ? "交通出行" : "Transit", "24", 6),
@@ -242,6 +242,12 @@ private struct WalletShell: View {
             entry.date = .now.addingTimeInterval(-Double(daysAgo) * 86_400)
             context.insert(category)
             context.insert(entry)
+            let stamp = EntryProvenance(entry, origin: .manual)
+            if chinese {
+                stamp.base = settings.base
+                stamp.multiplier = AmountFormatter.storage(Decimal(781) / 108)
+            }
+            context.insert(stamp)
         }
 
         let formatter = DateFormatter()

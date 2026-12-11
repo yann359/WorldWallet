@@ -12,6 +12,10 @@ Recurring schedules, pending and completed contributions, fee statements and the
 
 定投设置、执行记录、手续费规则与近 50 条计算历史都保存在本机数据库，并随清除本地数据一起删除。仅在主动点击复制时写入系统剪贴板。后台检查只做本地记账。
 
+The dashboard reads the local ledger and saves origin and historical conversion metadata with each new transaction. File generation is local. Exported reports show amounts and notes even when amounts are masked on screen. A protected temporary file is removed when the sharing sheet closes. Copies saved to Files or another service are controlled by that destination.
+
+看板使用同一账本，新交易的来源和可用折算依据随交易保存。导出完全在本地完成，文件包含真实金额与备注。分享面板关闭时移除受保护的临时文件。保存至「文件」或主动分享的副本由目标位置管理。
+
 GitHub screenshots and demos use a test-only in-memory ledger and invented sample rates. For privacy or security reports, see [SECURITY.md](SECURITY.md).
 
 Quick entry resolves wallet and category choices for the system Shortcuts interface on demand. Both actions require local device authentication. The result only confirms the save. The preferred expense wallet identifier lives in local UserDefaults and is cleared with the ledger. World Wallet sends no network request to record a shortcut transaction. A personal shortcut can contain the parameter values its owner chooses to save or share.
