@@ -2,15 +2,28 @@
 
 ## v0.3.0 · 快捷记账（build 3）
 
+### 正式发布 · 2026-12-10 发布，2026-12-11 复核
+
+**v0.3.0 已公开，GitHub 标记为最新版。** 正式标签指向 `d2708c1801d82a446b4ee89d50d243aa3622dee4`。[主分支 iOS CI](https://github.com/yann359/WorldWallet/actions/runs/48505043043) 和[正式发布的全部 5 个任务](https://github.com/yann359/WorldWallet/actions/runs/48505065292) 均一次通过。发布流程已从公开地址下载并校验全部 6 个附件。
+
+[正式 Release](https://github.com/yann359/WorldWallet/releases/tag/v0.3.0) · [iPhone IPA](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0.ipa.sha256) · [发布清单](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/release-manifest.json) · [截图与完整素材](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0-showcase.zip) · [精简录屏](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0-quick.mp4) · [完整录屏](https://github.com/yann359/WorldWallet/releases/download/v0.3.0/WorldWallet-v0.3.0-full.mp4)
+
+- 正式 IPA 为 1,085,399 字节，SHA-256 为 `a6ed0d7a2eb92a90a5a936c7b1a0096de08d8e9dc90fdd18b72311c1a6fbc195`。公开下载与正式标签构建产物一致。安装到 iPhone 前需使用有效凭据重新签名。
+- Windows 从公开地址独立下载了 6 个附件。发布清单中的版本、构建号、源码提交、文件大小与 SHA-256 均匹配，IPA 通过 arm64 和 App Intents 元数据检查。素材包通过 ZIP 完整性检查，含中英文、深浅色共 68 张截图和 9 张品牌图。两段 H.264 录屏均完整解码通过，精简版约 74 秒、完整版约 192 秒，与包内对应文件逐字节一致。
+- 仓库预览与品牌图来自[最终演练](https://github.com/yann359/WorldWallet/actions/runs/48497822099)，提交 `58b8a0e` 记录了素材和来源。Release 素材由正式标签单独生成。此次收尾只同步展示素材和项目记录，未重新构建或改动标签。
+- [v0.2.0](https://github.com/yann359/WorldWallet/releases/tag/v0.2.0) 的 6 个附件和 [v0.1.0](https://github.com/yann359/WorldWallet/releases/tag/v0.1.0) 的 2 个附件均保留。GitHub 公布的两份历史 IPA 的 SHA-256 与原发布记录一致。
+
+### 实现与验证范围
+
 在主 App target 注册「快捷记账」和「直接记支出」。App Intents、SwiftUI 和后台定投使用同一个主执行器账本实例；冷启动按原有路径打开本机 SwiftData。系统实体按钱包与分类标识查询，提交前复核币种、类型及可用性。默认支出钱包只保存本机偏好标识。持久化 schema 仍为 V2。
 
 金额、手续费快照、实际到账、投资钱包与统计沿用 `saveEntry`。最后一次取消检查后同步提交；自动化可用同一请求 UUID 重试，已存在的账单会被拒绝。同金额的独立付款允许连续登记。手动交易类型为支出、收入和转账，当前没有独立还款服务。
 
-Windows 已核对项目版本、目标归属与资源。签名真机的操作按钮结果见下方。其他系统入口、触觉和 iCloud 链接仍待验证。[真机步骤](docs/shortcuts.md)
+Windows 已核对项目版本、目标归属与资源。候选版真机已验证操作按钮记账和「快捷记账」导入确认页。导入副本实际记账、「直接记支出」链接的真机导入、其他系统入口及触觉仍待验证。[真机步骤](docs/shortcuts.md)
 
 候选提交 755c979 完成 26 系列模拟器发布演练、设备 IPA 与双语素材采集。Windows 独立下载该候选 IPA，核对 SHA-256、两项可发现的后台动作、钱包和分类查询及中英文系统资源。已复核两页设置在四种外观与语言组合下的截图。v0.3.0 素材来源与复用范围见图库说明。[演练](https://github.com/yann359/WorldWallet/actions/runs/48266087313)
 
-### 2026-12-10 发布验证
+### 2026-12-10 候选版验证
 
 | 环境 | 实测结果 |
 | --- | --- |
@@ -18,7 +31,7 @@ Windows 已核对项目版本、目标归属与资源。签名真机的操作按
 | iOS 17.5 模拟器 | c635a0d 完整回归通过。旧版 Xcode 的类型推断问题已修复；V1 磁盘测试先注册虚构对象，再关联和迁移。原余额对账、连续记账、重复标识、取消、跨币种、无效精度及界面测试通过。[测试记录](https://github.com/yann359/WorldWallet/actions/runs/48440368220) |
 | iOS 26 系列模拟器及设备 Release 编译 | c635a0d 发布演练通过，包含 IPA、回归、68 张截图、精简和完整录屏、候选清单。正式标签步骤按分支演练规则跳过。[演练](https://github.com/yann359/WorldWallet/actions/runs/48440372654) · [候选 IPA 和校验文件](https://github.com/yann359/WorldWallet/actions/runs/48440372654/artifacts/16350774220) |
 | iOS 27.1 模拟器 | f391ebb 的 21 项核心与持久化测试和 2 项原有 UI 测试通过。新增后台端到端测试失败：启动系统设置后，XCTest 在调用动作**之前**仍报告 World Wallet 位于前台，测试提前结束。另一次系统桥接运行能写入虚构支出并在账单页找到它，但未能断言后台状态。该运行环境也未安装系统快捷指令 App。由此无法确定付款界面上运行指令时的真实表现。[后台前置条件](https://github.com/yann359/WorldWallet/actions/runs/48441418594) · [桥接写入与账单回显](https://github.com/yann359/WorldWallet/actions/runs/48438870810) |
-| 签名 iPhone | 用户从候选 ZIP 解压 IPA，通过 LCSign 侧载并验证操作按钮。长按后保留原 App，系统弹窗完成输入，账本仅新增一笔。设备型号、系统小版本、余额金额和冷启动步骤未记录。轻点背面、Siri、控制中心、锁屏、触觉和 iCloud 分享仍待实测。 |
+| 签名 iPhone | 用户从候选 ZIP 解压 IPA，通过 LCSign 侧载并验证操作按钮。长按后保留原 App，系统弹窗完成输入，账本仅新增一笔。设备型号、系统小版本、余额金额和冷启动步骤未记录。轻点背面、Siri、控制中心、锁屏和触觉仍待实测。iCloud 导入验证见下文。 |
 
 模拟器测试集中验证 App Intents 系统调用与账单可见性。操作按钮的前台表现使用上表的侧载真机证据。两条 iCloud 分享链接由侧载 iPhone 生成。Windows 无需登录即可访问分享页并下载工作流，两份都只包含正确的 World Wallet 动作及系统元数据。不同签名团队和包名下的导入运行待实测。 用户在 iPhone 从聊天打开第一条 HTTPS 分享链接时看到「iCloud 找不到该网页」。之后使用同一个链接，以中文 iPhone 请求标识访问，两个分享页与记录接口均返回成功。同一台 iPhone 使用 Apple 分享页所用的系统专用地址后，已进入「快捷记账」导入面板并出现同名指令确认。App 内添加按钮优先使用该系统入口，复制继续提供公开 HTTPS 链接。导入副本的实际记账和不同签名条件待查。[真机步骤](docs/shortcuts.md)
 
@@ -28,7 +41,7 @@ Windows 已核对项目版本、目标归属与资源。签名真机的操作按
 
 ## v0.2.0 开发与验证
 
-**当前正式版本为 v0.2.0，构建号为 2。** 标签提交为 `c21936fa89ecc0172992673886b78dd75f807993`。发布工作流完成测试、截图、录屏、IPA 打包及公开下载复核。随后从公开地址独立下载了 6 个发布文件，复核清单及归档。正式 IPA 为 980,672 字节，SHA-256 为 `f301b13bcb06deec481ba026907993ba1f01696bff9707aa639220a7d43a2faf`。历史 v0.1.0 IPA 的公开下载哈希与其首次发布记录一致。
+**历史版本 v0.2.0，构建号为 2。** 标签提交为 `c21936fa89ecc0172992673886b78dd75f807993`。发布工作流完成测试、截图、录屏、IPA 打包及公开下载复核。随后从公开地址独立下载了 6 个发布文件，复核清单及归档。正式 IPA 为 980,672 字节，SHA-256 为 `f301b13bcb06deec481ba026907993ba1f01696bff9707aa639220a7d43a2faf`。历史 v0.1.0 IPA 的公开下载哈希与其首次发布记录一致。
 
 [正式 Release](https://github.com/yann359/WorldWallet/releases/tag/v0.2.0) · [IPA](https://github.com/yann359/WorldWallet/releases/download/v0.2.0/WorldWallet-v0.2.0.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.2.0/WorldWallet-v0.2.0.ipa.sha256) · [正式标签发布记录](https://github.com/yann359/WorldWallet/actions/runs/46390346249)
 
