@@ -1,6 +1,8 @@
 # World Wallet simulator screenshots
 
-The gallery shows the real app with fictional data. Each locale and appearance has the same 17 capture names.
+The gallery shows the real app with fictional data. Each locale and appearance has the same 19 capture names.
+
+The v0.4.0 gallery contains 76 simulator PNGs. Views 18 and 19 show the financial overview and the scrollable statement. [Gallery and recording source](https://github.com/yann359/WorldWallet/actions/runs/48709724528)
 
 | Language | Light | Dark |
 | --- | --- | --- |

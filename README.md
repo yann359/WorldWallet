@@ -44,6 +44,10 @@ These images and clips show World Wallet running on an iPhone simulator with fic
 
 <p align="center"><img src="docs/previews/preview.gif" width="250" alt="A recording of the wallet switching amount visibility and expanding a wallet"></p>
 
+**Financial dashboard · Light and dark · Statement**
+
+<img src="docs/screenshots/en-US/light/18-dashboard.png" width="210" alt="Financial overview in light mode"> <img src="docs/screenshots/en-US/dark/18-dashboard.png" width="210" alt="Financial overview in dark mode"> <img src="docs/screenshots/en-US/light/19-statement.png" width="210" alt="Scrollable transaction table">
+
 **Calculator · Fee rules · Recurring plan**
 
 <img src="docs/screenshots/en-US/light/14-calculator.png" width="210" alt="Calculator"> <img src="docs/screenshots/en-US/light/15-fee-rule.png" width="210" alt="Editable fee rule"> <img src="docs/screenshots/en-US/light/16-recurring-plan.png" width="210" alt="Recurring investment settings">

@@ -44,6 +44,10 @@ World Wallet 在本机记录个人财务。定投计划由用户主动开启。[
 
 <p align="center"><img src="docs/previews/preview.gif" width="250" alt="切换金额可见性和展开钱包卡片的真实录屏"></p>
 
+**财务看板 · 浅色与深色 · 账单表格**
+
+<img src="docs/screenshots/zh-CN/light/18-dashboard.png" width="210" alt="浅色财务总览"> <img src="docs/screenshots/zh-CN/dark/18-dashboard.png" width="210" alt="深色财务总览"> <img src="docs/screenshots/zh-CN/light/19-statement.png" width="210" alt="可滚动的账单表格">
+
 **账单计算器 · 手续费规则 · 定投设置**
 
 <img src="docs/screenshots/zh-CN/light/14-calculator.png" width="210" alt="计算器"> <img src="docs/screenshots/zh-CN/light/15-fee-rule.png" width="210" alt="可编辑的手续费规则"> <img src="docs/screenshots/zh-CN/light/16-recurring-plan.png" width="210" alt="钱包定投设置">
