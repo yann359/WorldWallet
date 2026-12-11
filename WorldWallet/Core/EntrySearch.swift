@@ -11,6 +11,7 @@ struct SearchEntry: Sendable {
     let amount: Decimal
     let text: String
     var fee: Decimal = 0
+    var facts = EntryFacts()
 }
 
 struct EntryFilter: Equatable, Sendable {

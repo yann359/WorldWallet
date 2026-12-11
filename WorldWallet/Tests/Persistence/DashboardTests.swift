@@ -1,0 +1,117 @@
+import XCTest
+import SwiftData
+@testable import WorldWallet
+
+final class DashboardTests: XCTestCase {
+    let source = UUID(), target = UUID(), category = UUID()
+    let now = Date(timeIntervalSince1970: 1_781_234_567)
+
+    private func entry(_ kind: EntryKind, _ amount: Decimal, _ date: Date, _ code: String = "CNY") -> SearchEntry {
+        SearchEntry(id: UUID(), source: source, destination: kind == .transfer ? target : nil, code: code,
+                    destinationCode: kind == .transfer ? "CNY" : nil, date: date, kind: kind, amount: amount,
+                    text: "Lunch · café", facts: EntryFacts(origin: .shortcut, categoryID: category, category: "Food"))
+    }
+
+    private func report(_ entries: [SearchEntry], _ filter: DashboardFilter = .init(period: .all)) throws -> DashboardReport {
+        try DashboardLedger(entries: entries, names: [source: "Travel", target: "Fund"], base: "CNY").report(filter, now: now)
+    }
+
+    func testCompoundFilterFeesFXAndDrillDown() throws {
+        var sent = entry(.transfer, 10, now, "USD")
+        sent.facts.categoryID = nil
+        sent.facts.received = 72; sent.facts.savedBase = "CNY"; sent.facts.savedRate = 8; sent.fee = 1
+        var expense = entry(.expense, 2, now, "EUR")
+        expense.facts.savedBase = "CNY"; expense.facts.savedRate = 8
+        let rows = [sent, expense, entry(.expense, 300, now, "JPY"), entry(.income, 100, now)]
+        let r = try report(rows)
+        XCTAssertEqual(r.totals, ReportTotals(income: 100, expense: Decimal(string: "23.2")!, transfer: 72,
+                                               fees: Decimal(string: "7.2")!, count: 4, missing: 1))
+        XCTAssertEqual(r.missingCodes, ["JPY"])
+        XCTAssertEqual(r.flows.first?.count, 1)
+        XCTAssertEqual(r.wallets.first(where: { $0.id == target })?.received, 72)
+        XCTAssertEqual(try report(rows, .init(period: .all, wallet: target)).totals.expense, 0)
+        let fees = try report(rows, .init(period: .all, kind: .expense, category: .fee))
+        XCTAssertEqual(fees.totals.expense, r.totals.fees)
+        XCTAssertEqual(fees.rows.first?.id, sent.id)
+        let filter = DashboardFilter(period: .all, kind: .expense, wallet: source, currency: "EUR", category: .named(category),
+                                     origin: .shortcut, lower: 15, upper: 16, text: "CAFE", sort: .largest)
+        XCTAssertEqual(try report(rows, filter).rows.map(\.id), [expense.id])
+        XCTAssertEqual(try report(rows, .init(period: .all, lower: 1)).excludedByRange, 1)
+        XCTAssertEqual(r.months.first?.totals, r.totals)
+        XCTAssertEqual(r.years.first?.totals, r.totals)
+    }
+
+    func testWindowsAndBoundaryInDST() throws {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let day = try XCTUnwrap(c.date(from: DateComponents(year: 2026, month: 3, day: 8)))
+        let filter = DashboardFilter(period: .custom, from: day, through: day)
+        let window = try XCTUnwrap(filter.windows(now: day, calendar: c).current)
+        XCTAssertEqual(window.duration, 23 * 3600)
+        let rows = [entry(.income, 2, day.addingTimeInterval(-1)), entry(.expense, 12, day),
+                    entry(.income, 3, window.end.addingTimeInterval(-0.5)), entry(.expense, 100, window.end)]
+        let ledger = DashboardLedger(entries: rows, names: [:], base: "CNY")
+        let r = try ledger.report(filter, now: day, calendar: c)
+        XCTAssertEqual(r.daily, 12); XCTAssertEqual(r.totals.net, -9)
+        XCTAssertEqual(r.previous.income, 2)
+        XCTAssertEqual(ReportTotals.change(r.totals.income, r.previous.income), Decimal(string: "0.5"))
+        XCTAssertNil(ReportTotals.change(1, 0))
+        for period in DashboardPeriod.allCases where period != .all && period != .custom {
+            let dates = DashboardFilter(period: period).windows(now: day, calendar: c)
+            XCTAssertTrue(try XCTUnwrap(dates.current).contains(day))
+            XCTAssertLessThanOrEqual(try XCTUnwrap(dates.prior).end, try XCTUnwrap(dates.current).start)
+        }
+    }
+
+    func testTenThousandRowsAndCancellation() async throws {
+        let rows = (0..<10_000).map { entry(.expense, Decimal($0 + 1), now.addingTimeInterval(-Double($0) * 3600)) }
+        let ledger = DashboardLedger(entries: rows, names: [:], base: "CNY")
+        let clock = ContinuousClock()
+        let start = clock.now
+        let result = try ledger.report(.init(period: .all, sort: .largest))
+        print("Dashboard 10000 rows, aggregate and sort: \(start.duration(to: clock.now))")
+        XCTAssertEqual(result.rows.count, 10_000); XCTAssertEqual(result.rows.first?.amount, 10_000)
+        XCTAssertEqual(result.totals.expense, 50_005_000)
+        XCTAssertEqual(result.months.reduce(0) { $0 + $1.totals.count }, 10_000)
+        let task = Task { try ledger.report(.init(period: .all)) }
+        task.cancel()
+        do { _ = try await task.value; XCTFail("Cancelled report published") } catch is CancellationError {}
+    }
+
+    @MainActor func testV2UpgradeEditDeleteAndClear() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("V2.store")
+        let id = UUID()
+        do {
+            let schema = Schema(versionedSchema: WalletSchemaV2.self)
+            let config = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let old = try ModelContainer(for: schema, configurations: [config])
+            let wallet = Wallet(name: "Fixture", code: "CNY", rank: 0)
+            old.mainContext.insert(wallet)
+            let e = Transaction()
+            old.mainContext.insert(e)
+            e.wallet = wallet; e.amountText = "12"; e.id = id
+            try old.mainContext.save()
+        }
+        let store = try LocalStore.open(at: url)
+        let model = try LedgerViewModel(context: store.mainContext)
+        let wallet = try XCTUnwrap(model.wallets.first)
+        XCTAssertEqual(model.balances[wallet.id], -12)
+        XCTAssertEqual(model.searchRows.first?.facts.origin, .legacy)
+        var draft = EntryDraft(wallet: wallet.id)
+        draft.amount = "3"; draft.category = "Meal"
+        try model.saveEntry(draft, editing: nil, locale: .current)
+        let manual = try XCTUnwrap(model.entries.first { $0.id != id })
+        draft.amount = "4"
+        try model.saveEntry(draft, editing: manual, locale: .current)
+        XCTAssertEqual(try model.dashboardLedger.report(.init(period: .all)).totals.expense, 16)
+        try model.deleteEntry(manual)
+        XCTAssertEqual(try model.context.fetchCount(FetchDescriptor<EntryProvenance>()), 0)
+        try model.saveEntry(draft, editing: nil, locale: .current)
+        try model.clear()
+        XCTAssertTrue(model.dashboardLedger.entries.isEmpty)
+        XCTAssertEqual(try model.context.fetchCount(FetchDescriptor<EntryProvenance>()), 0)
+    }
+}

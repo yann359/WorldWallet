@@ -59,6 +59,9 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertEqual(restored.entries.count, 3)
         XCTAssertEqual(restored.balances[restored.wallets[0].id], 91)
         XCTAssertNotNil(restored.entriesByID[request])
+        restored.prefer { $0.base = "USD" }
+        let report = try restored.dashboardLedger.report(DashboardFilter(period: .all, origin: .shortcut))
+        XCTAssertEqual(report.totals, ReportTotals(income: 5, expense: 4, transfer: 10, fees: 1, count: 3))
         let replay = QuickExpenseIntent()
         replay.amount = "3"; replay.wallet = ShortcutWallet(restored.wallets[0])
         replay.newCategory = "Lunch"; replay.requestKey = request.uuidString
@@ -137,6 +140,8 @@ final class LedgerStoreTests: XCTestCase {
         try await RecurringInvestmentService.process(model, now: now)
         try await RecurringInvestmentService.process(model, now: now)
         XCTAssertEqual(model.occurrences.count, 3); XCTAssertEqual(model.entries.count, 2)
+        XCTAssertEqual(try model.dashboardLedger.report(DashboardFilter(period: .all, origin: .recurring)).totals,
+                       ReportTotals(expense: 2, transfer: 10, fees: 2, count: 2))
         XCTAssertEqual(model.balances[source.id], 0); XCTAssertEqual(model.balances[target.id], 10)
         let pending = try XCTUnwrap(model.occurrences.last)
         XCTAssertEqual(pending.problem, LedgerError.funds.rawValue)
@@ -240,6 +245,12 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertEqual(model.balances[wallets[2].id], 98); XCTAssertEqual(model.balances[wallets[0].id], 90)
         XCTAssertEqual(model.balances[wallets[1].id], 108)
         XCTAssertEqual(receipt.quote?.rate, Decimal(string: "0.8"))
+        model.prefer { $0.base = "EUR" }
+        let summary = try model.dashboardLedger.report(DashboardFilter(period: .all))
+        XCTAssertEqual(summary.totals.transfer, 8)
+        XCTAssertEqual(summary.totals.missing, 1)
+        XCTAssertEqual(summary.totals.expense, 0)
+        XCTAssertEqual(summary.rows.filter { $0.category == .fee }.count, 1)
         XCTAssertThrowsError(try model.deleteEntry(try XCTUnwrap(model.entriesByID[receipt.chargeID!])))
         var updated = model.transferDraft(transfer); updated.fee = "3"
         try model.saveEntry(updated, editing: transfer, locale: locale)

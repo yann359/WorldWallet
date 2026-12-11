@@ -88,6 +88,7 @@ import SwiftData
         entry.amountText = AmountFormatter.storage(q.netPrincipal); entry.receivedText = AmountFormatter.storage(q.received)
         entry.rateText = AmountFormatter.storage(q.rate); entry.feeText = AmountFormatter.storage(localFee)
         entry.date = date; entry.note = note; entry.updatedAt = .now
+        stageProvenance(entry, new: existing == nil, shortcut: id != nil, recurring: occurrence != nil)
         if payer.id != source.id { stageCharge(q, receipt: saved, payer: payer, date: date) }
         return entry
     }

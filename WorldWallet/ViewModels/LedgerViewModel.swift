@@ -117,6 +117,7 @@ struct EntryDraft: Identifiable {
     }
     var plans: [InvestmentPlan] = []
     var occurrences: [InvestmentOccurrence] = []
+    @ObservationIgnored var provenance: [UUID: EntryProvenance] = [:]
     var receipts: [UUID: TransferReceipt] = [:]
     var feeRules: [FeeRule] = []
     var calculations: [CalculationRecord] = []
@@ -125,6 +126,7 @@ struct EntryDraft: Identifiable {
         classifications = try Dictionary(uniqueKeysWithValues: context.fetch(FetchDescriptor<WalletClassification>()).map { ($0.walletID, $0) })
         plans = try context.fetch(FetchDescriptor<InvestmentPlan>())
         occurrences = try context.fetch(FetchDescriptor<InvestmentOccurrence>(sortBy: [SortDescriptor(\.due)]))
+        provenance = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<EntryProvenance>()).map { ($0.entryID, $0) })
         let saved = try context.fetch(FetchDescriptor<TransferReceipt>())
         receipts = Dictionary(uniqueKeysWithValues: saved.map { ($0.transferID, $0) })
         feeRules = try context.fetch(FetchDescriptor<StoredFeeRule>()).map { try JSONDecoder().decode(FeeRule.self, from: $0.contents) }
@@ -158,7 +160,7 @@ struct EntryDraft: Identifiable {
                     entry.code, entry.destinationCode, entry.amountText, entry.kindName].compactMap { $0 }.joined(separator: " ")
         return SearchEntry(id: entry.id, source: posting.source, destination: posting.target,
                            code: entry.code, destinationCode: entry.destinationCode, date: entry.date,
-                           kind: posting.kind, amount: posting.amount, text: text, fee: posting.fee)
+                           kind: posting.kind, amount: posting.amount, text: text, fee: posting.fee, facts: facts(for: entry, posting: posting))
     }
 
     // Both arrays have the same order. This projection is disposable and rebuilt on launch.
@@ -185,6 +187,7 @@ struct EntryDraft: Identifiable {
         let descriptor = FetchDescriptor<TransferReceipt>(predicate: #Predicate { $0.transferID == id })
         guard let receipt = try context.fetch(descriptor).first else { throw LedgerError.save }
         receipts[id] = receipt
+        provenance[id] = try context.fetch(FetchDescriptor<EntryProvenance>(predicate: #Predicate { $0.entryID == id })).first
         for entryID in [id, receipt.chargeID].compactMap({ $0 }) {
             let lookup = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == entryID })
             guard let entry = try context.fetch(lookup).first else { throw LedgerError.save }
@@ -326,6 +329,7 @@ struct EntryDraft: Identifiable {
         entry.date = draft.date
         entry.note = draft.note
         entry.updatedAt = .now
+        let stamp = stageProvenance(entry, new: existing == nil, shortcut: draft.submissionID != nil)
         do {
             if let quote {
                 let payer = try lookup(draft.feePayer ?? wallet.id)
@@ -334,6 +338,7 @@ struct EntryDraft: Identifiable {
             }
             try persist()
         } catch { context.rollback(); throw error }
+        provenance[entry.id] = stamp
         if hasReceipt || quote != nil { try reload(); notice = "Entry saved"; return }
         if let previous { removeProjection(entry.id, at: entries.firstIndex { $0.id == entry.id }, posting: previous) }
         insertProjection(entry, posting: posting)
@@ -348,6 +353,7 @@ struct EntryDraft: Identifiable {
     func deleteEntry(_ entry: Transaction) throws {
         guard !isProtected(entry.id) else { throw LedgerError.linked }
         let id = entry.id
+        if let stamp = provenance[id] { context.delete(stamp) }
         if receipts[id] != nil {
             removeReceipt(id); context.delete(entry); try persist(); try reload(); return
         }
@@ -355,6 +361,7 @@ struct EntryDraft: Identifiable {
         let index = entries.firstIndex { $0.id == id }
         context.delete(entry)
         try persist()
+        provenance[id] = nil
         removeProjection(id, at: index, posting: posting)
         revision += 1
         notice = "Entry deleted"
@@ -389,6 +396,7 @@ struct EntryDraft: Identifiable {
 
     func clear() throws {
         let snapshots = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>())
+        provenance.values.forEach { context.delete($0) }
         entries.forEach { context.delete($0) }
         categories.forEach { context.delete($0) }
         wallets.forEach { context.delete($0) }

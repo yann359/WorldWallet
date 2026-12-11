@@ -5,7 +5,7 @@ struct SettingsHome: View {
     @Environment(LedgerViewModel.self) private var model
     @State private var picking = false
     @State private var confirm = false
-    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0" }
+    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.0" }
 
     var body: some View {
         Form {
