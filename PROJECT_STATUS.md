@@ -1,6 +1,17 @@
 # World Wallet · 项目状态
 
-## v0.4.1 · 金额键盘（build 5，候选）
+## v0.4.1 · 金额键盘（build 5，已正式发布）
+
+### 2026-12-11 · 正式发布与下载验证
+
+[v0.4.1 正式版](https://github.com/yann359/WorldWallet/releases/tag/v0.4.1)已设为最新版本。标签对应 bee99fe2d9d521fe65a556139a9873e764ab6e7f，[主分支 CI](https://github.com/yann359/WorldWallet/actions/runs/48733336429) 和[正式发布](https://github.com/yann359/WorldWallet/actions/runs/48733343646)均通过。
+
+[iPhone IPA](https://github.com/yann359/WorldWallet/releases/download/v0.4.1/WorldWallet-v0.4.1.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.4.1/WorldWallet-v0.4.1.ipa.sha256) · [清单](https://github.com/yann359/WorldWallet/releases/download/v0.4.1/release-manifest.json) · [全部截图与素材](https://github.com/yann359/WorldWallet/releases/download/v0.4.1/WorldWallet-v0.4.1-showcase.zip) · [精简录屏](https://github.com/yann359/WorldWallet/releases/download/v0.4.1/WorldWallet-v0.4.1-quick.mp4) · [完整录屏](https://github.com/yann359/WorldWallet/releases/download/v0.4.1/WorldWallet-v0.4.1-full.mp4)
+
+- Windows 本地从公开地址下载 6 个附件，核对 GitHub 摘要、发布清单、标签、版本号与构建号。未签名 IPA 为 1,618,237 字节，SHA-256 为 06cdad1b43311778e87b776a3e59a07c7f0804badebfca0e24529db8078b89b6。正式包通过 arm64 结构和两项快捷动作参数兼容性检查。
+- 76 张 1320 × 2868 截图与 9 张品牌图齐全。核对中英文及深浅色的余额键盘截图，两段 MP4 完整解码通过并与素材包内视频一致。v0.1.0 至 v0.4.0 四个历史版本的附件数量及各自 IPA 校验值均未变。
+
+### 修改范围与测试证据
 
 - 钱包初始余额与记一笔共用系统小数键盘，聚焦余额时支持切换正负号。快捷记账、直接记支出、跨币种实际到账与实际手续费改用系统数值参数，转回十进制文本后沿用原有金额校验。钱包、分类、备注、账本结构和记账规则不变。
 - 已审查换算、记账、转入、定投、手续费、费率与财务看板金额范围。App 内所有独立金额输入框均使用小数键盘。阶梯费率需输入冒号与换行，保留多行文本输入。快捷指令中的手续费换算汇率保留原有高精度文本参数。
@@ -13,7 +24,7 @@
 
 ### 2026-12-11 · 发布与公开下载复核
 
-[v0.4.0](https://github.com/yann359/WorldWallet/releases/tag/v0.4.0) 已设为最新正式版，标签对应提交 `bd9a5a0f72cbeb910b108fe2ba9ecf7ce444db04`。[正式发布](https://github.com/yann359/WorldWallet/actions/runs/48715533017)的 5 个任务均成功。v0.1.0、v0.2.0、v0.3.0 各自保留 2、6、6 个公开附件，三个历史 IPA 的 SHA-256 均与发布前一致。
+[v0.4.0](https://github.com/yann359/WorldWallet/releases/tag/v0.4.0) 已发布，标签对应提交 `bd9a5a0f72cbeb910b108fe2ba9ecf7ce444db04`。[正式发布](https://github.com/yann359/WorldWallet/actions/runs/48715533017)的 5 个任务均成功。v0.1.0、v0.2.0、v0.3.0 各自保留 2、6、6 个公开附件，三个历史 IPA 的 SHA-256 均与发布前一致。
 
 [iPhone IPA](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0.ipa.sha256) · [清单](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/release-manifest.json) · [截图与素材](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0-showcase.zip) · [精简录屏](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0-quick.mp4) · [完整录屏](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0-full.mp4)
 
