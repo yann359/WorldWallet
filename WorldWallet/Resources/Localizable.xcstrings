@@ -6205,6 +6205,23 @@
           }
         }
       }
+    },
+    "Total entries": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total entries"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交易笔数"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

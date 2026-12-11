@@ -132,7 +132,9 @@ struct StatementView: View {
     }
 
     private func amount(_ value: Decimal, _ code: String) -> some View {
-        Text(verbatim: hidden ? "••••" : "\(AmountFormatter.storage(value)) \(code)")
+        let digits = Currency.byCode[code]?.minorUnits ?? 2
+        let text = value.formatted(.number.precision(.fractionLength(digits)).locale(locale))
+        return Text(verbatim: hidden ? "••••" : "\(text) \(code)")
             .monospacedDigit().minimumScaleFactor(0.7).privacySensitive()
     }
 

@@ -36,7 +36,7 @@ struct ReportHeadline: View {
                 metric("Transfer", now.transfer, last.transfer)
                 metric("Daily expense", report.daily, last.expense / Decimal(report.priorDays))
                 metric("Fee", now.fees, last.fees)
-                metric("Entries", Decimal(now.count), Decimal(last.count), count: true)
+                metric("Total entries", Decimal(now.count), Decimal(last.count), count: true)
             }
             if let prior = report.prior {
                 Button { withAnimation(MotionSystem.spring(reduced)) { compare.toggle() } } label: {
@@ -87,7 +87,7 @@ struct ReportHeadline: View {
 }
 
 private enum AnalysisTab: String, CaseIterable {
-    case trends = "Trends", categories = "Categories", wallets = "Wallets", history = "History"
+    case trends = "Trends", categories = "Categories", wallets = "Wallet", history = "History"
 }
 
 typealias ReportDrill = ((inout DashboardFilter) -> Void) -> Void
