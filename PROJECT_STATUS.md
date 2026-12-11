@@ -1,6 +1,19 @@
 # World Wallet · 项目状态
 
-## v0.4.0 · 财务看板（build 4，验证中）
+## v0.4.0 · 财务看板（build 4，已正式发布）
+
+### 2026-12-11 · 发布与公开下载复核
+
+[v0.4.0](https://github.com/yann359/WorldWallet/releases/tag/v0.4.0) 已设为最新正式版，标签对应提交 `bd9a5a0f72cbeb910b108fe2ba9ecf7ce444db04`。[正式发布](https://github.com/yann359/WorldWallet/actions/runs/48715533017)的 5 个任务均成功。v0.1.0、v0.2.0、v0.3.0 各自保留 2、6、6 个公开附件，三个历史 IPA 的 SHA-256 均与发布前一致。
+
+[iPhone IPA](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0.ipa.sha256) · [清单](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/release-manifest.json) · [截图与素材](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0-showcase.zip) · [精简录屏](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0-quick.mp4) · [完整录屏](https://github.com/yann359/WorldWallet/releases/download/v0.4.0/WorldWallet-v0.4.0-full.mp4)
+
+- Windows 本地通过公开链接独立下载全部 6 个附件，逐项核对 GitHub 摘要、发布清单和标签提交。正式 IPA 为 1,611,672 字节，SHA-256 为 `44ed1ae744fd3e398c9abd38dba68d1dfa7bcb9414eb1182a1c4d612b4f6f3c2`。arm64 与 App Intents 元数据检查通过。此安装包未签名。
+- 素材包完整，含中英文、深浅色共 76 张 1320 × 2868 截图和 9 张品牌图。两段录屏约 66 秒和 185 秒，完整解码成功，与包内视频逐字节一致。抽看了总览、设置、表格及录屏关键帧。
+- 发布提交的[主分支 CI](https://github.com/yann359/WorldWallet/actions/runs/48715523427) 与 [iOS 17.5](https://github.com/yann359/WorldWallet/actions/runs/48717141544) 各通过 27 项单元及持久化测试、4 项界面测试。iOS 17.5 模拟器的明细按钮点击由 XCTest 自动重试一次成功。正式标签构建中，万笔聚合及排序单次为 0.112 秒。
+- [iOS 27.1 兼容性测试](https://github.com/yann359/WorldWallet/actions/runs/48717148864)首次在调用快捷指令时报告系统未找到已启动的应用，构建日志确认已写入 App Intents 元数据。其余 31 项通过。[同一提交复测](https://github.com/yann359/WorldWallet/actions/runs/48717148864/job/149762932940)时 32 项全部通过，包含直接支出写入、账单与看板回显。首次原因尚未确定，保留真机验证项。
+
+### 实现与回归记录
 
 设置页新增独立入口，底部导航保持不变。按同一组条件生成总览、明细、表格和导出。统计使用账本现有索引的只读值，在后台按版本计算。取消旧请求，提交前再次核对账本版本、基准币种与筛选条件。手续费按随转账扣款及独立支出两种形式处理。详见[统计口径和回退方案](docs/dashboard.md)。
 
