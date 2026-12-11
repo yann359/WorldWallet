@@ -55,8 +55,14 @@ final class WalletUITests: XCTestCase {
         XCTAssertTrue(coffee.waitForExistence(timeout: 6))
         coffee.tap()
         XCTAssertTrue(app.navigationBars["Entry details"].waitForExistence(timeout: 5))
-        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
-        app.buttons["dashboard.Table"].tap()
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.008, dy: 0.45))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.45)))
+        let table = app.buttons["dashboard.Table"]
+        if !table.waitForExistence(timeout: 3) {
+            app.navigationBars["Entry details"].buttons.matching(NSPredicate(format: "label != %@", "Edit")).firstMatch.tap()
+        }
+        XCTAssertTrue(table.waitForExistence(timeout: 5))
+        table.tap()
         XCTAssertTrue(app.descendants(matching: .any)["statement.table"].firstMatch.waitForExistence(timeout: 5))
         app.buttons["dashboard.filters"].tap()
         XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5))
