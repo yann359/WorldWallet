@@ -19,7 +19,7 @@ final class WalletUITests: XCTestCase {
         XCTAssertTrue(app.buttons["wallet.card.Background fixture"].waitForExistence(timeout: 5))
         let definitions = IntentDefinitions(bundleIdentifier: "app.worldwallet.personal")
         let action = definitions.intents["QuickExpenseIntent"]
-            .makeIntent(amount: "2", newCategory: "Background sample")
+            .makeIntent(amount: 2.50, newCategory: "Background sample")
         // This simulator test checks system dispatch and posting. The signed-device checklist
         // separately verifies keeping the payment app in front when using the Action Button.
         _ = try await action.run()
@@ -125,6 +125,28 @@ final class WalletUITests: XCTestCase {
         XCTAssertEqual(app.textFields["Amount"].value as? String, "14")
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["No entries yet"].exists)
+    }
+
+    func testOpeningBalanceDecimalKeypadAndSign() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WorldWalletUITests", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let add = app.buttons["wallet.add.first"]
+        XCTAssertTrue(add.waitForExistence(timeout: 12))
+        add.tap()
+        let balance = app.textFields["Opening balance"]
+        XCTAssertTrue(balance.waitForExistence(timeout: 5))
+        balance.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.keys["."].waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(keyboard.keys["4"].frame.midY, keyboard.keys["1"].frame.midY)
+        for key in [".", "2", "9"] { keyboard.keys[key].tap() }
+        XCTAssertEqual(balance.value as? String, "0.29")
+        let sign = app.buttons["Toggle balance sign"]
+        sign.tap()
+        XCTAssertEqual(balance.value as? String, "-0.29")
+        sign.tap()
+        XCTAssertEqual(balance.value as? String, "0.29")
     }
 
     func testFourTabsAndFirstWallet() {

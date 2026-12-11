@@ -10,6 +10,7 @@ struct WalletEditor: View {
     @State private var picking = false
     @State private var error: LedgerError?
     @State private var submitted = false
+    @FocusState private var editingOpening: Bool
     private let icons = ["wallet.bifold", "banknote", "creditcard", "building.columns", "globe", "chart.line.uptrend.xyaxis", "airplane", "bitcoinsign.circle"]
 
     init(wallet: Wallet? = nil, base: String) {
@@ -36,8 +37,24 @@ struct WalletEditor: View {
                 Section {
                     Button { picking = true } label: { LabeledContent("Currency", value: draft.code) }
                         .disabled(existing.map { model.currencyLocked($0.id) } ?? false)
-                    TextField("Opening balance", text: $draft.opening).keyboardType(.numbersAndPunctuation)
-                        .accessibilityLabel("Opening balance")
+                    HStack {
+                        TextField("Opening balance", text: $draft.opening)
+                            .keyboardType(.decimalPad)
+                            .focused($editingOpening)
+                            .accessibilityLabel("Opening balance")
+                        if editingOpening {
+                            Button {
+                                if draft.opening.hasPrefix("-") { draft.opening.removeFirst() }
+                                else { draft.opening.insert("-", at: draft.opening.startIndex) }
+                            } label: {
+                                Image(systemName: "plus.forwardslash.minus")
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Toggle balance sign")
+                        }
+                    }
                 } header: { Text("Balance") } footer: { Text("Current balance includes the opening balance and all recorded entries.") }
                 if let wallet = existing,
                    model.classification(wallet) != nil || model.plans.contains(where: { $0.walletID == wallet.id && $0.enabled }) {

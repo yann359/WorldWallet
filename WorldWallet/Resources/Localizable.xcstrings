@@ -1905,6 +1905,23 @@
         }
       }
     },
+    "Toggle balance sign": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle balance sign"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换余额正负号"
+          }
+        }
+      }
+    },
     "Created": {
       "extractionState": "manual",
       "localizations": {

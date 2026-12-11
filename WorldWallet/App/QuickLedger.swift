@@ -107,6 +107,15 @@ extension LedgerError: LocalizedError {
         return try PlanRefresh.productionModel()
     }
 
+    // A text parameter cannot request a decimal keypad. Convert the system number
+    // through its shortest decimal spelling before the ledger validates currency scale.
+    static func amountText(_ number: Double) throws -> String {
+        guard number.isFinite, abs(number) < 1e15,
+              let decimal = Decimal(string: String(number), locale: AmountFormatter.posix),
+              !decimal.isNaN else { throw LedgerError.invalidAmount }
+        return AmountFormatter.storage(decimal)
+    }
+
     static let preferenceKey = "quickEntry.defaultExpenseWallet"
     static var preferredWallet: UUID? {
         get { UserDefaults.standard.string(forKey: preferenceKey).flatMap(UUID.init(uuidString:)) }
@@ -204,14 +213,14 @@ struct QuickLedgerIntent: AppIntent {
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     private let invocationID = UUID()
     @Parameter(title: "Entry type") var kind: QuickEntryKind?
-    @Parameter(title: "Amount", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var amount: String?
+    @Parameter(title: "Amount") var amount: Double?
     @Parameter(title: "Wallet") var wallet: ShortcutWallet?
     @Parameter(title: "Category") var category: ShortcutCategory?
     @Parameter(title: "Category name") var newCategory: String?
     @Parameter(title: "Destination wallet") var destination: ShortcutWallet?
-    @Parameter(title: "Amount received", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var received: String?
+    @Parameter(title: "Amount received") var received: Double?
     @Parameter(title: "Operation") var feeOperation: FeeOperation?
-    @Parameter(title: "Actual fee", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var fee: String?
+    @Parameter(title: "Actual fee") var fee: Double?
     @Parameter(title: "Fee wallet") var payer: ShortcutWallet?
     @Parameter(title: "Deduct fee from principal", default: false) var included: Bool
     @Parameter(title: "Source to fee currency", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var feeRate: String?
@@ -227,7 +236,9 @@ struct QuickLedgerIntent: AppIntent {
         guard entryKind != .transfer || model.wallets.count >= 2 else { throw QuickEntryError.noDestination }
         var draft = EntryDraft(kind: entryKind)
         draft.submissionID = try QuickLedger.requestID(requestKey, fallback: invocationID)
-        if let amount { draft.amount = amount } else { draft.amount = try await $amount.requestValue("Amount") }
+        let entered: Double
+        if let amount { entered = amount } else { entered = try await $amount.requestValue("Amount") }
+        draft.amount = try QuickLedger.amountText(entered)
         let source = try await QuickLedger.selectWallet($wallet, value: wallet, choices: QuickLedger.wallets(in: model, kind: entryKind))
         guard let currency = Currency.byCode[source.code],
               try AmountFormatter.parse(draft.amount, scale: currency.minorUnits) > 0 else { throw LedgerError.positive }
@@ -239,10 +250,10 @@ struct QuickLedgerIntent: AppIntent {
                 choices: QuickLedger.wallets(in: model, kind: .transfer, excluding: source.id), destination: true)
             target = other
             if source.code == other.code, let received {
-                guard try AmountFormatter.parse(received, scale: currency.minorUnits) == AmountFormatter.parse(draft.amount, scale: currency.minorUnits) else { throw LedgerError.differentAmounts }
+                guard try AmountFormatter.parse(QuickLedger.amountText(received), scale: currency.minorUnits) == AmountFormatter.parse(draft.amount, scale: currency.minorUnits) else { throw LedgerError.differentAmounts }
             } else if source.code != other.code {
-                if let received { draft.received = received }
-                else { draft.received = try await $received.requestValue("Amount received in \(other.code)") }
+                if let received { draft.received = try QuickLedger.amountText(received) }
+                else { draft.received = try QuickLedger.amountText(await $received.requestValue("Amount received in \(other.code)")) }
             }
         } else {
             let result = try await QuickLedger.selectCategory($category, value: category, newName: newCategory,
@@ -252,10 +263,10 @@ struct QuickLedgerIntent: AppIntent {
         draft.chargeEnabled = feeOperation != nil || fee != nil || payer != nil || included || feeRate != nil
         draft.feeMode = included ? .included : .extra
         draft.feeExchangeRate = feeRate ?? ""
-        if let fee { draft.fee = fee }
+        if let fee { draft.fee = try QuickLedger.amountText(fee) }
         else if (entryKind == .transfer || draft.chargeEnabled) &&
                     model.defaultRule(wallet: source.id, operation: draft.operation, payer: payer?.id) == nil {
-            draft.fee = try await $fee.requestValue("Actual fee in \(payer?.code ?? source.code) (enter 0 if none)")
+            draft.fee = try QuickLedger.amountText(await $fee.requestValue("Actual fee in \(payer?.code ?? source.code) (enter 0 if none)"))
         }
         draft.note = note ?? ""; draft.date = .now
         try QuickLedger.commit(draft, source: source, target: target, payer: payer, category: selection, in: model)
@@ -272,7 +283,7 @@ struct QuickExpenseIntent: AppIntent {
     static let openAppWhenRun = false
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
     private let invocationID = UUID()
-    @Parameter(title: "Amount", inputOptions: .init(keyboardType: .numbersAndPunctuation, autocorrect: false)) var amount: String?
+    @Parameter(title: "Amount") var amount: Double?
     @Parameter(title: "Wallet") var wallet: ShortcutWallet?
     @Parameter(title: "Category") var category: ShortcutCategory?
     @Parameter(title: "Category name") var newCategory: String?
@@ -285,7 +296,9 @@ struct QuickExpenseIntent: AppIntent {
         guard !choices.isEmpty else { throw QuickEntryError.noWallet }
         var draft = EntryDraft(kind: .expense)
         draft.submissionID = try QuickLedger.requestID(requestKey, fallback: invocationID)
-        if let amount { draft.amount = amount } else { draft.amount = try await $amount.requestValue("Amount") }
+        let entered: Double
+        if let amount { entered = amount } else { entered = try await $amount.requestValue("Amount") }
+        draft.amount = try QuickLedger.amountText(entered)
         let source = try await QuickLedger.selectWallet($wallet, value: wallet, choices: choices)
         let result = try await QuickLedger.selectCategory($category, value: category, newName: newCategory,
             nameParameter: $newCategory, model: model, kind: .expense)

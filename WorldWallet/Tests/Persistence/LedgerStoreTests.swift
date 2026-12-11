@@ -5,6 +5,17 @@ import SwiftData
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
+    @MainActor func testNumericShortcutInputPreservesDecimalScale() throws {
+        XCTAssertEqual(try QuickLedger.amountText(12.50), "12.5")
+        XCTAssertEqual(try QuickLedger.amountText(0.29), "0.29")
+        XCTAssertEqual(try QuickLedger.amountText(0), "0")
+        XCTAssertThrowsError(try AmountFormatter.parse(QuickLedger.amountText(1.005), scale: 2))
+        XCTAssertThrowsError(try AmountFormatter.parse(QuickLedger.amountText(-1), scale: 2))
+        XCTAssertThrowsError(try QuickLedger.amountText(.infinity))
+        XCTAssertThrowsError(try QuickLedger.amountText(.nan))
+        XCTAssertThrowsError(try QuickLedger.amountText(1e15))
+    }
+
     @MainActor func testShortcutActionsUseTheSameLedgerAndSurviveReopening() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let url = directory.appendingPathComponent("shortcut-fixture.store")
@@ -24,7 +35,7 @@ final class LedgerStoreTests: XCTestCase {
             let target = ShortcutWallet(model.wallets[1])
 
             let expense = QuickExpenseIntent()
-            expense.wallet = src; expense.amount = "3"; expense.newCategory = "Lunch"
+            expense.wallet = src; expense.amount = 3; expense.newCategory = "Lunch"
             expense.requestKey = request.uuidString
             _ = try await expense.perform()
             XCTAssertEqual(model.balances[src.id], 97)
@@ -39,13 +50,13 @@ final class LedgerStoreTests: XCTestCase {
             let categories = try await CategoryQuery().entities(for: [category.id.uuidString])
             XCTAssertEqual(categories.first?.name, "Lunch")
             let income = QuickLedgerIntent()
-            income.kind = .income; income.wallet = src; income.amount = "5"; income.newCategory = "Test income"
+            income.kind = .income; income.wallet = src; income.amount = 5; income.newCategory = "Test income"
             _ = try await income.perform()
             XCTAssertEqual(model.balances[src.id], 102)
 
             let transfer = QuickLedgerIntent()
             transfer.kind = .transfer; transfer.wallet = src; transfer.destination = target
-            transfer.amount = "10"; transfer.received = "1500"; transfer.fee = "1"
+            transfer.amount = 10; transfer.received = 1500; transfer.fee = 1
             _ = try await transfer.perform()
             XCTAssertEqual(model.entries.count, 3); XCTAssertEqual(model.receipts.count, 1)
             XCTAssertEqual(model.balances[src.id], 91); XCTAssertEqual(model.balances[target.id], 1500)
@@ -63,7 +74,7 @@ final class LedgerStoreTests: XCTestCase {
         let report = try restored.dashboardLedger.report(DashboardFilter(period: .all, origin: .shortcut))
         XCTAssertEqual(report.totals, ReportTotals(income: 5, expense: 4, transfer: 10, fees: 1, count: 3))
         let replay = QuickExpenseIntent()
-        replay.amount = "3"; replay.wallet = ShortcutWallet(restored.wallets[0])
+        replay.amount = 3; replay.wallet = ShortcutWallet(restored.wallets[0])
         replay.newCategory = "Lunch"; replay.requestKey = request.uuidString
         do { _ = try await replay.perform(); XCTFail("Replayed after reopening") }
         catch QuickEntryError.duplicate { }
@@ -78,10 +89,10 @@ final class LedgerStoreTests: XCTestCase {
         try model.saveWallet(w, editing: nil, locale: locale)
         let wallet = ShortcutWallet(model.wallets[0])
         let expense = QuickExpenseIntent()
-        expense.wallet = wallet; expense.newCategory = "Sample"; expense.amount = "2.5"
+        expense.wallet = wallet; expense.newCategory = "Sample"; expense.amount = 2.5
         do { _ = try await expense.perform(); XCTFail("Fractional JPY") }
         catch LedgerError.invalidAmount { }
-        expense.amount = "2"
+        expense.amount = 2
         let cancelled = Task { @MainActor in try await expense.perform() }
         cancelled.cancel()
         do { _ = try await cancelled.value; XCTFail("Cancelled before commit") }
