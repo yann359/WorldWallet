@@ -71,6 +71,41 @@ final class WalletUITests: XCTestCase {
         XCTAssertTrue(app.buttons["statement.share"].waitForExistence(timeout: 5))
     }
 
+    func testDashboardChartAndCategoryOpenMatchingRows() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WorldWalletUITests", "-WorldWalletShowcase", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["wallet.card.Everyday"].waitForExistence(timeout: 12))
+        tapTab("Settings", in: app)
+        app.buttons["settings.dashboard"].tap()
+        let bucket = app.buttons["dashboard.bucket"]
+        XCTAssertTrue(bucket.waitForExistence(timeout: 8))
+        if !bucket.isHittable { app.swipeUp() }
+        bucket.tap()
+        let coffee = app.buttons["statement.entry.Coffee & treats"].firstMatch
+        XCTAssertTrue(coffee.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["statement.entry.Design project"].exists)
+        app.buttons["dashboard.Overview"].tap()
+        let categories = app.segmentedControls.buttons["Categories"].firstMatch
+        XCTAssertTrue(categories.waitForExistence(timeout: 5))
+        categories.tap()
+        let ranked = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Coffee & treats")).firstMatch
+        XCTAssertTrue(ranked.waitForExistence(timeout: 5))
+        if !ranked.isHittable { app.swipeUp() }
+        ranked.tap()
+        XCTAssertTrue(coffee.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["statement.entry.Groceries"].exists)
+        app.buttons["dashboard.reset"].tap()
+        app.buttons["dashboard.search"].tap()
+        let search = app.textFields["Search entries"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("unmatchedzz")
+        XCTAssertTrue(app.staticTexts["No matching entries"].waitForExistence(timeout: 6))
+        app.buttons["dashboard.reset"].tap()
+        XCTAssertTrue(coffee.waitForExistence(timeout: 6))
+    }
+
     func testCalculatorStaysIndependentAndPrefillsWithoutPosting() {
         let app = XCUIApplication()
         app.launchArguments = ["-WorldWalletUITests","-AppleLanguages","(en)","-AppleLocale","en_US"]
