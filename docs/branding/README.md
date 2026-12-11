@@ -18,4 +18,4 @@ Upload the social preview in **Settings → General → Social preview → Edit 
 
 Run `python Scripts/compose_branding.py` with Pillow and a complete screenshot set to regenerate the artwork. `--identity-only` regenerates the logo, banner and social preview.
 
-The v0.4.0 repository artwork uses the verified simulator gallery. The release archive regenerates the artwork from the tagged commit. [Capture source](https://github.com/yann359/WorldWallet/actions/runs/48709724528)
+The v0.4.1 keyboard update retains the existing repository artwork. The v0.4.0 repository artwork uses the verified simulator gallery. The release archive regenerates the artwork from the tagged commit. [Capture source](https://github.com/yann359/WorldWallet/actions/runs/48709724528)

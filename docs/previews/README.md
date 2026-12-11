@@ -1,5 +1,7 @@
 # World Wallet motion previews
 
+The v0.4.1 keyboard update retains these repository previews. The v0.4.1 release includes freshly recorded videos.
+
 v0.4.0 · Recorded on the iPhone simulator with fictional wallets, rates and fees. The MP4 files below are the original simulator recordings from the candidate capture.
 
 - [Quick recording](quick.mp4) · Wallet privacy, currency conversion, calculator and appearance.
