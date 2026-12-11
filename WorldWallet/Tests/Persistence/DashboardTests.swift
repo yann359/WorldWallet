@@ -1,5 +1,6 @@
 import XCTest
 import SwiftData
+import PDFKit
 @testable import WorldWallet
 
 final class DashboardTests: XCTestCase {
@@ -61,6 +62,29 @@ final class DashboardTests: XCTestCase {
             XCTAssertTrue(try XCTUnwrap(dates.current).contains(day))
             XCTAssertLessThanOrEqual(try XCTUnwrap(dates.prior).end, try XCTUnwrap(dates.current).start)
         }
+    }
+
+    func testRealLocalFilesAndSpreadsheetSafety() throws {
+        var e = entry(.expense, 23, now)
+        e.facts.note = "=1+1,\n\"测试\" & <tag>"
+        let data = try report([e])
+        let writer = StatementWriter(report: data, base: "CNY", locale: Locale(identifier: "zh-Hans"))
+        let csv = String(decoding: try writer.render(.csv), as: UTF8.self)
+        XCTAssertTrue(csv.contains("\"'=1+1,\n\"\"测试\"\" & <tag>\""))
+        let xlsx = try writer.render(.xlsx)
+        XCTAssertEqual(Array(xlsx.prefix(4)), [80, 75, 3, 4])
+        let xml = String(decoding: xlsx, as: UTF8.self)
+        XCTAssertTrue(xml.contains("xl/worksheets/sheet1.xml"))
+        XCTAssertTrue(xml.contains("&amp; &lt;tag&gt;"))
+        XCTAssertTrue(xml.contains("<v>23</v>"))
+        XCTAssertFalse(xml.contains("<f>"))
+        let pdf = try XCTUnwrap(PDFDocument(data: writer.render(.pdf)))
+        XCTAssertEqual(pdf.pageCount, 1)
+        XCTAssertTrue(pdf.string?.contains("WORLD WALLET") == true)
+        let long = try report((0..<30).map { _ in entry(.expense, 1, now) })
+        let pages = try StatementWriter(report: long, base: "CNY", locale: .current).render(.pdf)
+        XCTAssertGreaterThan(PDFDocument(data: pages)?.pageCount ?? 0, 1)
+        XCTAssertThrowsError(try Spreadsheet.book(headers: ["Note"], count: 1) { _ in [String(repeating: "A", count: 32768)] })
     }
 
     func testTenThousandRowsAndCancellation() async throws {

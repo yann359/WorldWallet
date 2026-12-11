@@ -25,8 +25,45 @@ final class WalletUITests: XCTestCase {
         _ = try await action.run()
         tapTab("Transactions", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["ledger.entry.Background sample"].firstMatch.waitForExistence(timeout: 5))
+        tapTab("Settings", in: app)
+        app.buttons["settings.dashboard"].tap()
+        app.buttons["dashboard.List"].tap()
+        XCTAssertTrue(app.buttons["statement.entry.Background sample"].waitForExistence(timeout: 8))
     }
     #endif
+
+    func testDashboardFirstLaunchAndStatement() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WorldWalletUITests", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["wallet.add.first"].waitForExistence(timeout: 12))
+        tapTab("Settings", in: app)
+        app.buttons["settings.dashboard"].tap()
+        XCTAssertTrue(app.navigationBars["Financial dashboard"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["dashboard.export"].isEnabled == false)
+        app.terminate()
+        app.launchArguments.append("-WorldWalletShowcase")
+        app.launch()
+        XCTAssertTrue(app.buttons["wallet.card.Everyday"].waitForExistence(timeout: 12))
+        tapTab("Settings", in: app)
+        app.buttons["settings.dashboard"].tap()
+        XCTAssertTrue(app.buttons["dashboard.period"].waitForExistence(timeout: 6))
+        app.buttons["dashboard.period"].tap()
+        app.buttons["All dates"].firstMatch.tap()
+        app.buttons["dashboard.List"].tap()
+        let coffee = app.buttons["statement.entry.Coffee & treats"].firstMatch
+        XCTAssertTrue(coffee.waitForExistence(timeout: 6))
+        coffee.tap()
+        XCTAssertTrue(app.navigationBars["Entry details"].waitForExistence(timeout: 5))
+        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+        app.buttons["dashboard.Table"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["statement.table"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["dashboard.filters"].tap()
+        XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        app.buttons["dashboard.export"].tap()
+        XCTAssertTrue(app.buttons["statement.share"].waitForExistence(timeout: 5))
+    }
 
     func testCalculatorStaysIndependentAndPrefillsWithoutPosting() {
         let app = XCUIApplication()

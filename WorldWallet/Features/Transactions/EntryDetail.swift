@@ -5,6 +5,7 @@ struct EntryDetail: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     let entry: Transaction
+    var reportRow: ReportRow? = nil
     @State private var edit = false
     @State private var confirm = false
     @State private var adjusting = false
@@ -13,6 +14,18 @@ struct EntryDetail: View {
     var body: some View {
         List {
             Section {
+                if let row = reportRow {
+                    LabeledContent("Record source") { Text(LocalizedStringKey(row.origin.rawValue)) }
+                    if let linked = row.linkedTo, let parent = model.entriesByID[linked] {
+                        NavigationLink("Related entry") { EntryDetail(entry: parent) }
+                    }
+                    if let operation = row.entry.facts.operation {
+                        LabeledContent("Operation") { Text(LocalizedStringKey(operation)) }
+                    }
+                    if let day = row.entry.facts.quotedDay, let rate = row.entry.facts.savedRate, let base = row.entry.facts.savedBase {
+                        LabeledContent("Saved reference rate", value: model.settings.hidden ? "••••" : "\(day) · \(CurrencyFormatter.rate(rate, locale)) \(base)/\(entry.code)")
+                    }
+                }
                 LabeledContent("Entry type") { Text(LocalizedStringKey(entry.kindName)) }
                 LabeledContent("Wallet", value: entry.wallet?.name ?? "")
                 money("Amount", entry.amountText, entry.code)

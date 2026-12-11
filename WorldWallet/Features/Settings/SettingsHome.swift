@@ -9,6 +9,19 @@ struct SettingsHome: View {
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink {
+                    FinancialDashboard()
+                } label: {
+                    HStack(spacing: Spacing.gap) {
+                        WalletGlyph(icon: "chart.bar.xaxis", tint: "jade")
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Financial dashboard").font(.body.weight(.medium))
+                            Text("All transactions and financial insights").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.padding(.vertical, 3)
+                }.accessibilityIdentifier("settings.dashboard")
+            }
             Section("Preferences") {
                 Button { picking = true } label: { LabeledContent("Base currency", value: model.settings.base) }
                 Picker("App language", selection: setting(\.language)) {
