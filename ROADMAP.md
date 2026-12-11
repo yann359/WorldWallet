@@ -1,5 +1,9 @@
 # Roadmap · 开发路线
 
+## v0.4.1
+
+Check the decimal keypad with Chinese and regional keyboards on a signed iPhone. Verify the original shared shortcuts, custom shortcuts with preset values, and Action Button invocation after an in-place upgrade.
+
 ## v0.4.0
 
 [Financial dashboard](docs/dashboard.md) adds linked analysis, a full statement and three local export formats. Next checks cover re-signed upgrades with synthetic records, high refresh rate scrolling, VoiceOver, sharing to Files and opening exported workbooks in Numbers.

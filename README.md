@@ -56,9 +56,9 @@ These images and clips show World Wallet running on an iPhone simulator with fic
 
 ## Install on iPhone
 
-The Xcode source in this release line is **v0.4.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+The Xcode source in this release line is **v0.4.1**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
 
-Log an expense, income or transfer through native iPhone prompts. Open Settings → Quick entry to choose a preferred expense wallet and set up your Action Button. [Shortcuts guide](docs/shortcuts.md) · [Quick entry screenshot](docs/screenshots/en-US/light/17-quick-entry.png)
+Wallet balances use the decimal keypad. Tap ± beside the active field for a negative opening balance. Quick entry and Quick expense ask iOS for numeric amounts. Open Settings → Quick entry to choose a preferred expense wallet and set up your Action Button. [Shortcuts guide](docs/shortcuts.md) · [Quick entry screenshot](docs/screenshots/en-US/light/17-quick-entry.png)
 
 [Release history and per-version IPA links](CHANGELOG.md) · [Windows and macOS installation steps](docs/installation/README.md)
 

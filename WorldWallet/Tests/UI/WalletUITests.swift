@@ -226,6 +226,8 @@ final class WalletShowcaseTests: XCTestCase {
         capture(prefix + "02-wallet-home")
         tap(application.buttons["wallet.add.toolbar"])
         title(application, "Add wallet", "添加钱包")
+        tap(application.textFields[label("Opening balance", "初始余额")])
+        wait(application.keyboards.firstMatch)
         capture(prefix + "03-add-wallet")
         cancel(application)
         tap(everyday)

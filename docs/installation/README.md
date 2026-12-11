@@ -1,10 +1,12 @@
 # Install on iPhone · iPhone 签名安装
 
-For v0.4.0, keep a restorable backup before upgrading. Check existing balances after opening the app, then visit Settings → Financial dashboard. [Migration and reporting](../dashboard.md)
+For v0.4.1, keep a restorable backup before upgrading. Check existing balances after opening the app, then visit Settings → Financial dashboard. [Migration and reporting](../dashboard.md)
 
-v0.4.0 升级前请先保留可恢复的备份。沿用原签名身份与包名，升级后核对余额，再进入「设置 → 财务看板」。请勿卸载保存了账本的旧应用。
+v0.4.1 升级前请先保留可恢复的备份。沿用原签名身份与包名，升级后核对余额，再进入「设置 → 财务看板」。请勿卸载保存了账本的旧应用。
 
-After signing and installing v0.4.0, create a wallet and open Settings → Quick entry. Check that the Shortcuts app lists Quick entry and Quick expense. Settings → Quick entry offers iCloud import links. If an imported action is unavailable after re-signing, open the installed App Shortcuts through the system button. [快捷记账与侧载验收](../shortcuts.md)
+从 v0.4.0 升级无需更换分享链接。请先核对个人快捷指令里的固定金额和变量，使用测试钱包试填小数。系统在不同入口可能展示不同的数字键盘。
+
+After signing and installing v0.4.1, create a wallet if needed and open Settings → Quick entry. Check that the Shortcuts app lists Quick entry and Quick expense. Settings → Quick entry offers iCloud import links. If an imported action is unavailable after re-signing, open the installed App Shortcuts through the system button. [快捷记账与侧载验收](../shortcuts.md)
 
 World Wallet requires an iPhone running iOS 17 or later. The GitHub IPA is unsigned. It needs a valid Apple signature and provisioning profile tied to your installation. The project has verified the archive and simulator build. Physical-device installation and upgrades have their own acceptance test.
 

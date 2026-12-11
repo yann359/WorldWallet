@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.1
+
+- 新增和编辑钱包时，初始余额使用与「记一笔」相同的小数键盘。输入时可点 ± 切换正负号。
+- 快捷记账和直接记支出改用系统数值输入，涵盖金额、实际到账和实际手续费。实际键盘布局由 iOS 决定。升级后请核对曾经预填的金额或文本变量。
+- Wallet balances now use the decimal keypad with a separate sign control. Shortcuts request numeric amounts. Check any saved fixed values or text variables after updating. Keep your existing signing identity and back up before upgrading.
+
 ## v0.4.0
 
 - Open Settings → Financial dashboard for linked trends, category rankings, wallet flows and period summaries. Browse the full statement in a grouped list or a table with a pinned header.
