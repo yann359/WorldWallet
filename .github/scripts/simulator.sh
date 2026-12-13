@@ -39,10 +39,18 @@ if [[ "${WW_IOS_MAJOR:-}" == 27 ]]; then
   fi
 fi
 mode="${1:-ci}"
-if [[ "$mode" == ci || "$mode" == release ]]; then
+if [[ "$mode" == ci || "$mode" == light || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests
   xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ci.xcresult" --output-path "$RUNNER_TEMP/ww-statement-check"
   python3 .github/scripts/check_statement.py "$RUNNER_TEMP/ww-statement-check"
+fi
+
+if [[ "$mode" == light && -n "${WW_SCREENS:-}" ]]; then
+  xcrun simctl ui "$device" appearance light
+  TEST_RUNNER_WW_SCREENS="$WW_SCREENS" run_test selected "-only-testing:WorldWalletUITests/WalletShowcaseTests/testSelectedScreens"
+  target="$RUNNER_TEMP/screens-selected"
+  xcrun xcresulttool export attachments --path "$RUNNER_TEMP/selected.xcresult" --output-path "$target"
+  python3 .github/scripts/collect_screenshots.py "$target" "$media/screenshots" --screens "$WW_SCREENS"
 fi
 
 if [[ "$mode" == screenshots || "$mode" == all || "$mode" == release ]]; then

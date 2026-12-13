@@ -1,25 +1,26 @@
 # Release workflow · 正式发布
 
-## Prepare and check
+## 默认轻量发布 · Default light release
 
-1. Review public history, current sources/resources, applicable licenses, logs and retained artifacts. Review both README translations against the actual app.
-2. Select the next semantic version. Update every Xcode `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` together, increasing the latter. Keep the Settings fallback aligned if it is still present. Update both READMEs, CHANGELOG, PROJECT_STATUS, ROADMAP when affected, and `docs/marketing/vX.Y.Z/README.md`. Test data stays in memory.
-3. Use Actions → **iOS showcase** to create media. Review the four locale/appearance combinations and both videos. Update curated README media and artwork where affected. Keep large video files in release assets. Source screenshots and videos in the published archive are regenerated at the tagged SHA.
-4. Use Actions → **World Wallet release → Run workflow** on the candidate branch. A branch rehearsal runs version, security and link checks, packages and verifies the IPA, runs the simulator tests and captures the media. It uploads `release-candidate` for review.
-5. Merge the verified candidate to `main`. Create an annotated version tag on that commit and push only the new tag. The release workflow requires it to match Xcode and belong to `main`.
+1. Review the diff, public history, privacy, licenses and artifacts. Update PROJECT_STATUS and the changelog. Keep both READMEs, installation instructions and feature descriptions accurate. Update affected roadmap items. Bump all Xcode versions, the build number and the Settings fallback together.
+2. Run **World Wallet release** on the candidate branch. Leave **full_release** off. This runs the existing history, version and link checks, full simulator CI, export checks, device build and IPA verification. Branch runs never publish. Inspect the release-candidate manifest, results and any targeted screenshots. Prefer automated summaries and only open diagnostics for failures.
+3. **screens** defaults to **auto**. Changed view files relative to the latest reachable release select relevant Chinese light-mode screenshots. The version fallback alone triggers none. For shared layouts, strings or a narrower check, specify IDs such as <code>07,08</code> on the branch. See [screen IDs](../.github/scripts/collect_screenshots.py) and [mapping](../.github/scripts/release_plan.py). Use **iOS showcase → light** for an independent check. No selected screens means no gallery run. Screenshots are verification artifacts. Reuse unchanged media in the repository, recording the previous source in PROJECT_STATUS.
+4. Merge the verified changes to main, create an annotated tag and push only the new tag. The tag must match the Xcode version and belong to main. Tags use automatic screenshot selection. A normal release publishes the unsigned IPA, SHA-256 and source manifest with release notes linking to existing previews. Verify the public download and compare prior asset digests without downloading old installers.
 
-```sh
+<pre>
 git switch main
 git pull --ff-only
 git tag -a vX.Y.Z -m "World Wallet vX.Y.Z"
 git push origin vX.Y.Z
-```
+</pre>
 
-## Assess the run
+## 仅限用户明确要求 · Explicit full release
 
-- **iOS CI** compiles the app and runs core, SwiftData and first-launch UI tests for main and PRs. **iOS IPA** manually builds an unsigned phone package and hash. **iOS showcase** runs screenshot or video modes independently. The release run combines these phases without building the simulator app twice in that run.
-- The release holds all uploads in a draft until the assets and hashes verify. The published release has the device IPA, checksum, quick/full MP4s, full showcase archive and a source/asset manifest. The workflow re-downloads and verifies public assets before marking the release as latest. Inspect them before announcing a release.
-- Timeouts and concurrency limit stalled or duplicate work. No Swift packages currently need a dependency cache. Artifact and test logs have finite retention. Releases preserve downloads and large media long term.
+Only on explicit request, prepare the marketing drafts under docs/marketing/vX.Y.Z, run the branch rehearsal with **full_release** enabled and review both recordings, branding and four gallery variants. Append the literal suffix **[full-release]** to the annotated tag subject when creating the new tag. The tag message controls tag runs, even on retries. Do not retag a public release. Full releases require the complete media archive and both videos in addition to the light assets. Manual **iOS showcase** gallery and video modes are also reserved for explicit requests.
+
+## Safety checks
+
+Both modes verify the exact asset set, version, build, commit and SHA-256 before publishing. The workflow compares draft downloads, then verifies public downloads before marking a release latest. The ordinary main and PR CI remains independent. Keep previous releases intact and do not post external announcements without approval.
 
 ## Recovery
 

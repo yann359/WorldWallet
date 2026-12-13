@@ -15,7 +15,18 @@ SCREENS = (
 )
 
 
-def collect(source, destination, partial=False):
+def screen_ids(value):
+    if not value:
+        return []
+    ids = set(value.split(","))
+    if not ids <= {screen[:2] for screen in SCREENS}:
+        raise ValueError("Expected comma-separated screen numbers 01 through 19")
+    return sorted(ids)
+
+
+def collect(source, destination, partial=False, selected=""):
+    ids = screen_ids(selected)
+    expected = {name for name in SCREENS if not ids or name[:2] in ids}
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
     screenshots = {}
     variants = set()
@@ -37,7 +48,9 @@ def collect(source, destination, partial=False):
                 screenshots[filename] = image
     if len(variants) > 1:
         raise ValueError(f"Mixed locales or appearances in one capture run: {variants}")
-    if not partial and set(screenshots) != set(SCREENS):
+    if ids and variants != {("zh-CN", "light")}:
+        raise ValueError("Missing or unexpected targeted capture variant")
+    if not partial and set(screenshots) != expected:
         raise ValueError(f"Unexpected screenshot set: {sorted(screenshots)}")
     if not screenshots:
         return
@@ -52,5 +65,6 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--partial", action="store_true")
+    parser.add_argument("--screens", default="")
     options = parser.parse_args()
-    collect(options.source, options.destination, options.partial)
+    collect(options.source, options.destination, options.partial, options.screens)

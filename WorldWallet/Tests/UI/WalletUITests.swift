@@ -222,6 +222,22 @@ final class WalletShowcaseTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    private var selectedScreens: Set<String>?
+
+    func testSelectedScreens() throws {
+        try requireShowcase()
+        let raw = try XCTUnwrap(ProcessInfo.processInfo.environment["WW_SCREENS"])
+        let ids = Set(raw.split(separator: ",").map(String.init))
+        guard !ids.isEmpty else { return XCTFail("Missing screen IDs") }
+        selectedScreens = ids
+        try gallery(chinese: true, dark: false)
+    }
+
+    private func needs(_ ids: String...) -> Bool {
+        guard let selectedScreens else { return true }
+        return !selectedScreens.isDisjoint(with: ids)
+    }
+
     func testEnglishLight() throws { try gallery(chinese: false, dark: false) }
     func testEnglishDark() throws { try gallery(chinese: false, dark: true) }
     func testChineseLight() throws { try gallery(chinese: true, dark: false) }
@@ -246,90 +262,127 @@ final class WalletShowcaseTests: XCTestCase {
     private func gallery(chinese: Bool, dark: Bool) throws {
         try requireShowcase()
         let prefix = "ww-\(chinese ? "zh-CN" : "en-US")-\(dark ? "dark" : "light")-"
-        var application = launch(chinese: chinese, dark: dark, seeded: false)
-        wait(application.buttons["wallet.add.first"])
-        capture(prefix + "01-first-launch")
-        application.terminate()
+        if needs("01") {
+            let empty = launch(chinese: chinese, dark: dark, seeded: false)
+            wait(empty.buttons["wallet.add.first"])
+            capture(prefix, "01-first-launch")
+            empty.terminate()
+            if selectedScreens == Set(["01"]) { return }
+        }
 
-        application = launch(chinese: chinese, dark: dark, seeded: true)
+        let application = launch(chinese: chinese, dark: dark, seeded: true)
         let everyday = application.buttons["wallet.card.\(label("Everyday", "日常钱包"))"]
         wait(everyday)
-        capture(prefix + "02-wallet-home")
-        tap(application.buttons["wallet.add.toolbar"])
-        title(application, "Add wallet", "添加钱包")
-        tap(application.textFields[label("Opening balance", "初始余额")])
-        wait(application.keyboards.firstMatch)
-        capture(prefix + "03-add-wallet")
-        cancel(application)
-        tap(everyday)
-        openWalletDetails(application)
-        capture(prefix + "04-wallet-details")
-        tap(application.buttons["wallet.edit"])
-        title(application, "Edit wallet", "编辑钱包")
-        capture(prefix + "05-edit-wallet")
-        cancel(application)
-        back(application, showing: application.buttons["wallet.add.toolbar"])
-        tap(everyday)
-        application.swipeUp(velocity: .slow)
-        reveal(application.staticTexts["wallet.allocation"], in: application)
-        capture(prefix + "06-asset-mix")
-
-        tab(application, "Exchange", "汇率")
-        capture(prefix + "07-exchange")
-        tap(application.buttons["exchange.from"])
-        title(application, "Choose currency", "选择货币")
-        capture(prefix + "08-currency-picker")
-        tap(application.navigationBars.buttons[label("Close", "关闭")])
-
-        tab(application, "Transactions", "账单")
-        wait(application.staticTexts[label("Cash flow by currency", "按币种统计收支")])
-        capture(prefix + "09-cash-flow")
-        tap(application.buttons["ledger.calculator"])
-        for key in ["2","5","×","4","="] { tap(application.buttons["calc." + key]) }
-        wait(application.staticTexts["calc.result"])
-        XCTAssertEqual(application.staticTexts["calc.result"].label, "100")
-        capture(prefix + "14-calculator")
-        tap(application.navigationBars.buttons[label("Close","关闭")])
-        let entry = application.descendants(matching: .any)["ledger.entry.\(label("Coffee & treats", "咖啡与点心"))"].firstMatch
-        reveal(entry, in: application)
-        tap(entry)
-        title(application, "Entry details", "账单详情")
-        capture(prefix + "10-entry-details")
-        back(application, showing: application.buttons["ledger.add"])
-        tap(application.buttons["ledger.add"])
-        title(application, "Add entry", "记一笔")
-        capture(prefix + "11-expense")
-        tap(application.segmentedControls.buttons[label("Income", "收入")])
-        capture(prefix + "12-income")
-        cancel(application)
-
-        tab(application, "Settings", "设置")
-        capture(prefix + "13-settings")
-        tap(application.buttons["settings.dashboard"])
-        title(application, "Financial dashboard", "财务看板")
-        wait(application.buttons["dashboard.bucket"])
-        capture(prefix + "18-dashboard")
-        tap(application.buttons["dashboard.Table"])
-        wait(application.descendants(matching: .any)["statement.table"].firstMatch)
-        capture(prefix + "19-statement")
-        back(application, showing: application.buttons["settings.dashboard"])
-        tap(application.buttons["settings.shortcuts"])
-        title(application, "Quick entry", "快捷记账")
-        for name in [label("Add quick entry shortcut", "添加快捷记账指令"),
-                     label("Add quick expense shortcut", "添加直接记支出指令"),
-                     label("Copy shortcut link", "复制快捷指令链接")] {
-            let control = application.descendants(matching: .any).matching(identifier: name).firstMatch
-            XCTAssertTrue(control.waitForExistence(timeout: 3), "Missing shortcut control: \(name)")
+        capture(prefix, "02-wallet-home")
+        if needs("03") {
+            tap(application.buttons["wallet.add.toolbar"])
+            title(application, "Add wallet", "添加钱包")
+            tap(application.textFields[label("Opening balance", "初始余额")])
+            wait(application.keyboards.firstMatch)
+            capture(prefix, "03-add-wallet")
+            cancel(application)
         }
-        capture(prefix + "17-quick-entry")
-        back(application, showing: application.buttons["settings.shortcuts"])
-        tap(application.buttons["settings.fees"])
-        tap(application.buttons["tariff." + label("Sample platform","示例平台")].firstMatch)
-        title(application, "Fee rule", "手续费规则")
-        capture(prefix + "15-fee-rule")
-        cancel(application)
-        try showPlan(application)
-        capture(prefix + "16-recurring-plan")
+        if needs("04", "05") {
+            tap(everyday)
+            openWalletDetails(application)
+            capture(prefix, "04-wallet-details")
+            if needs("05") {
+                tap(application.buttons["wallet.edit"])
+                title(application, "Edit wallet", "编辑钱包")
+                capture(prefix, "05-edit-wallet")
+                cancel(application)
+            }
+            back(application, showing: application.buttons["wallet.add.toolbar"])
+            tap(everyday)
+        }
+        if needs("06") {
+            application.swipeUp(velocity: .slow)
+            reveal(application.staticTexts["wallet.allocation"], in: application)
+            capture(prefix, "06-asset-mix")
+        }
+
+        if needs("07", "08") {
+            tab(application, "Exchange", "汇率")
+            capture(prefix, "07-exchange")
+            if needs("08") {
+                tap(application.buttons["exchange.from"])
+                title(application, "Choose currency", "选择货币")
+                capture(prefix, "08-currency-picker")
+                tap(application.navigationBars.buttons[label("Close", "关闭")])
+            }
+        }
+
+        if needs("09", "10", "11", "12", "14") {
+            tab(application, "Transactions", "账单")
+            wait(application.staticTexts[label("Cash flow by currency", "按币种统计收支")])
+            capture(prefix, "09-cash-flow")
+            if needs("14") {
+                tap(application.buttons["ledger.calculator"])
+                for key in ["2","5","×","4","="] { tap(application.buttons["calc." + key]) }
+                wait(application.staticTexts["calc.result"])
+                XCTAssertEqual(application.staticTexts["calc.result"].label, "100")
+                capture(prefix, "14-calculator")
+                tap(application.navigationBars.buttons[label("Close","关闭")])
+            }
+            if needs("10") {
+                let entry = application.descendants(matching: .any)["ledger.entry.\(label("Coffee & treats", "咖啡与点心"))"].firstMatch
+                reveal(entry, in: application)
+                tap(entry)
+                title(application, "Entry details", "账单详情")
+                capture(prefix, "10-entry-details")
+                back(application, showing: application.buttons["ledger.add"])
+            }
+            if needs("11", "12") {
+                tap(application.buttons["ledger.add"])
+                title(application, "Add entry", "记一笔")
+                capture(prefix, "11-expense")
+                if needs("12") {
+                    tap(application.segmentedControls.buttons[label("Income", "收入")])
+                    capture(prefix, "12-income")
+                }
+                cancel(application)
+            }
+        }
+
+        if needs("13", "15", "17", "18", "19") {
+            tab(application, "Settings", "设置")
+            capture(prefix, "13-settings")
+            if needs("18", "19") {
+                tap(application.buttons["settings.dashboard"])
+                title(application, "Financial dashboard", "财务看板")
+                wait(application.buttons["dashboard.bucket"])
+                capture(prefix, "18-dashboard")
+                if needs("19") {
+                    tap(application.buttons["dashboard.Table"])
+                    wait(application.descendants(matching: .any)["statement.table"].firstMatch)
+                    capture(prefix, "19-statement")
+                }
+                back(application, showing: application.buttons["settings.dashboard"])
+            }
+            if needs("17") {
+                tap(application.buttons["settings.shortcuts"])
+                title(application, "Quick entry", "快捷记账")
+                for name in [label("Add quick entry shortcut", "添加快捷记账指令"),
+                             label("Add quick expense shortcut", "添加直接记支出指令"),
+                             label("Copy shortcut link", "复制快捷指令链接")] {
+                    let control = application.descendants(matching: .any).matching(identifier: name).firstMatch
+                    XCTAssertTrue(control.waitForExistence(timeout: 3), "Missing shortcut control: \(name)")
+                }
+                capture(prefix, "17-quick-entry")
+                back(application, showing: application.buttons["settings.shortcuts"])
+            }
+            if needs("15") {
+                tap(application.buttons["settings.fees"])
+                tap(application.buttons["tariff." + label("Sample platform","示例平台")].firstMatch)
+                title(application, "Fee rule", "手续费规则")
+                capture(prefix, "15-fee-rule")
+                cancel(application)
+            }
+        }
+        if needs("16") {
+            try showPlan(application)
+            capture(prefix, "16-recurring-plan")
+        }
     }
 
     private func showPlan(_ application: XCUIApplication) throws {
@@ -500,7 +553,9 @@ final class WalletShowcaseTests: XCTestCase {
         wait(destination)
     }
 
-    private func capture(_ file: String) {
+    private func capture(_ prefix: String, _ screen: String) {
+        guard needs(String(screen.prefix(2))) else { return }
+        let file = prefix + screen
         beat(0.55)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = file

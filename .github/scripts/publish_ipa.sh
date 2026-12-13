@@ -5,7 +5,7 @@ manifest=release-manifest.json
 repo="repos/$GH_REPO"
 commit="$(git rev-parse HEAD)"
 python3 .github/scripts/check_version.py --tag "$TAG"
-python3 .github/scripts/release_manifest.py dist --verify "$VERSION" "$commit"
+python3 .github/scripts/release_manifest.py dist --verify "$VERSION" "$commit" --mode "$RELEASE_MODE"
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
 
@@ -37,7 +37,7 @@ if [[ "$(jq -r '.isDraft' <<<"$release")" == true ]]; then
       gh release download "$TAG" --pattern "$name" --dir "$workdir"
     fi
   done < <(jq -r '.assets | keys[]' "dist/$manifest"; echo "$manifest")
-  python3 .github/scripts/release_manifest.py "$workdir" --verify "$VERSION" "$commit"
+  python3 .github/scripts/release_manifest.py "$workdir" --verify "$VERSION" "$commit" --mode "$RELEASE_MODE"
   gh release edit "$TAG" --draft=false --latest=false
 fi
 
@@ -50,7 +50,7 @@ while IFS= read -r name; do
   curl --silent --show-error --fail --location --retry 3 --retry-all-errors --max-time 120 \
     "$base/$name" -o "$workdir/public/$name"
 done <"$workdir/list"
-python3 .github/scripts/release_manifest.py "$workdir/public" --verify "$VERSION" "$commit"
+python3 .github/scripts/release_manifest.py "$workdir/public" --verify "$VERSION" "$commit" --mode "$RELEASE_MODE"
 gh release edit "$TAG" --latest
 [[ "$(gh api "$repo/releases/latest" --jq '.tag_name')" == "$TAG" ]]
 {

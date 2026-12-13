@@ -5,13 +5,20 @@ on:
       mode:
         description: Capture job
         type: choice
-        options: [all, screenshots, video]
-        default: all
+        options: [light, screenshots, video, all]
+        default: light
+      screens:
+        type: string
+        description: "Optional light-mode screenshot IDs such as 07,08"
+        default: ''
   workflow_call:
     inputs:
       mode:
         type: string
-        default: all
+        default: light
+      screens:
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -30,10 +37,11 @@ jobs:
           persist-credentials: false
       - name: Capture World Wallet
         env:
-          CAPTURE_MODE: ${{ inputs.mode || 'all' }}
+          WW_SCREENS: ${{ inputs.screens }}
+          CAPTURE_MODE: ${{ inputs.mode || 'light' }}
         run: |
-          case "$CAPTURE_MODE" in all|screenshots|video|release) ;; *) exit 2 ;; esac
-          if [[ "$CAPTURE_MODE" != screen* ]] && ! command -v ffmpeg >/dev/null; then
+          case "$CAPTURE_MODE" in light|all|screenshots|video|release) ;; *) exit 2 ;; esac
+          if [[ "$CAPTURE_MODE" =~ ^(all|video|release)$ ]] && ! command -v ffmpeg >/dev/null; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
           bash .github/scripts/simulator.sh "$CAPTURE_MODE"
@@ -45,7 +53,7 @@ jobs:
           "$RUNNER_TEMP/branding/bin/python" Scripts/compose_branding.py --docs "$RUNNER_TEMP/ww-media"
       - name: Preserve captured media
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
+        if: always() && (inputs.mode != 'light' || inputs.screens != '')
         with:
           overwrite: true
           name: WorldWallet-showcase

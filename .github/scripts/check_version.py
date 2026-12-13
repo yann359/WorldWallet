@@ -25,6 +25,15 @@ def git(*args):
     return subprocess.check_output(["git", *args], encoding="utf-8").strip()
 
 
+def full_tag(tag):
+    if not re.fullmatch(f"v{VERSION}", tag):
+        raise ValueError("Invalid version tag")
+    ref = f"refs/tags/{tag}"
+    if git("cat-file", "-t", ref) != "tag":
+        raise ValueError("An annotated version tag is required")
+    return git("for-each-ref", "--format=%(contents:subject)", ref).endswith("[full-release]")
+
+
 def check(tag):
     version, build = settings(Path(PROJECT).read_text(encoding="utf-8"))
     settings_view = Path("WorldWallet/Features/Settings/SettingsHome.swift").read_text(encoding="utf-8")
@@ -43,8 +52,10 @@ def check(tag):
             if build <= previous_build:
                 raise ValueError(f"Build number must be greater than the build for {other}")
 
-        for document in ("README.md", "README.zh-CN.md", "PROJECT_STATUS.md", "CHANGELOG.md",
-                         f"docs/marketing/{tag}/README.md", "LICENSE"):
+        documents = ["README.md", "README.zh-CN.md", "PROJECT_STATUS.md", "CHANGELOG.md", "LICENSE"]
+        if full_tag(tag):
+            documents.append(f"docs/marketing/{tag}/README.md")
+        for document in documents:
             path = Path(document)
             if not path.is_file():
                 raise ValueError(f"Missing release document: {document}")
