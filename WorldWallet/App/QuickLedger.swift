@@ -107,13 +107,48 @@ extension LedgerError: LocalizedError {
         return try PlanRefresh.productionModel()
     }
 
-    // A text parameter cannot request a decimal keypad. Convert the system number
-    // through its shortest decimal spelling before the ledger validates currency scale.
-    static func amountText(_ number: Double) throws -> String {
-        guard number.isFinite, abs(number) < 1e15,
-              let decimal = Decimal(string: String(number), locale: AmountFormatter.posix),
-              !decimal.isNaN else { throw LedgerError.invalidAmount }
-        return AmountFormatter.storage(decimal)
+    // Keep numeric App Intent parameters. A decimal Number converted via Foundation
+    // or by scaling its integer digits can differ from a Double literal by one ULP.
+    static func amountText(_ number: Double, code: String, allowZero: Bool = false) throws -> String {
+        guard let currency = Currency.byCode[code] else { throw LedgerError.wallet }
+        guard number.isFinite, number >= 0, number < 1e15 else { throw LedgerError.invalidAmount }
+        if number == 0 {
+            guard allowZero else { throw LedgerError.positive }
+            return "0"
+        }
+
+        func exact(_ input: Double) -> Decimal? {
+            guard let value = Decimal(string: String(input), locale: AmountFormatter.posix),
+                  !value.isNaN, value > 0, Currency.accepts(value, code: code),
+                  Double(AmountFormatter.storage(value)) == input else { return nil }
+            return value
+        }
+        if let value = exact(number) { return AmountFormatter.storage(value) }
+
+        // No general rounding or epsilon. Require a valid adjacent decimal that
+        // reproduces the original bits via a known decimal-to-Double conversion.
+        let scale = currency.minorUnits
+        guard scale > 0 else { throw LedgerError.invalidAmount }
+        let factor = Decimal(sign: .plus, exponent: scale, significand: 1)
+        for neighbor in [number.nextDown, number.nextUp] {
+            guard let value = exact(neighbor) else { continue }
+            let units = value * factor
+            guard units < Decimal(1_000_000_000_000_000) else { continue }
+            let digits = NSDecimalNumber(decimal: units).doubleValue
+            let unit = 1.0 / NSDecimalNumber(decimal: factor).doubleValue
+            var divided = digits
+            for _ in 0..<scale { divided /= 10 }
+            if NSDecimalNumber(decimal: value).doubleValue == number ||
+                digits * unit == number || divided == number {
+                return AmountFormatter.storage(value)
+            }
+        }
+        throw LedgerError.invalidAmount
+    }
+
+    static func nonblank(_ text: String?) -> String? {
+        guard let value = text?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+        return value
     }
 
     static let preferenceKey = "quickEntry.defaultExpenseWallet"
@@ -197,7 +232,7 @@ extension LedgerError: LocalizedError {
     }
 
     static func requestID(_ input: String?, fallback: UUID) throws -> UUID {
-        guard let input else { return fallback }
+        guard let input = nonblank(input) else { return fallback }
         guard let id = UUID(uuidString: input) else { throw QuickEntryError.requestID }
         return id
     }
@@ -228,6 +263,11 @@ struct QuickLedgerIntent: AppIntent {
     @Parameter(title: "Request ID") var requestKey: String?
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await record { try await $amount.requestValue("Amount") }
+        return .result(dialog: "Entry saved")
+    }
+
+    @MainActor func record(requestAmount: () async throws -> Double) async throws {
         let model = try QuickLedger.model()
         guard !model.wallets.isEmpty else { throw QuickEntryError.noWallet }
         let type: QuickEntryKind
@@ -237,11 +277,9 @@ struct QuickLedgerIntent: AppIntent {
         var draft = EntryDraft(kind: entryKind)
         draft.submissionID = try QuickLedger.requestID(requestKey, fallback: invocationID)
         let entered: Double
-        if let amount { entered = amount } else { entered = try await $amount.requestValue("Amount") }
-        draft.amount = try QuickLedger.amountText(entered)
+        if let amount { entered = amount } else { entered = try await requestAmount() }
         let source = try await QuickLedger.selectWallet($wallet, value: wallet, choices: QuickLedger.wallets(in: model, kind: entryKind))
-        guard let currency = Currency.byCode[source.code],
-              try AmountFormatter.parse(draft.amount, scale: currency.minorUnits) > 0 else { throw LedgerError.positive }
+        draft.amount = try QuickLedger.amountText(entered, code: source.code)
         var target: ShortcutWallet?
         var selection: ShortcutCategory?
         draft.operation = feeOperation ?? (entryKind == .income ? .deposit : entryKind == .expense ? .withdraw : .transfer)
@@ -250,28 +288,30 @@ struct QuickLedgerIntent: AppIntent {
                 choices: QuickLedger.wallets(in: model, kind: .transfer, excluding: source.id), destination: true)
             target = other
             if source.code == other.code, let received {
-                guard try AmountFormatter.parse(QuickLedger.amountText(received), scale: currency.minorUnits) == AmountFormatter.parse(draft.amount, scale: currency.minorUnits) else { throw LedgerError.differentAmounts }
+                guard try QuickLedger.amountText(received, code: other.code) == draft.amount else { throw LedgerError.differentAmounts }
             } else if source.code != other.code {
-                if let received { draft.received = try QuickLedger.amountText(received) }
-                else { draft.received = try QuickLedger.amountText(await $received.requestValue("Amount received in \(other.code)")) }
+                if let received { draft.received = try QuickLedger.amountText(received, code: other.code) }
+                else { draft.received = try QuickLedger.amountText(await $received.requestValue("Amount received in \(other.code)"), code: other.code) }
             }
         } else {
-            let result = try await QuickLedger.selectCategory($category, value: category, newName: newCategory,
+            let result = try await QuickLedger.selectCategory($category, value: category, newName: QuickLedger.nonblank(newCategory),
                 nameParameter: $newCategory, model: model, kind: entryKind)
             selection = result.0; draft.category = result.1 ?? ""
         }
-        draft.chargeEnabled = feeOperation != nil || fee != nil || payer != nil || included || feeRate != nil
+        let rate = QuickLedger.nonblank(feeRate)
+        let feeCode = payer?.code ?? source.code
+        draft.chargeEnabled = feeOperation != nil || fee != nil || payer != nil || included || rate != nil
         draft.feeMode = included ? .included : .extra
-        draft.feeExchangeRate = feeRate ?? ""
-        if let fee { draft.fee = try QuickLedger.amountText(fee) }
+        draft.feeExchangeRate = rate ?? ""
+        if let fee { draft.fee = try QuickLedger.amountText(fee, code: feeCode, allowZero: true) }
         else if (entryKind == .transfer || draft.chargeEnabled) &&
                     model.defaultRule(wallet: source.id, operation: draft.operation, payer: payer?.id) == nil {
-            draft.fee = try QuickLedger.amountText(await $fee.requestValue("Actual fee in \(payer?.code ?? source.code) (enter 0 if none)"))
+            let actual = try await $fee.requestValue("Actual fee in \(feeCode) (enter 0 if none)")
+            draft.fee = try QuickLedger.amountText(actual, code: feeCode, allowZero: true)
         }
         await model.prepareRates(from: source.code, to: [model.settings.base, target?.code, payer?.code])
         draft.note = note ?? ""; draft.date = .now
         try QuickLedger.commit(draft, source: source, target: target, payer: payer, category: selection, in: model)
-        return .result(dialog: "Entry saved")
     }
 }
 
@@ -299,9 +339,9 @@ struct QuickExpenseIntent: AppIntent {
         draft.submissionID = try QuickLedger.requestID(requestKey, fallback: invocationID)
         let entered: Double
         if let amount { entered = amount } else { entered = try await $amount.requestValue("Amount") }
-        draft.amount = try QuickLedger.amountText(entered)
         let source = try await QuickLedger.selectWallet($wallet, value: wallet, choices: choices)
-        let result = try await QuickLedger.selectCategory($category, value: category, newName: newCategory,
+        draft.amount = try QuickLedger.amountText(entered, code: source.code)
+        let result = try await QuickLedger.selectCategory($category, value: category, newName: QuickLedger.nonblank(newCategory),
             nameParameter: $newCategory, model: model, kind: .expense)
         await model.prepareRates(from: source.code, to: [model.settings.base])
         draft.category = result.1 ?? ""; draft.note = note ?? ""; draft.date = .now

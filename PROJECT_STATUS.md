@@ -1,5 +1,9 @@
 # World Wallet · 项目状态
 
+## v0.6.1 · 快捷记账金额校验（build 8，候选）
+
+- 以 18.99 CNY 为回归样例，修复系统数值转换尾差导致的精度误报。保留数字键盘、动作标识、参数和持久化结构。验证进行中。
+
 ## v0.6.0 · 账单中心（build 7，已正式发布）
 
 - [正式版 v0.6.0](https://github.com/yann359/WorldWallet/releases/tag/v0.6.0) 来自 [84a92d7](https://github.com/yann359/WorldWallet/commit/84a92d7)。[主分支 CI](https://github.com/yann359/WorldWallet/actions/runs/49076856357) 和 [轻量标签发布](https://github.com/yann359/WorldWallet/actions/runs/49076863433) 均通过。GitHub 最新公开版本已确认。Windows 从公开链接下载 IPA、SHA-256、清单，校验文件集、大小、签名状态、版本、build、源码及摘要通过。未签名 IPA 为 1,640,829 字节，SHA-256 为 `c30db20e3848a5cf43823f33db915e88fe6746fa76a361ae19c7a4119d0a6ed3`。发布前后 6 个历史版本的 32 个附件名称及摘要一致。

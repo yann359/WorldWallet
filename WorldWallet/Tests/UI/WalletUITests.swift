@@ -23,8 +23,21 @@ final class WalletUITests: XCTestCase {
         // This simulator test checks system dispatch and posting. The signed-device checklist
         // separately verifies keeping the payment app in front when using the Action Button.
         _ = try await action.run()
+        let kind = definitions.enums["QuickEntryKind"].makeCase("expense")
+        let quick = definitions.intents["QuickLedgerIntent"]
+            .makeIntent(kind: kind, amount: 18.99, newCategory: "Decimal sample")
+        _ = try await quick.run()
+        let legacy = definitions.intents["QuickExpenseIntent"]
+            .makeIntent(amount: "12.34", newCategory: "Text variable")
+        _ = try await legacy.run()
         tapTab("Transactions", in: app)
         XCTAssertTrue(app.buttons["statement.entry.Background sample"].waitForExistence(timeout: 8))
+        let decimalEntry = app.buttons["statement.entry.Decimal sample"]
+        XCTAssertTrue(decimalEntry.waitForExistence(timeout: 8))
+        XCTAssertTrue(decimalEntry.label.contains("18.99"))
+        let textEntry = app.buttons["statement.entry.Text variable"]
+        XCTAssertTrue(textEntry.waitForExistence(timeout: 8))
+        XCTAssertTrue(textEntry.label.contains("12.34"))
     }
     #endif
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.1
+
+- 修复快捷记账和直接记支出可能误拒 18.99 等合法金额的问题。保留系统数字键盘、原动作和参数，分别按交易、到账和手续费钱包校验精度。空白的可选费率不会触发手续费流程。
+- Quick entry and Quick expense handle decimal conversion artifacts without rounding genuine extra digits. The numeric prompts and action parameters are unchanged. Amounts, arrivals and fees use their respective wallet currencies.
+- 升级前请备份账本并沿用原签名与包名。重试付款前先核对账单，自动化重试同一笔付款请沿用请求标识。
+
 ## v0.6.0
 
 - 从底部「账单」直接进入明细。总览、明细和表格共享日期、搜索和筛选。计算器与新增按钮仍在顶部两侧，导出位于日期工具栏。

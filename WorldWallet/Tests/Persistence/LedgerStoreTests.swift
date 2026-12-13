@@ -7,26 +7,167 @@ final class LedgerStoreTests: XCTestCase {
 
     @MainActor func testShortcutDecimalNumberBridge() throws {
         // A Shortcuts Number can come from decimal text via NSNumber, not a Swift literal.
-        for text in ["0.01", "0.1", "0.29", "1", "10", "12.34", "20.20", "100", "999.99", "4.56", "8.03", "19.90"] {
+        for text in ["0.01", "0.1", "0.29", "1", "10", "12.34", "18.99", "20.20", "100", "999.99", "4.56", "8.03", "19.90"] {
             let expected = try AmountFormatter.parse(text, scale: 2, locale: locale)
             let bridged = NSDecimalNumber(decimal: expected).doubleValue
             let fixed = try XCTUnwrap(Double(text))
             for input in [fixed, bridged] {
-                XCTAssertEqual(try AmountFormatter.parse(QuickLedger.amountText(input), scale: 2, locale: locale),
+                XCTAssertEqual(try AmountFormatter.parse(QuickLedger.amountText(input, code: "CNY"), scale: 2, locale: locale),
                                expected, "Number \(input) from \(text)")
             }
         }
     }
 
     @MainActor func testNumericShortcutInputPreservesDecimalScale() throws {
-        XCTAssertEqual(try QuickLedger.amountText(12.50), "12.5")
-        XCTAssertEqual(try QuickLedger.amountText(0.29), "0.29")
-        XCTAssertEqual(try QuickLedger.amountText(0), "0")
-        XCTAssertThrowsError(try AmountFormatter.parse(QuickLedger.amountText(1.005), scale: 2))
-        XCTAssertThrowsError(try AmountFormatter.parse(QuickLedger.amountText(-1), scale: 2))
-        XCTAssertThrowsError(try QuickLedger.amountText(.infinity))
-        XCTAssertThrowsError(try QuickLedger.amountText(.nan))
-        XCTAssertThrowsError(try QuickLedger.amountText(1e15))
+        let keyboard = Double(1899) * 0.01
+        XCTAssertEqual(String(keyboard), "18.990000000000002")
+        // v0.6.0 sent this spelling directly into the scale check.
+        XCTAssertThrowsError(try AmountFormatter.parse(String(keyboard), scale: 2, locale: locale))
+        XCTAssertEqual(try QuickLedger.amountText(keyboard, code: "CNY"), "18.99")
+        for bad in [18.991, 18.995, 18.99.nextUp.nextUp, 0.00001, 0, -18.99, 1.0.nextUp] {
+            XCTAssertThrowsError(try QuickLedger.amountText(bad, code: "CNY"))
+        }
+        XCTAssertThrowsError(try QuickLedger.amountText(18.99, code: "JPY"))
+        XCTAssertEqual(try QuickLedger.amountText(12.50, code: "CNY"), "12.5")
+        XCTAssertEqual(try QuickLedger.amountText(0.29, code: "CNY"), "0.29")
+        XCTAssertEqual(try QuickLedger.amountText(0, code: "CNY", allowZero: true), "0")
+        XCTAssertThrowsError(try AmountFormatter.parse(QuickLedger.amountText(1.005, code: "CNY"), scale: 2))
+        XCTAssertThrowsError(try AmountFormatter.parse(QuickLedger.amountText(-1, code: "CNY"), scale: 2))
+        XCTAssertThrowsError(try QuickLedger.amountText(.infinity, code: "CNY"))
+        XCTAssertThrowsError(try QuickLedger.amountText(.nan, code: "CNY"))
+        XCTAssertThrowsError(try QuickLedger.amountText(1e15, code: "CNY"))
+    }
+
+    @MainActor func testManualFixedAndPromptedAmountsReconcile() async throws {
+        let store = try LocalStore.open(inMemory: true)
+        let model = try LedgerViewModel(context: store.mainContext)
+        let previous = PlanRefresh.shared; PlanRefresh.shared = model
+        defer { PlanRefresh.shared = previous }
+        model.prefer { $0.base = "CNY" }
+        var w = WalletDraft(base: "CNY"); w.name = "Fixture"; w.opening = "5000"
+        try model.saveWallet(w, editing: nil, locale: locale)
+        let wallet = ShortcutWallet(try XCTUnwrap(model.wallets.first))
+        var total: Decimal = 0
+        let comma = Locale(identifier: "de_DE")
+        let values = ["0.01", "0.1", "1", "10", "12.34", "18.99", "20.20", "100", "999.99"]
+        for text in values {
+            let expected = try AmountFormatter.parse(text, scale: 2, locale: locale)
+            total += expected
+            var manual = EntryDraft(kind: .expense, wallet: wallet.id)
+            manual.category = "Fixture"; manual.amount = text.replacingOccurrences(of: ".", with: ",")
+            try model.saveEntry(manual, editing: nil, locale: comma)
+
+            let fixed = QuickLedgerIntent()
+            fixed.kind = .income; fixed.wallet = wallet; fixed.newCategory = "Test income"
+            fixed.amount = try XCTUnwrap(Double(text)); fixed.note = ""; fixed.feeRate = "  "
+            _ = try await fixed.perform()
+
+            let prompted = QuickLedgerIntent()
+            prompted.kind = .expense; prompted.wallet = wallet; prompted.newCategory = "Fixture"
+            var requests = 0
+            try await prompted.record {
+                requests += 1
+                // Model the system's numeric result after interpreting a localized answer.
+                if text == "18.99" { return Double(1899) * 0.01 }
+                return NSDecimalNumber(string: manual.amount, locale: comma).doubleValue
+            }
+            XCTAssertEqual(requests, 1)
+            XCTAssertEqual(try model.entries.first?.posting().amount, expected)
+            XCTAssertEqual(model.balances[wallet.id], 5000 - total)
+        }
+        try model.reload()
+        XCTAssertEqual(model.entries.count, 3 * values.count)
+        XCTAssertTrue(model.receipts.isEmpty)
+        XCTAssertEqual(model.balances[wallet.id], 5000 - total)
+        let all = try model.dashboardLedger.report(.init())
+        XCTAssertEqual(all.totals.income, total)
+        XCTAssertEqual(all.totals.expense, 2 * total)
+        let shortcuts = try model.dashboardLedger.report(.init(origin: .shortcut))
+        XCTAssertEqual(shortcuts.totals.count, 2 * values.count)
+        XCTAssertEqual(shortcuts.currencyFlows["CNY"]?.expense, total)
+        XCTAssertEqual(shortcuts.currencyFlows["CNY"]?.income, total)
+    }
+
+    @MainActor func testShortcutWalletPrecisionAndNoPartialWrites() async throws {
+        let store = try LocalStore.open(inMemory: true)
+        let service = ExchangeRateService(provider: StubProvider(succeed: false), fallback: StubProvider(succeed: false))
+        let model = try LedgerViewModel(context: store.mainContext, service: service)
+        let previous = PlanRefresh.shared; PlanRefresh.shared = model
+        defer { PlanRefresh.shared = previous }
+        model.prefer { $0.base = "JPY" }
+        for code in ["CNY", "JPY", "TRY", "USD", "HKD", "TWD"] {
+            var draft = WalletDraft(base: code); draft.name = code; draft.opening = "100"
+            try model.saveWallet(draft, editing: nil, locale: locale)
+            let wallet = ShortcutWallet(try XCTUnwrap(model.wallets.first { $0.code == code }))
+            let expense = QuickExpenseIntent()
+            expense.wallet = wallet; expense.newCategory = "Food"
+            expense.amount = code == "JPY" ? 10 : 12.34
+            _ = try await expense.perform()
+            XCTAssertEqual(model.balances[wallet.id], code == "JPY" ? 90 : Decimal(string: "87.66", locale: locale))
+            let invalid = QuickLedgerIntent()
+            invalid.kind = .expense; invalid.wallet = wallet; invalid.newCategory = "Invalid"
+            invalid.amount = code == "JPY" ? 1.1 : 1.005
+            do { _ = try await invalid.perform(); XCTFail("Excess precision in \(code)") }
+            catch LedgerError.invalidAmount {}
+        }
+        let cny = ShortcutWallet(try XCTUnwrap(model.wallets.first { $0.code == "CNY" }))
+        let jpy = ShortcutWallet(try XCTUnwrap(model.wallets.first { $0.code == "JPY" }))
+        let transfer = QuickLedgerIntent()
+        transfer.kind = .transfer; transfer.wallet = cny; transfer.destination = jpy
+        transfer.amount = 10.01; transfer.received = 201.1; transfer.fee = 0
+        let original = model.balances
+        do { _ = try await transfer.perform(); XCTFail("Fractional arrival") }
+        catch LedgerError.invalidAmount {}
+        transfer.received = 201; transfer.payer = jpy; transfer.fee = 0.1
+        do { _ = try await transfer.perform(); XCTFail("Fractional JPY fee") }
+        catch LedgerError.invalidAmount {}
+        let invalid = QuickLedgerIntent()
+        invalid.wallet = cny; invalid.kind = .income; invalid.newCategory = "Invalid"
+        do { try await invalid.record { throw CancellationError() }; XCTFail("Missing input") }
+        catch is CancellationError {}
+        for amount in [0.0, -1.0, 0.001] {
+            invalid.amount = amount
+            do { _ = try await invalid.perform(); XCTFail("Invalid amount") }
+            catch LedgerError.positive {} catch LedgerError.invalidAmount {}
+        }
+        var manual = EntryDraft(kind: .expense, wallet: cny.id)
+        manual.category = "Invalid"
+        for text in ["", "  ", "0", "-1", "1.001", "1,23.4"] {
+            manual.amount = text
+            XCTAssertThrowsError(try model.saveEntry(manual, editing: nil, locale: locale))
+        }
+        try model.reload()
+        XCTAssertEqual(model.entries.count, 6)
+        XCTAssertEqual(model.balances, original)
+        XCTAssertTrue(model.receipts.isEmpty)
+        XCTAssertFalse(model.categories.contains { $0.name == "Invalid" })
+        transfer.payer = nil; transfer.fee = 0.01; transfer.requestKey = UUID().uuidString
+        _ = try await transfer.perform()
+        do { _ = try await transfer.perform(); XCTFail("Duplicate transfer") }
+        catch QuickEntryError.duplicate {}
+        try model.reload()
+        XCTAssertEqual(model.entries.count, 7)
+        XCTAssertEqual(model.receipts.count, 1)
+        XCTAssertEqual(model.balances[cny.id], Decimal(string: "77.64", locale: locale))
+        XCTAssertEqual(model.balances[jpy.id], 291)
+        let flows = try model.dashboardLedger.report(.init()).currencyFlows
+        XCTAssertEqual(flows["CNY"]?.expense, Decimal(string: "12.35", locale: locale))
+        XCTAssertEqual(flows["JPY"]?.expense, 10)
+
+        // Exercise the same numeric transport for principal, arrival and fee.
+        let usd = ShortcutWallet(try XCTUnwrap(model.wallets.first { $0.code == "USD" }))
+        let paid = QuickLedgerIntent()
+        paid.kind = .transfer; paid.wallet = usd; paid.destination = cny
+        paid.amount = Double(456) * 0.01
+        paid.received = Double(1899) * 0.01
+        paid.fee = Double(29) / 10 / 10
+        _ = try await paid.perform()
+        try model.reload()
+        XCTAssertEqual(model.balances[usd.id], Decimal(string: "82.81", locale: locale))
+        XCTAssertEqual(model.balances[cny.id], Decimal(string: "96.63", locale: locale))
+        let report = try model.dashboardLedger.report(.init())
+        XCTAssertEqual(report.currencyFlows["USD"]?.expense, Decimal(string: "12.63", locale: locale))
+        XCTAssertEqual(report.currencyFlows["CNY"]?.expense, Decimal(string: "12.35", locale: locale))
     }
 
     @MainActor func testShortcutActionsUseTheSameLedgerAndSurviveReopening() async throws {
