@@ -2,6 +2,8 @@
 
 The gallery shows the real app with fictional data. Each locale and appearance has the same 19 capture names.
 
+Views 02 and 07 use the [v0.5.0 capture](https://github.com/yann359/WorldWallet/actions/runs/49060132277) for both languages and appearances. Other views keep the captures described below. The release archive regenerates the complete gallery.
+
 For v0.4.1, view 03 shows the opening balance keypad in both languages and appearances. [Keyboard screenshot source](https://github.com/yann359/WorldWallet/actions/runs/48727215209). Other repository images keep their v0.4.0 captures. The release archive includes all 76 newly captured images.
 
 The v0.4.0 gallery contains 76 simulator PNGs. Views 18 and 19 show the financial overview and the scrollable statement. [Gallery and recording source](https://github.com/yann359/WorldWallet/actions/runs/48709724528)
