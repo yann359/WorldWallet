@@ -2534,6 +2534,23 @@
         }
       }
     },
+    "No new rates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No new rates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无新汇率"
+          }
+        }
+      }
+    },
     "Rates updated": {
       "extractionState": "manual",
       "localizations": {

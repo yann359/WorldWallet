@@ -3,56 +3,176 @@ import Foundation
 import FoundationNetworking
 #endif
 
-struct Quotation: Sendable {
+struct CurrencyPair: Hashable, Sendable {
+    let from: String
+    let to: String
+}
+
+struct Quotation: Sendable, Equatable {
     let provider: String
     let base: String
     let quotedDay: String
     let values: [String: Decimal]
+    private let publication: Date?
 
-    var table: RateTable { RateTable(base: base, rates: values) }
-
-    func usableForValuation(at date: Date = .now) -> Bool {
+    static func utcFormatter() -> DateFormatter {
         let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = AmountFormatter.posix
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "yyyy-MM-dd"
-        guard let publication = formatter.date(from: quotedDay) else { return false }
-        let age = date.timeIntervalSince(publication)
-        return age >= 0 && age < 8 * 86_400
+        formatter.isLenient = false
+        return formatter
+    }
+
+    init(provider: String, base: String, quotedDay: String, values: [String: Decimal]) {
+        self.provider = provider
+        self.base = base
+        self.quotedDay = quotedDay
+        self.values = values.filter { code, value in
+            Currency.byCode[code] != nil && code != base && !value.isNaN && value > 0
+        }
+        let formatter = Self.utcFormatter()
+        publication = formatter.date(from: quotedDay).flatMap { formatter.string(from: $0) == quotedDay ? $0 : nil }
+    }
+
+    var table: RateTable { RateTable(base: base, rates: values) }
+    var stamp: String { "\(provider) · \(quotedDay)" }
+    var codes: Set<String> { Set(values.keys).union([base]) }
+
+    func valid(at date: Date) -> Bool {
+        guard let publication, publication <= date, Currency.byCode[base] != nil else { return false }
+        return !values.isEmpty && !provider.isEmpty
+    }
+
+    func usableForValuation(at date: Date = .now) -> Bool {
+        guard let publication, valid(at: date) else { return false }
+        return date.timeIntervalSince(publication) < 8 * 86_400
+    }
+
+    // Keep older snapshots only when they can still answer a pair a newer one cannot.
+    // Never combine rows across days, providers, or successive partial responses.
+    static func ranked(_ snapshots: [Quotation], at now: Date = .now) -> [Quotation] {
+        let ordered = snapshots.filter { $0.valid(at: now) }.sorted {
+            if $0.quotedDay != $1.quotedDay { return $0.quotedDay > $1.quotedDay }
+            if $0.provider == $1.provider { return false }
+            if $0.provider == FrankfurterProvider.name { return true }
+            if $1.provider == FrankfurterProvider.name { return false }
+            return $0.provider < $1.provider
+        }
+        var kept: [Quotation] = []
+        var coverage: [Set<String>] = []
+        for snapshot in ordered {
+            let codes = snapshot.codes
+            if coverage.contains(where: { codes.isSubset(of: $0) }) { continue }
+            coverage.append(codes)
+            kept.append(snapshot)
+        }
+        return kept
     }
 }
 
 protocol ExchangeRateProvider: Sendable {
-    func latest() async throws -> Quotation
+    func latest() async throws -> [Quotation]
 }
 
-/// Fixed public request. No user-selected codes, amounts, ledger data or identifiers are sent.
-struct FrankfurterProvider: ExchangeRateProvider {
-    private struct Response: Decodable {
-        let base: String
-        let date: String
-        let rates: [String: Decimal]
-    }
-
-    func latest() async throws -> Quotation {
-        guard let url = URL(string: "https://api.frankfurter.dev/v1/latest") else { throw LedgerError.rate }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+private enum PublicRates {
+    // Only a fixed base and public UTC dates. No selected currencies or ledger data.
+    static func get(_ address: String) async throws -> Data {
+        guard let url = URL(string: address) else { throw LedgerError.rate }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let session = URLSession(configuration: .ephemeral)
         defer { session.finishTasksAndInvalidate() }
         let (data, response) = try await session.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw LedgerError.rate }
+        guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 1_000_000 else { throw LedgerError.rate }
+        return data
+    }
+}
+
+struct FrankfurterProvider: ExchangeRateProvider {
+    static let name = "Frankfurter"
+    private struct Row: Decodable {
+        let base: String
+        let date: String
+        let quote: String
+        let rate: Decimal
+    }
+
+    static func decode(_ data: Data, at now: Date) throws -> [Quotation] {
+        let rows = try JSONDecoder().decode([Row].self, from: data)
+        var days: [String: [String: Decimal]] = [:]
+        for row in rows where Currency.byCode[row.quote] != nil {
+            guard row.base == "USD", row.quote != "USD" || row.rate == 1,
+                  days[row.date]?[row.quote] == nil else { throw LedgerError.rate }
+            days[row.date, default: [:]][row.quote] = row.rate
+        }
+        return Quotation.ranked(days.map {
+            Quotation(provider: name, base: "USD", quotedDay: $0.key, values: $0.value)
+        }, at: now).filter { $0.usableForValuation(at: now) }
+    }
+
+    func latest() async throws -> [Quotation] {
+        // A short window also finds the last common business day over a holiday.
+        let now = Date.now, format = Quotation.utcFormatter()
+        let start = format.string(from: now.addingTimeInterval(-7 * 86_400))
+        let end = format.string(from: now)
+        let data = try await PublicRates.get("https://api.frankfurter.dev/v2/rates?base=USD&from=\(start)&to=\(end)")
+        return try Self.decode(data, at: now)
+    }
+}
+
+struct ExchangeAPIProvider: ExchangeRateProvider {
+    static let name = "Exchange API (fawazahmed0)"
+    private struct Response: Decodable {
+        let date: String
+        let usd: [String: Decimal]
+    }
+
+    static func decode(_ data: Data, at now: Date) throws -> [Quotation] {
         let result = try JSONDecoder().decode(Response.self, from: data)
-        guard result.base == "EUR",
-              result.date.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil,
-              !result.rates.isEmpty, result.rates.values.allSatisfy({ !$0.isNaN && $0 > 0 }) else { throw LedgerError.rate }
-        return Quotation(provider: "Frankfurter", base: result.base, quotedDay: result.date, values: result.rates)
+        guard result.usd["usd"] == 1 else { throw LedgerError.rate }
+        var values: [String: Decimal] = [:]
+        for currency in Currency.all { values[currency.code] = result.usd[currency.code.lowercased()] }
+        let quote = Quotation(provider: name, base: "USD", quotedDay: result.date, values: values)
+        guard quote.usableForValuation(at: now) else { throw LedgerError.rate }
+        return [quote]
+    }
+
+    func latest() async throws -> [Quotation] {
+        for host in ["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest",
+                     "https://latest.currency-api.pages.dev"] {
+            try Task.checkCancellation()
+            if let data = try? await PublicRates.get(host + "/v1/currencies/usd.min.json"),
+               let quotes = try? Self.decode(data, at: .now) { return quotes }
+        }
+        throw LedgerError.rate
     }
 }
 
 actor ExchangeRateService {
     private let provider: any ExchangeRateProvider
-    init(provider: any ExchangeRateProvider = FrankfurterProvider()) { self.provider = provider }
-    func refresh() async throws -> Quotation { try await provider.latest() }
+    private let fallback: (any ExchangeRateProvider)?
+
+    init(provider: any ExchangeRateProvider, fallback: (any ExchangeRateProvider)? = nil) {
+        self.provider = provider
+        self.fallback = fallback
+    }
+
+    init() {
+        provider = FrankfurterProvider()
+        fallback = ExchangeAPIProvider()
+    }
+
+    func refresh() async throws -> [Quotation] {
+        var fresh = (try? await provider.latest()) ?? []
+        try Task.checkCancellation()
+        if let fallback, !fresh.contains(where: { $0.codes.count == Currency.all.count && $0.usableForValuation() }) {
+            fresh += (try? await fallback.latest()) ?? []
+        }
+        try Task.checkCancellation()
+        let valid = Quotation.ranked(fresh)
+        guard !valid.isEmpty else { throw LedgerError.rate }
+        return valid
+    }
 }

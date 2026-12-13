@@ -42,7 +42,7 @@ import SwiftData
         if entry.code != settings.base, let rate = fx(entry.code, settings.base, at: entry.date) {
             item.base = settings.base
             item.multiplier = AmountFormatter.storage(rate)
-            item.quoteDay = quotation?.quotedDay
+            item.quoteDay = quote(for: CurrencyPair(from: entry.code, to: settings.base), at: entry.date)?.quotedDay
         }
         return item
     }

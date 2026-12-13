@@ -341,26 +341,104 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertEqual(model.entries[0].amountText, "0.1")
     }
 
+    func testDailySourcesRejectInvalidRowsAndNeverMixDays() throws {
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-13T12:00:00Z"))
+        let json = """
+        [{"base":"USD","quote":"CNY","date":"2026-12-13","rate":7.123456789012345},
+         {"base":"USD","quote":"TWD","date":"2026-12-12","rate":32},
+         {"base":"USD","quote":"HKD","date":"2026-12-14","rate":7},
+         {"base":"USD","quote":"MOP","date":"2026-12-13","rate":0},
+         {"base":"USD","quote":"EGP","date":"2026-12-13","rate":-2},
+         {"base":"USD","quote":"XAU","date":"2026-12-13","rate":9},
+         {"base":"USD","quote":"BTC","date":"2026-12-13","rate":9}]
+        """
+        let quotes = try FrankfurterProvider.decode(Data(json.utf8), at: now)
+        XCTAssertEqual(quotes.count, 2)
+        XCTAssertEqual(quotes[0].values, ["CNY": try XCTUnwrap(Decimal(string: "7.123456789012345"))])
+        XCTAssertFalse(quotes.contains { $0.table.rate(from: "TWD", to: "CNY") != nil })
+        XCTAssertThrowsError(try FrankfurterProvider.decode(Data(json.replacingOccurrences(of: "USD", with: "EUR").utf8), at: now))
+        let backup = #"{"date":"2026-12-11","usd":{"usd":1,"twd":32,"cny":7,"btc":1,"xag":5}}"#
+        let valid = try ExchangeAPIProvider.decode(Data(backup.utf8), at: now)
+        XCTAssertEqual(valid.first?.values, ["CNY": 7, "TWD": 32])
+        for day in ["2026-02-30", "2026-12-14", "2026-12-01", "bad"] {
+            let invalid = backup.replacingOccurrences(of: "2026-12-11", with: day)
+            XCTAssertThrowsError(try ExchangeAPIProvider.decode(Data(invalid.utf8), at: now))
+        }
+    }
+
+    @MainActor func testFallbackCachePortfolioAndRefreshFeedback() async throws {
+        let today = Quotation.utcFormatter().string(from: .now)
+        let partial = Quotation(provider: FrankfurterProvider.name, base: "USD", quotedDay: today, values: ["CNY": 8])
+        let backup = Quotation(provider: ExchangeAPIProvider.name, base: "USD", quotedDay: today, values: ["CNY": 7, "TWD": 32])
+        let pair = CurrencyPair(from: "TWD", to: "CNY")
+        let store = try LocalStore.open(inMemory: true)
+        let service = ExchangeRateService(provider: FixedQuotes(values: [partial]), fallback: FixedQuotes(values: [backup]))
+        let model = try LedgerViewModel(context: store.mainContext, service: service)
+        var wallet = WalletDraft(base: "TWD")
+        wallet.name = "Test"; wallet.opening = "320"
+        try model.saveWallet(wallet, editing: nil, locale: locale)
+        await model.refresh(pairs: [pair])
+        XCTAssertEqual(model.notice, "Rates updated")
+        XCTAssertEqual(model.quote(for: pair)?.provider, backup.provider)
+        XCTAssertEqual(model.fx("TWD", "CNY", at: .now), Decimal(7) / 32)
+        XCTAssertEqual(model.fx("USD", "CNY", at: .now), 8)
+        XCTAssertEqual(Portfolio(model: model).total, 70)
+        await model.refresh(pairs: [pair])
+        XCTAssertEqual(model.notice, "No new rates")
+        let reopened = try LedgerViewModel(context: ModelContext(store), service: ExchangeRateService(provider: FixedQuotes(values: [partial])))
+        await reopened.refresh(pairs: [pair])
+        XCTAssertTrue(reopened.refreshFailed)
+        XCTAssertNil(reopened.notice)
+        XCTAssertTrue(reopened.showingCache(for: pair))
+        XCTAssertEqual(reopened.quote(for: pair), backup)
+        XCTAssertEqual(Portfolio(model: reopened).total, 70)
+        let failed = ExchangeRateService(provider: StubProvider(succeed: false), fallback: FixedQuotes(values: [backup]))
+        let recovered = try await failed.refresh()
+        XCTAssertEqual(recovered, [backup])
+    }
+
+    func testEveryCurrencyInBothDirections() throws {
+        var values: [String: Decimal] = [:]
+        for (index, currency) in Currency.all.enumerated() { values[currency.code] = Decimal(index + 2) }
+        values["USD"] = 1
+        let quote = Quotation(provider: "Fixture", base: "USD", quotedDay: "2026-12-11", values: values)
+        let table = quote.table
+        XCTAssertEqual(quote.codes.count, 155)
+        for (source, amount) in values {
+            for (target, expected) in values {
+                XCTAssertEqual(table.convert(amount, from: source, to: target), expected, "\(source) → \(target)")
+                XCTAssertEqual(table.rate(from: source, to: target), expected / amount)
+            }
+        }
+        XCTAssertNil(table.convert(1, from: "BTC", to: "CNY"))
+        XCTAssertNil(table.convert(1, from: "USD", to: "XAU"))
+    }
+
     @MainActor func testRateCacheSurvivesFailedRefreshAndClears() async throws {
         let store = try LocalStore.open(inMemory: true)
         let success = ExchangeRateService(provider: StubProvider(succeed: true))
         let first = try LedgerViewModel(context: ModelContext(store), service: success)
         await first.refresh()
         let second = try LedgerViewModel(context: ModelContext(store), service: ExchangeRateService(provider: StubProvider(succeed: false)))
-        XCTAssertEqual(second.quotation?.table.rate(from: "EUR", to: "CNY"), 8)
+        XCTAssertEqual(second.quotations.first?.table.rate(from: "EUR", to: "CNY"), 8)
         await second.refresh()
         XCTAssertTrue(second.refreshFailed)
-        XCTAssertEqual(second.quotation?.table.rate(from: "EUR", to: "CNY"), 8)
-        XCTAssertFalse(try XCTUnwrap(second.quotation).usableForValuation(at: Date(timeIntervalSince1970: 2_000_000_000)))
+        XCTAssertEqual(second.quotations.first?.table.rate(from: "EUR", to: "CNY"), 8)
+        XCTAssertFalse(try XCTUnwrap(second.quotations.first).usableForValuation(at: Date(timeIntervalSince1970: 2_000_000_000)))
         try second.clear()
-        XCTAssertNil(try LedgerViewModel(context: ModelContext(store)).quotation)
+        XCTAssertNil(try LedgerViewModel(context: ModelContext(store)).quotations.first)
     }
+}
+
+private struct FixedQuotes: ExchangeRateProvider {
+    let values: [Quotation]
+    func latest() async throws -> [Quotation] { values }
 }
 
 private struct StubProvider: ExchangeRateProvider {
     let succeed: Bool
-    func latest() async throws -> Quotation {
+    func latest() async throws -> [Quotation] {
         guard succeed else { throw LedgerError.rate }
-        return Quotation(provider: "Test", base: "EUR", quotedDay: "2020-01-02", values: ["CNY": 8])
+        return [Quotation(provider: "Test", base: "EUR", quotedDay: "2020-01-02", values: ["CNY": 8])]
     }
 }

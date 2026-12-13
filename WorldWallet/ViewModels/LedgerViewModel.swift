@@ -74,7 +74,28 @@ struct EntryDraft: Identifiable {
     private(set) var categories: [TransactionCategory] = []
     private(set) var balances: [UUID: Decimal] = [:]
     private(set) var revision = 0
-    private(set) var quotation: Quotation?
+    private(set) var quotations: [Quotation] = []
+    private var lastFetch: Date?
+    private var lastAttempt: Date?
+    private var downloaded: [Quotation]?
+
+    func quote(for pair: CurrencyPair, at date: Date? = nil) -> Quotation? {
+        guard pair.from != pair.to else { return nil }
+        return quotations.first { quote in
+            (date.map { quote.usableForValuation(at: $0) } ?? true)
+                && quote.table.rate(from: pair.from, to: pair.to) != nil
+        }
+    }
+
+    func showingCache(for pair: CurrencyPair) -> Bool {
+        guard let downloaded, let quote = quote(for: pair) else { return false }
+        return !downloaded.contains(quote)
+    }
+
+    var walletPairs: Set<CurrencyPair> {
+        Set(wallets.filter { $0.code != settings.base }.map { CurrencyPair(from: $0.code, to: settings.base) })
+    }
+
     private(set) var refreshing = false
     private(set) var refreshFailed = false
     private var generation = UUID()
@@ -95,15 +116,20 @@ struct EntryDraft: Identifiable {
             try context.save()
         }
         try reload()
-        if let cached = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>()).first {
+        let snapshots = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>(sortBy: [SortDescriptor(\.fetchedAt, order: .reverse)]))
+        var savedQuotes: [Quotation] = []
+        for cached in snapshots {
             var rates = [String: Decimal]()
-            for quote in cached.quotes {
-                if let value = Decimal(string: quote.value, locale: AmountFormatter.posix), value > 0 {
-                    rates[quote.code] = value
-                }
+            for row in cached.quotes {
+                if let value = Decimal(string: row.value, locale: AmountFormatter.posix),
+                   AmountFormatter.storage(value) == row.value { rates[row.code] = value }
             }
-            quotation = Quotation(provider: cached.provider, base: cached.base, quotedDay: cached.quotedDay, values: rates)
+            let quote = Quotation(provider: cached.provider, base: cached.base, quotedDay: cached.quotedDay, values: rates)
+            guard quote.valid(at: .now) else { continue }
+            savedQuotes.append(quote)
+            if lastFetch == nil, cached.base == "USD", quote.usableForValuation() { lastFetch = cached.fetchedAt }
         }
+        quotations = Quotation.ranked(savedQuotes)
     }
 
     var classifications: [UUID: WalletClassification] = [:]
@@ -367,30 +393,86 @@ struct EntryDraft: Identifiable {
         notice = "Entry deleted"
     }
 
-    func refresh() async {
+    func prepareRates(from source: String, to targets: [String?]) async {
+        let missing = targets.compactMap { $0 }.filter { fx(source, $0, at: .now) == nil }
+        if !missing.isEmpty { await refreshIfNeeded(Set(missing.map { CurrencyPair(from: source, to: $0) })) }
+    }
+
+    func refreshIfNeeded(_ pairs: Set<CurrencyPair>) async {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-WorldWalletUITests") { return }
+        #endif
+        guard !pairs.isEmpty else { return }
+        let now = Date.now
+        if let lastAttempt, now.timeIntervalSince(lastAttempt) < 60 { return }
+        if let lastFetch, (0..<21_600).contains(now.timeIntervalSince(lastFetch)),
+           pairs.allSatisfy({ quote(for: $0, at: now) != nil }) { return }
+        await refresh(pairs: pairs, automatic: true)
+    }
+
+    private func saveQuotes(_ fresh: [Quotation], at now: Date) throws {
+        let next = Quotation.ranked(fresh + quotations, at: now)
+        let old = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>())
+        var pending = next
+        for snapshot in old {
+            if let index = pending.firstIndex(where: { quote in
+                quote.provider == snapshot.provider && quote.base == snapshot.base &&
+                quote.quotedDay == snapshot.quotedDay && snapshot.quotes.count == quote.values.count &&
+                snapshot.quotes.allSatisfy { row in quote.values[row.code].map(AmountFormatter.storage) == row.value }
+            }) {
+                if fresh.contains(pending.remove(at: index)) { snapshot.fetchedAt = now }
+            } else { context.delete(snapshot) }
+        }
+        for quote in pending {
+            let snapshot = ExchangeRateSnapshot(provider: quote.provider, base: quote.base, day: quote.quotedDay)
+            context.insert(snapshot)
+            for (code, value) in quote.values {
+                let row = ExchangeRate(code: code, rate: value)
+                context.insert(row)
+                row.snapshot = snapshot
+            }
+        }
+        try persist()
+        quotations = next
+    }
+
+    func refresh(pairs: Set<CurrencyPair>? = nil, automatic: Bool = false) async {
         guard !refreshing else { return }
-        refreshing = true
+        let requested = pairs ?? walletPairs
+        let before = requested.map { ($0, quote(for: $0)) }
+        let previous = quotations
         let token = generation
+        refreshing = true
+        lastAttempt = .now
+        if !automatic { notice = nil }
         defer { if generation == token { refreshing = false } }
         do {
             let fresh = try await service.refresh()
             guard generation == token, !Task.isCancelled else { return }
-            if let quotation, fresh.quotedDay < quotation.quotedDay { throw LedgerError.rate }
-            let old = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>())
-            let snapshot = ExchangeRateSnapshot(provider: fresh.provider, base: fresh.base, day: fresh.quotedDay)
-            context.insert(snapshot)
-            for (code, value) in fresh.values {
-                let quote = ExchangeRate(code: code, rate: value)
-                context.insert(quote)
-                quote.snapshot = snapshot
-            }
-            old.forEach { context.delete($0) }
-            try persist()
-            quotation = fresh
+            let now = Date.now
+            try saveQuotes(fresh, at: now)
+            downloaded = fresh
+            guard before.allSatisfy({ pair, _ in
+                guard let current = quote(for: pair, at: now) else { return false }
+                return fresh.contains(current)
+            }), quotations.contains(where: { fresh.contains($0) && $0.usableForValuation(at: now) })
+            else { throw LedgerError.rate }
+            lastFetch = now
             refreshFailed = false
-            notice = "Rates updated"
+            if !automatic {
+                let changed = before.isEmpty ? previous != quotations : before.contains { pair, old in
+                    let current = quote(for: pair)
+                    return current?.stamp != old?.stamp ||
+                        current?.table.rate(from: pair.from, to: pair.to) != old?.table.rate(from: pair.from, to: pair.to)
+                }
+                notice = changed ? "Rates updated" : "No new rates"
+            }
         } catch {
-            if token == generation { refreshFailed = true; failure = (error as? LedgerError) ?? .rate }
+            guard token == generation else { return }
+            if Task.isCancelled { lastAttempt = nil; return }
+            refreshFailed = true
+            downloaded = []
+            if !automatic { failure = (error as? LedgerError) ?? .rate }
         }
     }
 
@@ -420,7 +502,10 @@ struct EntryDraft: Identifiable {
         generation = UUID()
         refreshing = false
         refreshFailed = false
-        quotation = nil
+        quotations = []
+        lastFetch = nil
+        lastAttempt = nil
+        downloaded = nil
         try reload()
         resetID = UUID()
         notice = "Local data cleared"

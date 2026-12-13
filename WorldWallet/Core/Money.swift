@@ -110,17 +110,25 @@ struct RateTable {
     let base: String
     let rates: [String: Decimal]
 
-    func rate(from: String, to: String) -> Decimal? {
+    private func legs(from: String, to: String) -> (Decimal, Decimal)? {
         guard Currency.byCode[from] != nil, Currency.byCode[to] != nil else { return nil }
-        if from == to { return 1 }
+        if from == to { return (1, 1) }
         let a = from == base ? Decimal(1) : rates[from]
         let b = to == base ? Decimal(1) : rates[to]
-        guard let a, let b, a > 0, b > 0 else { return nil }
-        return b / a
+        guard let a, let b, !a.isNaN, !b.isNaN, a > 0, b > 0 else { return nil }
+        return (a, b)
+    }
+
+    func rate(from: String, to: String) -> Decimal? {
+        guard let (a, b) = legs(from: from, to: to) else { return nil }
+        let result = b / a
+        return !result.isNaN && result > 0 ? result : nil
     }
 
     func convert(_ amount: Decimal, from: String, to: String) -> Decimal? {
-        guard let rate = rate(from: from, to: to) else { return nil }
-        return amount * rate
+        guard !amount.isNaN, let (a, b) = legs(from: from, to: to) else { return nil }
+        // Divide last so a recurring intermediate rate cannot move a rounding boundary.
+        let result = amount * b / a
+        return result.isNaN ? nil : result
     }
 }

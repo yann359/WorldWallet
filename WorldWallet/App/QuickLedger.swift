@@ -268,6 +268,7 @@ struct QuickLedgerIntent: AppIntent {
                     model.defaultRule(wallet: source.id, operation: draft.operation, payer: payer?.id) == nil {
             draft.fee = try QuickLedger.amountText(await $fee.requestValue("Actual fee in \(payer?.code ?? source.code) (enter 0 if none)"))
         }
+        await model.prepareRates(from: source.code, to: [model.settings.base, target?.code, payer?.code])
         draft.note = note ?? ""; draft.date = .now
         try QuickLedger.commit(draft, source: source, target: target, payer: payer, category: selection, in: model)
         return .result(dialog: "Entry saved")
@@ -302,6 +303,7 @@ struct QuickExpenseIntent: AppIntent {
         let source = try await QuickLedger.selectWallet($wallet, value: wallet, choices: choices)
         let result = try await QuickLedger.selectCategory($category, value: category, newName: newCategory,
             nameParameter: $newCategory, model: model, kind: .expense)
+        await model.prepareRates(from: source.code, to: [model.settings.base])
         draft.category = result.1 ?? ""; draft.note = note ?? ""; draft.date = .now
         try QuickLedger.commit(draft, source: source, category: result.0, in: model)
         return .result(dialog: "Entry saved")

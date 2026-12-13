@@ -121,7 +121,7 @@ final class DashboardTests: XCTestCase {
         d.date = try XCTUnwrap(ISO8601DateFormatter().date(from: "2025-03-01T12:00:00Z"))
         try QuickLedger.commit(d, source: ShortcutWallet(payer), category: .new(.expense), in: model)
         await model.refresh()
-        XCTAssertEqual(model.quotation?.values["CNY"], 9)
+        XCTAssertEqual(model.quotations.first?.values["CNY"], 9)
         let old = try XCTUnwrap(model.entries.first)
         var edit = EntryDraft(entry: old)
         edit.note = "Edited"
@@ -174,9 +174,9 @@ final class DashboardTests: XCTestCase {
 
 private actor ReportQuotes: ExchangeRateProvider {
     private var calls = 0
-    func latest() async throws -> Quotation {
+    func latest() async throws -> [Quotation] {
         calls += 1
-        return Quotation(provider: "Fixture", base: "EUR", quotedDay: calls == 1 ? "2025-03-01" : "2025-03-02",
-                         values: ["CNY": calls == 1 ? 8 : 9])
+        return [Quotation(provider: "Fixture", base: "EUR", quotedDay: calls == 1 ? "2025-03-01" : "2025-03-02",
+                         values: ["CNY": calls == 1 ? 8 : 9])]
     }
 }

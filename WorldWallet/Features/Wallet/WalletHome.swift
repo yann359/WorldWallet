@@ -125,8 +125,8 @@ struct WalletHome: View {
                 Spacer()
                 if !p.missing.isEmpty {
                     VStack(alignment: .trailing) { Text("Missing rates"); Text(verbatim: p.missing.joined(separator: ", ")) }.font(.caption)
-                } else if let quote = model.quotation {
-                    Text(verbatim: "\(quote.provider) · \(quote.quotedDay)").font(.caption2)
+                } else if !p.sources.isEmpty {
+                    Text(verbatim: p.sources.joined(separator: "\n")).font(.caption2).multilineTextAlignment(.trailing)
                 }
             }
         }.padding(Spacing.inset).foregroundStyle(.white)

@@ -14,12 +14,18 @@ struct ExchangeHome: View {
     @State private var conversion: EntryDraft?
     @FocusState private var focus: Side?
 
-    private var table: RateTable { model.quotation?.table ?? RateTable(base: "EUR", rates: [:]) }
+    @Environment(\.scenePhase) private var phase
+    private var pair: CurrencyPair { CurrencyPair(from: from, to: to) }
+    private var table: RateTable { model.quote(for: pair)?.table ?? RateTable(base: from, rates: [:]) }
+    private var amount: Decimal? {
+        let separator = locale.decimalSeparator ?? "."
+        let value = input.hasSuffix(separator) ? String(input.dropLast()) : input
+        return try? AmountFormatter.parse(value, scale: 15, locale: locale)
+    }
     private func code(_ side: Side) -> String { side == .from ? from : to }
-    private var other: Side { active == .from ? .to : .from }
     private func value(_ side: Side) -> String {
         if side == active { return input }
-        guard let amount = try? AmountFormatter.parse(input, scale: Currency.byCode[code(active)]?.minorUnits ?? 2, locale: locale),
+        guard let amount,
               let result = table.convert(amount, from: code(active), to: code(side)) else { return "" }
         let digits = Currency.byCode[code(side)]?.minorUnits ?? 2
         return AmountFormatter.rounded(result, scale: digits).formatted(.number.grouping(.never).precision(.fractionLength(0...digits)).locale(locale))
@@ -38,7 +44,6 @@ struct ExchangeHome: View {
                                 let previous = from
                                 from = to
                                 to = previous
-                                active = other
                                 swaps += 1
                             }
                         } label: {
@@ -48,7 +53,7 @@ struct ExchangeHome: View {
                     }
                     field(.to, label: "To")
                 }.padding(Spacing.inset).background(ColorTokens.panel, in: RoundedRectangle(cornerRadius: CornerRadius.card))
-                if !input.isEmpty && (try? AmountFormatter.parse(input, scale: Currency.byCode[code(active)]?.minorUnits ?? 2, locale: locale)) == nil {
+                if !input.isEmpty && amount == nil {
                     FormError(error: .invalidAmount)
                 }
                 VStack(alignment: .leading, spacing: Spacing.gap) {
@@ -59,18 +64,21 @@ struct ExchangeHome: View {
                     } else {
                         Text("Rate unavailable for this pair").foregroundStyle(.secondary)
                     }
-                    QuoteStamp()
-                    Button { Task { await model.refresh() } } label: {
+                    if from != to { QuoteStamp(pair: pair) }
+                    Button { Task { await model.refresh(pairs: [pair]) } } label: {
                         HStack { if model.refreshing { ProgressView() } else { Image(systemName: "arrow.clockwise") }
                             Text(model.refreshing ? "Refreshing rates" : "Refresh rates")
                         }
-                    }.buttonStyle(.bordered).disabled(model.refreshing)
+                    }.buttonStyle(.bordered).disabled(model.refreshing || from == to)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.padding(Spacing.inset)
         }
         .background(ColorTokens.paper).navigationTitle("Exchange")
         .scrollDismissesKeyboard(.interactively)
-        .refreshable { await model.refresh() }
+        .task(id: "\(phase)-\(from)-\(to)") {
+            if phase == .active, from != to { await model.refreshIfNeeded([pair]) }
+        }
+        .refreshable { if from != to { await model.refresh(pairs: [pair]) } }
         .sheet(item: $picker) { side in
             CurrencyPicker(selected: code(side)) { new in if side == .from { from = new } else { to = new } }
         }
@@ -106,6 +114,7 @@ struct ExchangeHome: View {
                 .contentTransition(reduced ? .opacity : .numericText())
                 .animation(MotionSystem.fade(reduced), value: value(side))
                 .accessibilityLabel(label)
+                .accessibilityIdentifier(side == .from ? "exchange.source.amount" : "exchange.target.amount")
             Text(verbatim: Currency.byCode[code(side)]?.name(in: locale) ?? code(side))
                 .font(.caption).foregroundStyle(.secondary)
         }
@@ -114,14 +123,17 @@ struct ExchangeHome: View {
 
 struct QuoteStamp: View {
     @Environment(LedgerViewModel.self) private var model
+    let pair: CurrencyPair
     var body: some View {
-        if let quote = model.quotation {
+        if let quote = model.quote(for: pair) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: "\(quote.provider) · \(quote.quotedDay)").font(Typography.code)
                 Text(quote.usableForValuation() ? "Daily reference · saved on device" : "Historical quote · excluded from asset totals")
                     .font(.caption)
-                if model.refreshFailed { Text("Showing last saved rates").font(.caption) }
+                if model.showingCache(for: pair) { Text("Showing last saved rates").font(.caption) }
             }.foregroundStyle(.secondary)
-        } else { Text("Refresh to download daily reference rates.").font(.footnote).foregroundStyle(.secondary) }
+        } else if !model.refreshing {
+            Text("Refresh to download daily reference rates.").font(.footnote).foregroundStyle(.secondary)
+        }
     }
 }

@@ -9,8 +9,7 @@ import SwiftData
 
     func fx(_ from: String, _ to: String, at date: Date) -> Decimal? {
         if from == to { return 1 }
-        guard let quotation, quotation.usableForValuation(at: date) else { return nil }
-        return quotation.table.rate(from: from, to: to)
+        return quote(for: CurrencyPair(from: from, to: to), at: date)?.table.rate(from: from, to: to)
     }
 
     func isProtected(_ id: UUID) -> Bool {

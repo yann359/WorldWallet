@@ -145,6 +145,9 @@ private struct WalletShell: View {
         }
     }
 
+    private var rateTaskID: String {
+        "\(phase)-\(model.settings.base)-" + model.walletPairs.map(\.from).sorted().joined()
+    }
     private var planTaskID: String { "\(phase)-\(model.plans.filter(\.enabled).count)" }
     private var scheme: ColorScheme? {
         switch model.settings.appearance {
@@ -167,6 +170,10 @@ private struct WalletShell: View {
 
     var body: some View {
         interactiveContent
+            .task(id: rateTaskID) {
+                guard phase == .active else { return }
+                await model.refreshIfNeeded(model.walletPairs)
+            }
             .task(id: planTaskID) { await processPlans() }
             .task(id: model.notice) {
                 guard model.notice != nil else { return }
@@ -258,7 +265,7 @@ private struct WalletShell: View {
         let quote = ExchangeRateSnapshot(provider: chinese ? "示例汇率" : "Sample rates",
                                          base: "EUR", day: formatter.string(from: .now))
         context.insert(quote)
-        for (currency, rate) in ["USD": Decimal(108) / 100, "CNY": Decimal(781) / 100, "JPY": Decimal(161)] {
+        for (currency, rate) in ["USD": Decimal(108) / 100, "CNY": Decimal(781) / 100, "JPY": Decimal(161), "TWD": Decimal(32)] {
             let value = ExchangeRate(code: currency, rate: rate)
             context.insert(value)
             quote.quotes.append(value)

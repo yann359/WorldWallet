@@ -10,22 +10,29 @@ struct Portfolio {
     let total: Decimal?
     let missing: [String]
     let assets: [Allocation]
+    let sources: [String]
 
     @MainActor init(model: LedgerViewModel) {
-        let table = model.quotation.flatMap { $0.usableForValuation() ? $0.table : nil } ?? RateTable(base: "EUR", rates: [:])
+        let now = Date.now
+        var stamps = Set<String>()
         var sum: Decimal = 0
         var positive: [String: Decimal] = [:]
         var unknown: Set<String> = []
         for wallet in model.wallets {
             let balance = model.balances[wallet.id] ?? 0
             if balance == 0 { continue }
-            guard let value = table.convert(balance, from: wallet.code, to: model.settings.base) else {
+            let pair = CurrencyPair(from: wallet.code, to: model.settings.base)
+            let quote = model.quote(for: pair, at: now)
+            let table = quote?.table ?? RateTable(base: pair.to, rates: [:])
+            guard let value = table.convert(balance, from: pair.from, to: pair.to) else {
                 unknown.insert(wallet.code)
                 continue
             }
+            if let quote { stamps.insert(quote.stamp) }
             sum += value
             if value > 0 { positive[wallet.code, default: 0] += value }
         }
+        sources = stamps.sorted()
         total = unknown.isEmpty ? sum : nil
         missing = unknown.sorted()
         assets = positive.map { Allocation(code: $0.key, amount: $0.value) }
