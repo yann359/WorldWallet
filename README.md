@@ -24,7 +24,7 @@ A native SwiftUI personal ledger for your money across currencies. Manage wallet
 | Area | Features |
 | --- | --- |
 | Wallets | Track opening balances and current values, customize and reorder wallets, view net assets and currency allocation, and hide amounts. |
-| Currency exchange | Browse and search 155 currency codes, save favorites, swap currencies and convert both ways using available daily rates. Cached quotes stay on device. Quote coverage varies by pair. |
+| Currency exchange | Convert between 155 fiat codes in either direction. Enter an amount or swap currencies for an immediate result from the on-device cache. Frankfurter v2 and Exchange API supply dated reference rates. [Coverage and offline use](docs/exchange.md) |
 | Transactions | Record income, expenses and same- or cross-currency transfers with fees and amounts received. Search and filter entries, and view cash flow by currency. |
 | Settings | Choose a base currency, English or Simplified Chinese, light or dark appearance and haptics. Clear local data after confirmation. |
 | Recurring investments | Schedule local contributions between existing wallets. Review pending entries, retry missing inputs and reconcile actual fees. |
@@ -56,7 +56,7 @@ These images and clips show World Wallet running on an iPhone simulator with fic
 
 ## Install on iPhone
 
-The Xcode source in this release line is **v0.4.1**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+The Xcode source in this release line is **v0.5.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
 
 Wallet balances use the decimal keypad. Tap ± beside the active field for a negative opening balance. Quick entry and Quick expense ask iOS for numeric amounts. Open Settings → Quick entry to choose a preferred expense wallet and set up your Action Button. [Shortcuts guide](docs/shortcuts.md) · [Quick entry screenshot](docs/screenshots/en-US/light/17-quick-entry.png)
 

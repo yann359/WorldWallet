@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.0
+
+- 155 个法币代码支持双向换算，包括新台币、澳门元、港币、土耳其里拉、埃及镑与越南盾。输入金额、切换币种或交换方向时，直接用本地报价计算。
+- Frankfurter V2 与备用 Exchange API 按日期保存报价。每次交叉换算只使用同一来源、同一天的数据。无新报价或请求失败时会保留缓存，刷新提示按当前货币对判断。
+- 总资产、转账、记账和快捷指令共用参考价。已保存的交易原币金额与实际汇率保持不变。升级时请保留原签名身份和可恢复的备份。
+- Convert between 155 fiat codes using on-device Decimal calculations. See the source and quote date for each pair. Automatic refresh uses Frankfurter v2 with Exchange API fallback, without an API key.
+- Wallet valuation, transfers and Shortcuts share dated reference rates. Previously booked amounts and confirmed rates stay intact. Daily reference rates can differ from the rate on your statement.
+
 ## v0.4.1
 
 - 新增和编辑钱包时，初始余额使用与「记一笔」相同的小数键盘。输入时可点 ± 切换正负号。

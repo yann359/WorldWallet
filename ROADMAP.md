@@ -1,5 +1,9 @@
 # Roadmap · 开发路线
 
+## v0.5.0
+
+[Fiat conversion](docs/exchange.md) uses dated Frankfurter v2 and Exchange API snapshots. Recheck all currency pairs when the catalog or providers change. Next device checks cover offline relaunch, network recovery, VoiceOver and an in-place upgrade with a legacy EUR cache.
+
 ## v0.4.1
 
 Check the decimal keypad with Chinese and regional keyboards on a signed iPhone. Verify the original shared shortcuts, custom shortcuts with preset values, and Action Button invocation after an in-place upgrade.
@@ -19,7 +23,6 @@ Native quick entry adds two App Shortcuts to the local ledger. Next device check
 - Extend verified exchange holiday coverage before the last supported year. Review product-specific calendars separately.
 - Test recurring background refresh timing and haptics on physical devices, including when refresh is disabled.
 - Measure cold start, search and scrolling against larger synthetic ledgers.
-- Evaluate the replacement for the deprecated Frankfurter v1 interface with coverage, date and failure-mode tests.
 
 ## Exploration · 后续探索
 

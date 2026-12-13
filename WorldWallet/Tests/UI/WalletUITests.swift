@@ -166,7 +166,11 @@ final class WalletUITests: XCTestCase {
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.keys["."].waitForExistence(timeout: 5))
         XCTAssertGreaterThan(keyboard.keys["4"].frame.midY, keyboard.keys["1"].frame.midY)
-        for key in [".", "2", "9"] { keyboard.keys[key].tap() }
+        for (key, expected) in [(".", "0."), ("2", "0.2"), ("9", "0.29")] {
+            keyboard.keys[key].tap()
+            let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: balance)
+            XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 4), .completed)
+        }
         XCTAssertEqual(balance.value as? String, "0.29")
         let sign = app.buttons["Toggle balance sign"]
         sign.tap()

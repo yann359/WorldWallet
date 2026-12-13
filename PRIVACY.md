@@ -2,11 +2,11 @@
 
 Wallet names, balances, ledger records, categories and ledger settings stay in the app's local SwiftData store. World Wallet requires no login, analytics SDK, bank connection or cloud sync. Hiding amounts masks values in browsing views and covers the background app preview while enabled. Editing a saved item shows its amount. A confirmed clear deletes the local wallets, entries, categories, exchange cache and preferences.
 
-When a user refreshes rates, the app sends a fixed HTTPS request to Frankfurter for a public EUR-based reference-rate table. The request carries no wallet names, selected currencies, entered amounts, ledger records or app user identifiers. The service receives standard network connection metadata. Cached rates stay on the device. [Rate source](https://frankfurter.dev/v1/)
+When exchange or multi-currency features need rates, including on foreground use and in Shortcuts, the app can refresh automatically or on request. HTTPS downloads contain public USD-based tables from api.frankfurter.dev (UTC date window), and when coverage is incomplete, cdn.jsdelivr.net or latest.currency-api.pages.dev. Requests include no wallet names, selected codes, amounts, ledger records or app user identifiers. Services receive ordinary network metadata. Rates are cached on device. [Sources and caching](docs/exchange.md)
 
 钱包、余额、账单、分类及账本设置保存在本机 SwiftData 数据库中。应用无需登录，当前没有分析 SDK、银行账户连接或云同步。隐藏金额会遮挡浏览页面和应用后台预览，主动编辑时可查看原金额。确认清除后，程序删除本地账本、分类、汇率缓存和偏好。
 
-刷新汇率时，应用发出固定 HTTPS 请求获取 Frankfurter 的公开 EUR 基准报价。请求中不含钱包名、所选币种、金额、账单或应用用户标识。服务端会接收常规网络连接元数据，汇率缓存保留在设备中。
+汇率页、多币种钱包和快捷指令可按需自动刷新，也可手动刷新。应用通过 HTTPS 从 api.frankfurter.dev 获取美元基准的公开报价（含 UTC 日期范围），覆盖不足时通过 cdn.jsdelivr.net 或 latest.currency-api.pages.dev 获取备用表。请求不含钱包名、所选币种、金额、账单或应用用户标识。服务端会接收常规网络连接元数据，汇率缓存在本机。
 
 Recurring schedules, pending and completed contributions, fee statements and the latest 50 calculations are stored in the same local database. Clear local data removes them along with the ledger. Copy result writes to the system clipboard only after a tap. Background refresh performs local bookkeeping. It sends no order to a financial institution.
 

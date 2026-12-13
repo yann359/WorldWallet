@@ -77,6 +77,7 @@ struct EntryDraft: Identifiable {
     private(set) var quotations: [Quotation] = []
     private var lastFetch: Date?
     private var lastAttempt: Date?
+    @ObservationIgnored private var automaticRefresh: Task<Void, Never>?
     private var downloaded: [Quotation]?
 
     func quote(for pair: CurrencyPair, at date: Date? = nil) -> Quotation? {
@@ -403,11 +404,23 @@ struct EntryDraft: Identifiable {
         if ProcessInfo.processInfo.arguments.contains("-WorldWalletUITests") { return }
         #endif
         guard !pairs.isEmpty else { return }
+        if let automaticRefresh {
+            await automaticRefresh.value
+            return
+        }
         let now = Date.now
         if let lastAttempt, now.timeIntervalSince(lastAttempt) < 60 { return }
         if let lastFetch, (0..<21_600).contains(now.timeIntervalSince(lastFetch)),
            pairs.allSatisfy({ quote(for: $0, at: now) != nil }) { return }
-        await refresh(pairs: pairs, automatic: true)
+        // The request downloads all codes. A quick swap or tab change must not cancel it.
+        let token = generation
+        let task = Task { @MainActor in
+            guard token == generation, !Task.isCancelled else { return }
+            await refresh(pairs: pairs, automatic: true)
+        }
+        automaticRefresh = task
+        await task.value
+        if token == generation { automaticRefresh = nil }
     }
 
     private func saveQuotes(_ fresh: [Quotation], at now: Date) throws {
@@ -444,7 +457,10 @@ struct EntryDraft: Identifiable {
         let token = generation
         refreshing = true
         lastAttempt = .now
-        if !automatic { notice = nil }
+        if !automatic {
+            notice = nil
+            if failure == .rate { failure = nil }
+        }
         defer { if generation == token { refreshing = false } }
         do {
             let fresh = try await service.refresh()
@@ -456,7 +472,11 @@ struct EntryDraft: Identifiable {
                 guard let current = quote(for: pair, at: now) else { return false }
                 return fresh.contains(current)
             }), quotations.contains(where: { fresh.contains($0) && $0.usableForValuation(at: now) })
-            else { throw LedgerError.rate }
+            else {
+                refreshFailed = true
+                if !automatic { failure = .rate }
+                return
+            }
             lastFetch = now
             refreshFailed = false
             if !automatic {
@@ -500,6 +520,8 @@ struct EntryDraft: Identifiable {
         try persist()
         QuickLedger.preferredWallet = nil
         generation = UUID()
+        automaticRefresh?.cancel()
+        automaticRefresh = nil
         refreshing = false
         refreshFailed = false
         quotations = []
