@@ -68,6 +68,6 @@ World Wallet 在本机记录个人财务。定投计划由用户主动开启。[
 
 [技术架构](docs/architecture/) · [贡献指南](CONTRIBUTING.md) · [路线图](ROADMAP.md) · [开发状态](PROJECT_STATUS.md)
 
-GitHub Actions 对 main 提交和 PR 执行模拟器测试。手动工作流支持未签名 IPA 构建和演示采集。版本标签触发同一提交的发布检查、构建和媒体采集，校验后发布。 [发布流程和失败恢复](docs/releasing.md)
+GitHub Actions 对 main 提交和 PR 执行模拟器测试。普通版本标签默认运行完整测试、安全及安装包检查，按需截取变更界面，发布未签名 IPA、SHA-256、清单和版本说明。未变更的预览沿用上版，只有明确要求完整发布时才生成全套媒体。 [发布流程和失败恢复](docs/releasing.md)
 
 原创代码及其文档采用 [MIT 许可证](LICENSE)。详见[资源来源与品牌权利](docs/attribution.md)及[私密漏洞报告说明](SECURITY.md)。

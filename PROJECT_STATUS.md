@@ -4,9 +4,20 @@
 
 - 保留 AGENTS.md 原规范，追加第 16 至 19 条。普通版本标签默认执行安全审计、版本与文档检查、原有完整自动化测试、按需截图、设备构建和发布复核。仅在用户明确要求后启用完整素材。未改变 App 运行逻辑、版本或旧标签。
 - 轻量附件为 IPA、SHA-256、清单，发布说明链接至仓库保留的上版预览。按改动自动选择界面，分支可精确指定截图编号。详见[发布清单](docs/releasing.md)。v0.5.0 的正式标签在本次流程变更之前已推送，沿用原流程。
-- Windows 已检查两种计划输出及 Bash 语法。工作流实测和公开发布复核待补充。
+- Windows 通过两种计划输出、Bash 语法、无界面变动零截图、指定单页、非法编号、轻量清单校验和异常拒绝测试。缺失完整素材、提交不一致、模式不一致和 IPA 被篡改均会失败。
+- [e61ee90 轻量演练](https://github.com/yann359/WorldWallet/actions/runs/49066864954)通过。GitHub Runner 执行 32 项单元与持久化、6 项 UI 测试和单页验证。按本轮汇率界面指定 07，实测素材附件只有一张 1320 × 2868 中文浅色 07-exchange.png，没有品牌图或录屏。候选包只有 IPA、SHA-256、清单和发布说明。Windows 校验这两个附件的 GitHub 摘要、文件集和轻量清单通过。分支演练跳过公开发布，没有创建新版本或改写 v0.5.0。新流程的首次正式轻量标签及完整发布开关尚未在线发布验证。
 
-## v0.5.0 · 全球法币换算（build 6，候选）
+## v0.5.0 · 全球法币换算（build 6，已正式发布）
+
+### 正式版与公开校验
+
+[v0.5.0](https://github.com/yann359/WorldWallet/releases/tag/v0.5.0) 已设为最新版本。标签指向 419a533a6cc7723ad5ff92948c61b8a8bfca206a。[主分支 CI](https://github.com/yann359/WorldWallet/actions/runs/49063969357) 的 32 项单元与持久化、6 项 UI 测试全部通过。[正式发布](https://github.com/yann359/WorldWallet/actions/runs/49064027498) 的五个任务全部成功。
+
+[未签名 iPhone IPA](https://github.com/yann359/WorldWallet/releases/download/v0.5.0/WorldWallet-v0.5.0.ipa) · [SHA-256](https://github.com/yann359/WorldWallet/releases/download/v0.5.0/WorldWallet-v0.5.0.ipa.sha256) · [发布清单](https://github.com/yann359/WorldWallet/releases/download/v0.5.0/release-manifest.json)
+
+Windows 自动校验公开下载的六个附件。IPA 为 1,665,407 字节，SHA-256 为 201aca03e5e497c7c0801ea2c0bf9264785d220c33492237aa22faaf924fbc21。版本、构建号、标签提交、arm64、快捷动作和摘要均通过。素材包包含 76 张截图与 9 张品牌图，两个视频完整解码并与压缩包内文件一致。v0.1.0 至 v0.4.1 共五个历史版本的附件名和全部摘要与发布前一致。
+
+### 实现与测试记录
 
 - 2026-12-12（本地）· Frankfurter V2 按 UTC 日期分表，Exchange API 补缺，155 个法币代码白名单。交易金额、已确认汇率、SwiftData V3 模型及定投规则不变。换算和估值共用同源同日的 USD 交叉报价，旧 EUR 缓存仍可读取。刷新按当前货币对判断，保留不被新表覆盖的旧报价。[实现与边界](docs/exchange.md)
 - Windows 实测 UTC 2026-12-13，主源覆盖 154 个代码（缺 VED），备用覆盖 155 个。运行 Scripts/check_exchange.py，23,870 个跨币种方向都能计算且正反汇率乘积符合十进制精度。TWD、HKD、TRY、EGP、VND 与 CNY 使用 12 月 13 日主源，MOP 与 CNY 使用 12 月 12 日备用源。仅代表该次公开报价。版本检查、双语 README 链接检查通过，a8b9777 的 61 个历史提交在本地未匹配审计规则。

@@ -68,6 +68,6 @@ Open `WorldWallet.xcodeproj` on macOS with Xcode 16.4 or later and an installed 
 
 [Architecture](docs/architecture/) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Development status](PROJECT_STATUS.md)
 
-GitHub Actions runs the simulator tests on pushes to main and pull requests. Manual jobs build the unsigned IPA and capture the showcase. Version tags run the release checks, build and media jobs for the same commit, then publish verified assets. [Release workflow and recovery](docs/releasing.md)
+GitHub Actions runs the simulator tests on pushes to main and pull requests. By default, version tags run the full automated tests, security and package checks, capture affected screens as needed and publish the unsigned IPA, SHA-256, manifest and release notes. Unchanged previews carry over. Full media generation requires an explicit full release request. [Release workflow and recovery](docs/releasing.md)
 
 The original code and associated documentation are under the [MIT license](LICENSE). See [material attribution and brand rights](docs/attribution.md) and [private vulnerability reporting](SECURITY.md).
