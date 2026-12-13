@@ -107,9 +107,14 @@ struct FrankfurterProvider: ExchangeRateProvider {
                   days[row.date]?[row.quote] == nil else { throw LedgerError.rate }
             days[row.date, default: [:]][row.quote] = row.rate
         }
-        return Quotation.ranked(days.map {
-            Quotation(provider: name, base: "USD", quotedDay: $0.key, values: $0.value)
-        }, at: now).filter { $0.usableForValuation(at: now) }
+        let snapshots = days.map { day, values in
+            var rates = values
+            // SIX amendment 170: since 2021-10-01 both codes denote the redenominated
+            // bolívar. Keep the ledger code. Only a published same-day VES quote can supply it.
+            if day >= "2021-10-01", rates["VED"] == nil { rates["VED"] = rates["VES"] }
+            return Quotation(provider: name, base: "USD", quotedDay: day, values: rates)
+        }
+        return Quotation.ranked(snapshots, at: now).filter { $0.usableForValuation(at: now) }
     }
 
     func latest() async throws -> [Quotation] {
@@ -133,7 +138,11 @@ struct ExchangeAPIProvider: ExchangeRateProvider {
         let result = try JSONDecoder().decode(Response.self, from: data)
         guard result.usd["usd"] == 1 else { throw LedgerError.rate }
         var values: [String: Decimal] = [:]
-        for currency in Currency.all { values[currency.code] = result.usd[currency.code.lowercased()] }
+        // The fallback still quotes old Syrian pounds and differs materially on KPW.
+        // Never rescale by guessing or let those two rows replace primary quotes.
+        for currency in Currency.all where currency.code != "SYP" && currency.code != "KPW" {
+            values[currency.code] = result.usd[currency.code.lowercased()]
+        }
         let quote = Quotation(provider: name, base: "USD", quotedDay: result.date, values: values)
         guard quote.usableForValuation(at: now) else { throw LedgerError.rate }
         return [quote]
@@ -167,7 +176,7 @@ actor ExchangeRateService {
     func refresh() async throws -> [Quotation] {
         var fresh = (try? await provider.latest()) ?? []
         try Task.checkCancellation()
-        if let fallback, !fresh.contains(where: { $0.codes.count == Currency.all.count && $0.usableForValuation() }) {
+        if let fallback, fresh.first?.codes.count != Currency.all.count {
             fresh += (try? await fallback.latest()) ?? []
         }
         try Task.checkCancellation()

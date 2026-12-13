@@ -354,10 +354,14 @@ final class LedgerStoreTests: XCTestCase {
         """
         let quotes = try FrankfurterProvider.decode(Data(json.utf8), at: now)
         XCTAssertEqual(quotes.count, 2)
+        XCTAssertNil(quotes.first?.values["VED"])
+        let bolivar = #"[{"base":"USD","quote":"VES","date":"2026-12-11","rate":123}]"#
+        let ves = try FrankfurterProvider.decode(Data(bolivar.utf8), at: now)
+        XCTAssertEqual(ves.first?.table.convert(2, from: "USD", to: "VED"), 246)
         XCTAssertEqual(quotes[0].values, ["CNY": try XCTUnwrap(Decimal(string: "7.123456789012345"))])
         XCTAssertFalse(quotes.contains { $0.table.rate(from: "TWD", to: "CNY") != nil })
         XCTAssertThrowsError(try FrankfurterProvider.decode(Data(json.replacingOccurrences(of: "USD", with: "EUR").utf8), at: now))
-        let backup = #"{"date":"2026-12-11","usd":{"usd":1,"twd":32,"cny":7,"btc":1,"xag":5}}"#
+        let backup = #"{"date":"2026-12-11","usd":{"usd":1,"twd":32,"cny":7,"btc":1,"xag":5,"syp":9999,"kpw":900}}"#
         let valid = try ExchangeAPIProvider.decode(Data(backup.utf8), at: now)
         XCTAssertEqual(valid.first?.values, ["CNY": 7, "TWD": 32])
         for day in ["2026-02-30", "2026-12-14", "2026-12-01", "bad"] {
@@ -397,6 +401,37 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertEqual(recovered, [backup])
     }
 
+    @MainActor func testAutomaticReuseAndConfirmedTransferSurviveRepricing() async throws {
+        let store = try LocalStore.open(inMemory: true)
+        let provider = ChangingQuotes()
+        let service = ExchangeRateService(provider: provider)
+        let model = try LedgerViewModel(context: store.mainContext, service: service)
+        for code in ["TWD", "CNY"] {
+            var draft = WalletDraft(base: code)
+            draft.name = code; draft.opening = "320"
+            try model.saveWallet(draft, editing: nil, locale: locale)
+        }
+        let pair = CurrencyPair(from: "TWD", to: "CNY")
+        await model.refreshIfNeeded([pair])
+        await model.refreshIfNeeded([CurrencyPair(from: "CNY", to: "TWD")])
+        let calls = await provider.calls
+        XCTAssertEqual(calls, 1)
+        var draft = EntryDraft(kind: .transfer, wallet: model.wallets[0].id)
+        draft.target = model.wallets[1].id; draft.amount = "32"; draft.received = "6"; draft.fee = "0"
+        try model.saveEntry(draft, editing: nil, locale: locale)
+        let entry = try XCTUnwrap(model.entries.first)
+        XCTAssertEqual(model.receipts[entry.id]?.quote?.referenceRate, Decimal(7) / 32)
+        await model.refresh(pairs: [pair])
+        XCTAssertEqual(model.fx("TWD", "CNY", at: .now), Decimal(8) / 32)
+        let reopened = try LedgerViewModel(context: ModelContext(store), service: service)
+        let saved = try XCTUnwrap(reopened.entries.first)
+        XCTAssertEqual(saved.amountText, "32")
+        XCTAssertEqual(saved.receivedText, "6")
+        XCTAssertEqual(reopened.receipts[saved.id]?.quote?.rate, Decimal(6) / 32)
+        XCTAssertEqual(reopened.receipts[saved.id]?.quote?.referenceRate, Decimal(7) / 32)
+        XCTAssertEqual(reopened.fx("TWD", "CNY", at: .now), Decimal(8) / 32)
+    }
+
     func testEveryCurrencyInBothDirections() throws {
         var values: [String: Decimal] = [:]
         for (index, currency) in Currency.all.enumerated() { values[currency.code] = Decimal(index + 2) }
@@ -427,6 +462,15 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(second.quotations.first).usableForValuation(at: Date(timeIntervalSince1970: 2_000_000_000)))
         try second.clear()
         XCTAssertNil(try LedgerViewModel(context: ModelContext(store)).quotations.first)
+    }
+}
+
+private actor ChangingQuotes: ExchangeRateProvider {
+    private(set) var calls = 0
+    func latest() async throws -> [Quotation] {
+        calls += 1
+        return [Quotation(provider: "Fixture", base: "USD", quotedDay: Quotation.utcFormatter().string(from: .now),
+                          values: ["TWD": 32, "CNY": calls == 1 ? 7 : 8])]
     }
 }
 

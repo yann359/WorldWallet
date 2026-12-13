@@ -27,12 +27,17 @@ def check():
         code = row["quote"]
         if code in codes and row["rate"] > 0 and str(start) <= row["date"] <= str(today):
             tables[row["date"], "Frankfurter"][code] = row["rate"]
+    for table in tables.values():
+        if "VES" in table:
+            table.setdefault("VED", table["VES"])  # ISO 4217 amendment 170
     backup = public_json("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json")
     assert str(start) <= backup["date"] <= str(today) and backup["usd"]["usd"] == 1
     for code, rate in backup["usd"].items():
-        if code.upper() in codes and rate > 0:
+        if code.upper() in codes and code not in {"kpw", "syp"} and rate > 0:
             tables[backup["date"], "Exchange API"][code.upper()] = rate
     order = sorted(tables, reverse=True)
+    if set(tables[max(key for key in tables if key[1] == "Frankfurter")]) == codes:
+        order = [key for key in order if key[1] == "Frankfurter"]
     for source in ("Frankfurter", "Exchange API"):
         covered = set().union(*(table.keys() for (_, name), table in tables.items() if name == source))
         print(source, len(covered), "missing", sorted(codes - covered))
