@@ -13,7 +13,7 @@ VIEWS = {
     "ExchangeHome": "07", "CurrencyPicker": "08", "TransactionsHome": "09",
     "EntryDetail": "10", "EntryEditor": "11,12", "SettingsHome": "13,17",
     "CalculatorView": "14", "FeeViews": "15", "InvestmentPlanView": "16",
-    "FinancialDashboard": "18", "DashboardAnalysis": "18", "StatementView": "19",
+    "TransactionReport": "09,18,19", "DashboardAnalysis": "18", "StatementView": "19",
 }
 
 
@@ -43,7 +43,13 @@ def plan(tag, full, screens):
             return re.sub(r'\?\? "' + VERSION + '"', '?? ""', git("show", f"{ref}:{settings}"))
         if without_version(previous) == without_version("HEAD"):
             paths.remove(settings)
-    return "light", affected(paths)
+    ids = affected(paths)
+    if "17" in ids:
+        marker = "private struct QuickEntrySettings:"
+        old = git("show", f"{previous}:{settings}").partition(marker)[2]
+        if old and old == git("show", f"HEAD:{settings}").partition(marker)[2]:
+            ids.remove("17")
+    return "light", ids
 
 
 if __name__ == "__main__":

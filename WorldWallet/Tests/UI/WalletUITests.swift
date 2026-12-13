@@ -24,10 +24,6 @@ final class WalletUITests: XCTestCase {
         // separately verifies keeping the payment app in front when using the Action Button.
         _ = try await action.run()
         tapTab("Transactions", in: app)
-        XCTAssertTrue(app.descendants(matching: .any)["ledger.entry.Background sample"].firstMatch.waitForExistence(timeout: 5))
-        tapTab("Settings", in: app)
-        app.buttons["settings.dashboard"].tap()
-        app.buttons["dashboard.List"].tap()
         XCTAssertTrue(app.buttons["statement.entry.Background sample"].waitForExistence(timeout: 8))
     }
     #endif
@@ -65,19 +61,23 @@ final class WalletUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["wallet.add.first"].waitForExistence(timeout: 12))
         tapTab("Settings", in: app)
-        app.buttons["settings.dashboard"].tap()
-        XCTAssertTrue(app.navigationBars["Financial dashboard"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["dashboard.export"].isEnabled == false)
+        XCTAssertFalse(app.buttons["settings.dashboard"].exists)
+        tapTab("Transactions", in: app)
+        XCTAssertTrue(app.navigationBars["Transactions"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No entries yet"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["dashboard.export"].exists)
+        XCTAssertTrue(app.buttons["ledger.calculator"].isHittable)
+        XCTAssertTrue(app.buttons["ledger.add"].isHittable)
         app.terminate()
         app.launchArguments.append("-WorldWalletShowcase")
         app.launch()
         XCTAssertTrue(app.buttons["wallet.card.Everyday"].waitForExistence(timeout: 12))
-        tapTab("Settings", in: app)
-        app.buttons["settings.dashboard"].tap()
+        tapTab("Transactions", in: app)
+        XCTAssertTrue(app.buttons["statement.entry.Coffee & treats"].firstMatch.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["dashboard.List"].isSelected)
         XCTAssertTrue(app.buttons["dashboard.period"].waitForExistence(timeout: 6))
         app.buttons["dashboard.period"].tap()
-        app.buttons["All dates"].firstMatch.tap()
-        app.buttons["dashboard.List"].tap()
+        app.buttons["Today"].firstMatch.tap()
         let coffee = app.buttons["statement.entry.Coffee & treats"].firstMatch
         XCTAssertTrue(coffee.waitForExistence(timeout: 6))
         coffee.tap()
@@ -105,8 +105,8 @@ final class WalletUITests: XCTestCase {
         app.launchArguments = ["-WorldWalletUITests", "-WorldWalletShowcase", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.buttons["wallet.card.Everyday"].waitForExistence(timeout: 12))
-        tapTab("Settings", in: app)
-        app.buttons["settings.dashboard"].tap()
+        tapTab("Transactions", in: app)
+        app.buttons["dashboard.Overview"].tap()
         let bucket = app.buttons["dashboard.bucket"]
         XCTAssertTrue(bucket.waitForExistence(timeout: 8))
         if !bucket.isHittable { app.swipeUp() }
@@ -312,9 +312,9 @@ final class WalletShowcaseTests: XCTestCase {
             }
         }
 
-        if needs("09", "10", "11", "12", "14") {
+        if needs("09", "10", "11", "12", "14", "18", "19") {
             tab(application, "Transactions", "账单")
-            wait(application.staticTexts[label("Cash flow by currency", "按币种统计收支")])
+            wait(application.buttons["statement.entry.\(label("Coffee & treats", "咖啡与点心"))"].firstMatch)
             capture(prefix, "09-cash-flow")
             if needs("14") {
                 tap(application.buttons["ledger.calculator"])
@@ -325,7 +325,7 @@ final class WalletShowcaseTests: XCTestCase {
                 tap(application.navigationBars.buttons[label("Close","关闭")])
             }
             if needs("10") {
-                let entry = application.descendants(matching: .any)["ledger.entry.\(label("Coffee & treats", "咖啡与点心"))"].firstMatch
+                let entry = application.descendants(matching: .any)["statement.entry.\(label("Coffee & treats", "咖啡与点心"))"].firstMatch
                 reveal(entry, in: application)
                 tap(entry)
                 title(application, "Entry details", "账单详情")
@@ -342,23 +342,21 @@ final class WalletShowcaseTests: XCTestCase {
                 }
                 cancel(application)
             }
-        }
-
-        if needs("13", "15", "17", "18", "19") {
-            tab(application, "Settings", "设置")
-            capture(prefix, "13-settings")
-            if needs("18", "19") {
-                tap(application.buttons["settings.dashboard"])
-                title(application, "Financial dashboard", "财务看板")
+            if needs("18") {
+                tap(application.buttons["dashboard.Overview"])
                 wait(application.buttons["dashboard.bucket"])
                 capture(prefix, "18-dashboard")
-                if needs("19") {
-                    tap(application.buttons["dashboard.Table"])
-                    wait(application.descendants(matching: .any)["statement.table"].firstMatch)
-                    capture(prefix, "19-statement")
-                }
-                back(application, showing: application.buttons["settings.dashboard"])
             }
+            if needs("19") {
+                tap(application.buttons["dashboard.Table"])
+                wait(application.descendants(matching: .any)["statement.table"].firstMatch)
+                capture(prefix, "19-statement")
+            }
+        }
+
+        if needs("13", "15", "17") {
+            tab(application, "Settings", "设置")
+            capture(prefix, "13-settings")
             if needs("17") {
                 tap(application.buttons["settings.shortcuts"])
                 title(application, "Quick entry", "快捷记账")
@@ -417,18 +415,14 @@ final class WalletShowcaseTests: XCTestCase {
         tap(application.buttons["exchange.from"]); beat()
         tap(application.buttons["currency.EUR"]); beat()
         tab(application, "Transactions", "账单")
-        wait(application.staticTexts["Cash flow by currency"]); beat()
+        wait(application.buttons["statement.entry.Coffee & treats"].firstMatch); beat()
         tap(application.buttons["ledger.calculator"])
         for key in ["5","×","7","="] { tap(application.buttons["calc." + key]) }
         beat(); tap(application.navigationBars.buttons["Close"])
         if full {
-            let filters = application.descendants(matching: .any)["ledger.filters"].firstMatch
-            wait(filters)
-            filters.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-            wait(application.descendants(matching: .any).matching(
-                NSPredicate(format: "label BEGINSWITH %@", "Date range")
-            ).firstMatch)
-            beat()
+            tap(application.buttons["dashboard.filters"])
+            title(application, "Filters", "筛选"); beat()
+            cancel(application)
             tap(application.buttons["ledger.add"]); beat()
             tap(application.segmentedControls.buttons["Income"])
             let category = application.textFields["Category name"]
@@ -458,11 +452,12 @@ final class WalletShowcaseTests: XCTestCase {
         }
         tab(application, "Settings", "设置"); beat()
         if full {
-            tap(application.buttons["settings.dashboard"])
+            tab(application, "Transactions", "账单")
+            tap(application.buttons["dashboard.Overview"])
             wait(application.buttons["dashboard.bucket"]); beat()
             tap(application.buttons["dashboard.List"]); beat()
             tap(application.buttons["dashboard.Table"]); beat()
-            back(application, showing: application.buttons["settings.dashboard"])
+            tab(application, "Settings", "设置")
             tap(application.buttons["settings.shortcuts"])
             title(application, "Quick entry", "快捷记账"); beat()
             back(application, showing: application.buttons["settings.shortcuts"])

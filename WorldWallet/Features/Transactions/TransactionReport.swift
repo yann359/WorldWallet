@@ -14,13 +14,14 @@ private struct ReportRequest: Equatable {
     var retry: Int
 }
 
-struct FinancialDashboard: View {
+struct TransactionReport: View {
+    let add: () -> Void
     @Environment(LedgerViewModel.self) private var model
     @Environment(\.calendar) private var calendar
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var filter = DashboardFilter()
-    @State private var pane = DashboardPane.overview
+    @State private var pane = DashboardPane.list
     @State private var beforeDrill: DashboardFilter?
     @State private var sheet: ReportSheet?
     @State private var searching = false
@@ -41,9 +42,11 @@ struct FinancialDashboard: View {
     var body: some View {
         VStack(spacing: 0) {
             if model.entries.isEmpty {
-                EmptyPanel(icon: "chart.bar.xaxis", title: "No entries yet",
-                           detail: "Your first entry will start your financial overview.")
+                EmptyPanel(icon: "square.and.pencil", title: "No entries yet",
+                           detail: "Record income, an expense, or a transfer between wallets.")
                     .padding(Spacing.inset).accessibilityIdentifier("dashboard.empty")
+                Button(model.wallets.isEmpty ? "Add wallet" : "Add entry") { add() }
+                    .buttonStyle(.borderedProminent)
                 Spacer()
             } else {
                 controls
@@ -51,14 +54,6 @@ struct FinancialDashboard: View {
             }
         }
         .background(ColorTokens.paper)
-        .navigationTitle("Financial dashboard").navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Export statement", systemImage: "square.and.arrow.up") { sheet = .export }
-                    .disabled(model.entries.isEmpty || shown != request || failed)
-                    .accessibilityIdentifier("dashboard.export")
-            }
-        }
         .navigationDestination(item: $selected) { id in
             if let entry = model.entriesByID[id] {
                 EntryDetail(entry: entry, reportRow: report?.rows.first { $0.id == id })
@@ -84,8 +79,23 @@ struct FinancialDashboard: View {
     }
 
     private var controls: some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 2) {
+        VStack(spacing: 4) {
+            HStack(spacing: 0) {
+                ForEach(DashboardPane.allCases, id: \.self) { section in
+                    Button {
+                        if section == .overview, let saved = beforeDrill { filter = saved; beforeDrill = nil }
+                        pane = section
+                    } label: {
+                        VStack(spacing: 7) {
+                            Text(LocalizedStringKey(section.rawValue)).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(pane == section ? ColorTokens.jade : Color.secondary)
+                            Capsule().fill(pane == section ? ColorTokens.jade : Color.clear).frame(width: 24, height: 2)
+                        }.frame(maxWidth: .infinity, minHeight: 42).contentShape(Rectangle())
+                    }.buttonStyle(TactileStyle()).accessibilityIdentifier("dashboard." + section.rawValue)
+                        .accessibilityAddTraits(pane == section ? .isSelected : [])
+                }
+            }
+            HStack(spacing: 1) {
                 Menu {
                     ForEach(DashboardPeriod.allCases, id: \.self) { period in
                         Button {
@@ -118,6 +128,10 @@ struct FinancialDashboard: View {
                 Button { sheet = .filters } label: {
                     Image(systemName: filter.constrained ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle").reportIcon()
                 }.accessibilityLabel("Filters").accessibilityIdentifier("dashboard.filters")
+                Button { sheet = .export } label: {
+                    Image(systemName: "square.and.arrow.up").reportIcon()
+                }.accessibilityLabel("Export statement").accessibilityIdentifier("dashboard.export")
+                    .disabled(shown != request || failed)
             }
             if searching {
                 HStack {
@@ -132,21 +146,6 @@ struct FinancialDashboard: View {
                 Text("All").tag(nil as EntryKind?)
                 ForEach([EntryKind.expense, .income, .transfer]) { Text(LocalizedStringKey($0.rawValue)).tag(Optional($0)) }
             }.pickerStyle(.segmented).accessibilityIdentifier("dashboard.kind")
-            HStack(spacing: 0) {
-                ForEach(DashboardPane.allCases, id: \.self) { section in
-                    Button {
-                        if section == .overview, let saved = beforeDrill { filter = saved; beforeDrill = nil }
-                        pane = section
-                    } label: {
-                        VStack(spacing: 7) {
-                            Text(LocalizedStringKey(section.rawValue)).font(.subheadline.weight(.semibold))
-                                .foregroundStyle(pane == section ? ColorTokens.jade : Color.secondary)
-                            Capsule().fill(pane == section ? ColorTokens.jade : Color.clear).frame(width: 24, height: 2)
-                        }.frame(maxWidth: .infinity, minHeight: 42).contentShape(Rectangle())
-                    }.buttonStyle(TactileStyle()).accessibilityIdentifier("dashboard." + section.rawValue)
-                        .accessibilityAddTraits(pane == section ? .isSelected : [])
-                }
-            }
         }.padding(.horizontal, Spacing.inset)
     }
 
@@ -174,6 +173,15 @@ struct FinancialDashboard: View {
                         VStack(spacing: Spacing.gap) {
                             ReportHeadline(report: report, code: model.settings.base, hidden: model.settings.hidden)
                             DashboardAnalysis(report: report, scale: $filter.scale, drill: drill)
+                            if !report.currencyFlows.isEmpty {
+                                DisclosureGroup("Cash flow by currency") {
+                                    ForEach(report.currencyFlows.keys.sorted(), id: \.self) { code in
+                                        if let flow = report.currencyFlows[code] {
+                                            FlowChart(code: code, totals: flow, hidden: model.settings.hidden)
+                                        }
+                                    }
+                                }.padding(Spacing.gap).background(ColorTokens.panel, in: RoundedRectangle(cornerRadius: CornerRadius.card))
+                            }
                         }.padding(.horizontal, Spacing.inset).padding(.bottom, Spacing.section)
                     }.scrollDismissesKeyboard(.interactively)
                 } else {
@@ -191,14 +199,17 @@ struct FinancialDashboard: View {
 
     private func statementBar(_ report: DashboardReport) -> some View {
         HStack {
-            Text(verbatim: "\(report.rows.count)").font(Typography.code)
             Text("Entries").font(.caption).foregroundStyle(.secondary)
+            Text(verbatim: "\(report.rows.count)").font(Typography.code)
             Spacer()
             Menu {
                 Picker("Sort by", selection: $filter.sort) {
                     ForEach(ReportOrder.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                 }
-            } label: { Label(LocalizedStringKey(filter.sort.rawValue), systemImage: "arrow.up.arrow.down").font(.caption.bold()) }
+            } label: {
+                Label(LocalizedStringKey(filter.sort.rawValue), systemImage: "arrow.up.arrow.down")
+                    .font(.caption.bold()).frame(minHeight: 44)
+            }.accessibilityIdentifier("statement.sort")
             if pane == .table {
                 Menu {
                     ForEach(StatementColumn.allCases.filter { !$0.required }, id: \.self) { column in
@@ -223,7 +234,7 @@ struct FinancialDashboard: View {
 
     @MainActor private func update(_ key: ReportRequest) async {
         failed = false
-        if key == shown { return }
+        if key == shown || model.entries.isEmpty { return }
         if !key.filter.text.isEmpty { try? await Task.sleep(for: .milliseconds(150)) }
         guard !Task.isCancelled else { return }
         let ledger = model.dashboardLedger

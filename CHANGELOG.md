@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.0
+
+- 从底部「账单」直接进入明细。总览、明细和表格共享日期、搜索和筛选。计算器与新增按钮仍在顶部两侧，导出位于日期工具栏。
+- 明细优先显示有效备注，结合实际分类图标、钱包、原币金额、时间和录入来源。按日期浏览时，收支按原币分列。内部转账仅显示资金去向，手续费仍按支出计入。
+- Transactions now opens directly to the grouped list. Switch to Overview or Table without losing your selection. Search, filter and export from the same tab.
+- See notes, category symbols, accounts, original amounts, time and entry source at a glance. Daily totals keep currencies separate. Transfers count only their applicable fees as expenses.
+- Existing records and historical rates are unchanged. Keep a restorable backup and the same signing identity when upgrading.
+
 ## v0.5.0
 
 - 155 个法币代码支持双向换算，包括新台币、澳门元、港币、土耳其里拉、埃及镑与越南盾。输入金额、切换币种或交换方向时，直接用本地报价计算。

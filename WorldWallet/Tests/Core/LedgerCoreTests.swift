@@ -155,12 +155,12 @@ final class LedgerCoreTests: XCTestCase {
                         kind: .transfer, amount: 5, text: "Trip"),
             SearchEntry(id: UUID(), source: target, destination: nil, code: "CNY", destinationCode: nil, date: now,
                         kind: .expense, amount: 2, text: "Trip lunch")]
-        let filter = EntryFilter(query: "trip", wallet: target, currency: "CNY",
-                                 interval: DateInterval(start: now, duration: 10))
-        let result = try SearchResult.build(rows, filter: filter)
-        XCTAssertEqual(result.ids, rows.map(\.id))
-        XCTAssertEqual(result.totals, ["CNY": FlowTotals(income: 0, expense: 2)])
-        let ended = EntryFilter(interval: DateInterval(start: now.addingTimeInterval(-10), end: now))
-        XCTAssertTrue(try SearchResult.build(rows, filter: ended).ids.isEmpty)
+        let ledger = DashboardLedger(entries: rows, names: [:], base: "CNY")
+        let filter = DashboardFilter(period: .all, wallet: target, currency: "CNY", text: "trip")
+        let result = try ledger.report(filter)
+        XCTAssertEqual(result.rows.map(\.id), rows.map(\.id))
+        XCTAssertEqual(result.currencyFlows, ["CNY": FlowTotals(income: 0, expense: 2)])
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now)!
+        XCTAssertTrue(try ledger.report(.init(period: .custom, from: yesterday, through: yesterday)).rows.isEmpty)
     }
 }

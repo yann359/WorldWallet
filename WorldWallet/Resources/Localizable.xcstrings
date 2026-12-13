@@ -2551,6 +2551,23 @@
         }
       }
     },
+    "Transfers only · no income or expense": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers only · no income or expense"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅转账 · 无收支"
+          }
+        }
+      }
+    },
     "Rates updated": {
       "extractionState": "manual",
       "localizations": {
@@ -5101,40 +5118,6 @@
         }
       }
     },
-    "Financial dashboard": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Financial dashboard"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "财务看板"
-          }
-        }
-      }
-    },
-    "All transactions and financial insights": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All transactions and financial insights"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看所有交易记录与财务分析"
-          }
-        }
-      }
-    },
     "All": {
       "extractionState": "manual",
       "localizations": {
@@ -5402,7 +5385,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法载入财务看板"
+            "value": "无法载入账单"
           }
         }
       }

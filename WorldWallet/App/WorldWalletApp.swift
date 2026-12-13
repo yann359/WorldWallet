@@ -247,6 +247,8 @@ private struct WalletShell: View {
             entry.kindName = kind.rawValue
             entry.amountText = amount
             entry.category = category
+            if daysAgo == 0 { entry.note = chinese ? "车站咖啡店" : "Station café" }
+            if daysAgo == 2 { entry.note = chinese ? "海报设计" : "Poster design" }
             entry.date = .now.addingTimeInterval(-Double(daysAgo) * 86_400)
             context.insert(category)
             context.insert(entry)

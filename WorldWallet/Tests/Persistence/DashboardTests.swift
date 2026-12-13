@@ -42,6 +42,42 @@ final class DashboardTests: XCTestCase {
         XCTAssertEqual(r.years.first?.totals, r.totals)
     }
 
+    func testDailyOriginalFlowsAndActualCategories() throws {
+        var sent = entry(.transfer, 10, now, "USD")
+        sent.facts.received = 72
+        sent.fee = 1
+        var lunch = entry(.expense, 12, now, "EUR")
+        lunch.facts.note = "  Lunch at the station  "
+        let earlier = entry(.expense, 25, now.addingTimeInterval(-2 * 86_400))
+        let rows = [earlier, sent, lunch, entry(.income, 50, now)]
+        let r = try report(rows, DashboardFilter())
+        XCTAssertEqual(r.dates.count, 2)
+        let day = try XCTUnwrap(r.dates.first)
+        let flows = try XCTUnwrap(r.dailyFlows[day])
+        XCTAssertEqual(flows["USD"], FlowTotals(income: 0, expense: 1))
+        XCTAssertEqual(flows["EUR"], FlowTotals(income: 0, expense: 12))
+        XCTAssertEqual(flows["CNY"], FlowTotals(income: 50, expense: 0))
+        XCTAssertEqual(r.rows.last?.id, earlier.id)
+        XCTAssertEqual(r.rows.first { $0.id == lunch.id }?.purpose, "Lunch at the station")
+        XCTAssertEqual(r.rows.first { $0.id == lunch.id }?.symbol, "fork.knife")
+        XCTAssertEqual(r.rows.first { $0.id == sent.id }?.path, "Travel → Fund")
+        XCTAssertEqual(r.missingCodes, ["EUR"])
+        let charges = try report(rows, .init(kind: .expense, currency: "USD"))
+        XCTAssertEqual(charges.dailyFlows[day]?["USD"]?.expense, 1)
+        XCTAssertEqual(charges.rows.first?.category, .fee)
+        XCTAssertTrue(try report(rows, .init(wallet: target)).currencyFlows.isEmpty)
+        let ordered = try report(rows, .init(sort: .largest))
+        XCTAssertEqual(ordered.totals, r.totals)
+        XCTAssertEqual(ordered.currencyFlows, r.currencyFlows)
+        XCTAssertEqual(ordered.rows.last?.id, lunch.id)
+        XCTAssertEqual(EntrySymbol.category("交通出行"), "tram.fill")
+        XCTAssertEqual(EntrySymbol.category("订阅"), "repeat")
+        XCTAssertEqual(EntrySymbol.category("购物"), "bag.fill")
+        XCTAssertEqual(EntrySymbol.category("返现"), "arrow.uturn.backward.circle.fill")
+        XCTAssertEqual(EntrySymbol.category(nil), "questionmark.circle")
+        XCTAssertEqual(EntrySymbol.category("Custom"), "tag.fill")
+    }
+
     func testWindowsAndBoundaryInDST() throws {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))

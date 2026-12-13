@@ -13,7 +13,7 @@
 		2C2D733275A203360C7587E1 = { isa = PBXBuildFile; fileRef = 7CCC91E173523EBF7EDEA84D; };
 		F8F2E9EEA45E8872982A7682 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardAnalysis.swift; sourceTree = "<group>"; };
 		F3FDB3268B9149E81321D88A = { isa = PBXBuildFile; fileRef = F8F2E9EEA45E8872982A7682; };
-		76778F42E93E49899815031A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinancialDashboard.swift; sourceTree = "<group>"; };
+		76778F42E93E49899815031A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionReport.swift; sourceTree = "<group>"; };
 		BF803B2A048E88C718343B55 = { isa = PBXBuildFile; fileRef = 76778F42E93E49899815031A; };
 		AE52757684CB41CB6F2BE4E4 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardTests.swift; sourceTree = "<group>"; };
 		EBC34DBE5391718152DA2843 = { isa = PBXBuildFile; fileRef = AE52757684CB41CB6F2BE4E4; };
@@ -503,13 +503,13 @@
 		};
 		B6D9CFDD44C385FEE219D7B2 = {
 			isa = PBXGroup;
-			children = (AE56111E943D1169B4D883EE, 831DB5BE628555CD18EE6BC8, FB3DD4C097CADFB6239FF58C, 7CCC91E173523EBF7EDEA84D, F8F2E9EEA45E8872982A7682, 76778F42E93E49899815031A);
+			children = (AE56111E943D1169B4D883EE);
 			path = Settings;
 			sourceTree = "<group>";
 		};
 		5AB22C65AC62DE311D6427DB = {
 			isa = PBXGroup;
-			children = (D2B893BAB869DC061B1B386B, F3A2AA77D3342177ADF951A4, 4DC443A3401C5471844B0FCC, 26EC7A08C481046E63941387, F147A2AFA8151EB5AE3F53BD);
+			children = (D2B893BAB869DC061B1B386B, F3A2AA77D3342177ADF951A4, 4DC443A3401C5471844B0FCC, 26EC7A08C481046E63941387, F147A2AFA8151EB5AE3F53BD, 831DB5BE628555CD18EE6BC8, FB3DD4C097CADFB6239FF58C, 7CCC91E173523EBF7EDEA84D, F8F2E9EEA45E8872982A7682, 76778F42E93E49899815031A);
 			path = Transactions;
 			sourceTree = "<group>";
 		};
@@ -622,8 +622,8 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				MARKETING_VERSION = 0.5.0;
-				CURRENT_PROJECT_VERSION = 6;
+				MARKETING_VERSION = 0.6.0;
+				CURRENT_PROJECT_VERSION = 7;
 				INFOPLIST_FILE = "WorldWallet/Resources/Info.plist";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -639,8 +639,8 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				MARKETING_VERSION = 0.5.0;
-				CURRENT_PROJECT_VERSION = 6;
+				MARKETING_VERSION = 0.6.0;
+				CURRENT_PROJECT_VERSION = 7;
 				INFOPLIST_FILE = "WorldWallet/Resources/Info.plist";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -710,8 +710,8 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal.tests;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				MARKETING_VERSION = 0.5.0;
-				CURRENT_PROJECT_VERSION = 6;
+				MARKETING_VERSION = 0.6.0;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = YES;
 				SKIP_INSTALL = YES;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WorldWallet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WorldWallet";
@@ -725,8 +725,8 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal.tests;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				MARKETING_VERSION = 0.5.0;
-				CURRENT_PROJECT_VERSION = 6;
+				MARKETING_VERSION = 0.6.0;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = YES;
 				SKIP_INSTALL = YES;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WorldWallet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WorldWallet";
@@ -794,8 +794,8 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal.uitests;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				MARKETING_VERSION = 0.5.0;
-				CURRENT_PROJECT_VERSION = 6;
+				MARKETING_VERSION = 0.6.0;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = YES;
 				SKIP_INSTALL = YES;
 				TEST_TARGET_NAME = WorldWallet;
@@ -808,8 +808,8 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = app.worldwallet.personal.uitests;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks");
-				MARKETING_VERSION = 0.5.0;
-				CURRENT_PROJECT_VERSION = 6;
+				MARKETING_VERSION = 0.6.0;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = YES;
 				SKIP_INSTALL = YES;
 				TEST_TARGET_NAME = WorldWallet;

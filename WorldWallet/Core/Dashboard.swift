@@ -49,7 +49,7 @@ enum ReportCategory: Hashable, Sendable {
 }
 
 struct DashboardFilter: Equatable, Sendable {
-    var period = DashboardPeriod.month
+    var period = DashboardPeriod.all
     var from = Date.now
     var through = Date.now
     var kind: EntryKind?
@@ -64,7 +64,7 @@ struct DashboardFilter: Equatable, Sendable {
     var scale = TimeScale.day
     var constrained: Bool {
         wallet != nil || currency != nil || category != nil || origin != nil || lower != nil || upper != nil ||
-        !text.isEmpty || kind != nil || period != .month
+        !text.isEmpty || kind != nil || period != .all
     }
 
     mutating func focus(_ interval: DateInterval, calendar: Calendar) {
@@ -123,6 +123,21 @@ struct ReportRow: Identifiable, Sendable {
     }
     // Linked charges are already ordinary expense rows. Only embedded fees add to the parent's expense.
     var embedded: Decimal { feeOnly || linkedTo != nil ? 0 : feeValue ?? 0 }
+    var originalFee: Decimal { feeOnly || linkedTo != nil || !feeCounted ? 0 : entry.fee }
+    var symbol: String {
+        if category == .fee { return "percent" }
+        if kind == .transfer { return "arrow.left.arrow.right" }
+        return EntrySymbol.category(entry.facts.category)
+    }
+
+    var purpose: String? {
+        let note = entry.facts.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !note.isEmpty, note != "—", note != "-", !feeOnly,
+              !(category == .fee && note == "Fee"),
+              note.caseInsensitiveCompare(entry.facts.category ?? "") != .orderedSame,
+              note.caseInsensitiveCompare(wallet) != .orderedSame else { return nil }
+        return note
+    }
     var fee: Decimal { linkedTo != nil || feeOnly ? amount : (feeCounted ? entry.fee : 0) }
     var feeCounted = true
     var path: String { [wallet, destination].compactMap { $0 }.joined(separator: " → ") }
@@ -183,6 +198,8 @@ struct DashboardReport: Sendable {
     var rows: [ReportRow] = []
     var days: [Date: [ReportRow]] = [:]
     var dates: [Date] = []
+    var dailyFlows: [Date: [String: FlowTotals]] = [:]
+    var currencyFlows: [String: FlowTotals] = [:]
     var totals = ReportTotals()
     var previous = ReportTotals()
     var current: DateInterval?
@@ -289,6 +306,15 @@ struct DashboardLedger: Sendable {
                 point = c.dateInterval(of: filter.scale.unit, for: e.date)?.start ?? e.date
             }
             let day = cachedDay?.start ?? e.date
+            // Original amounts are independent of historical pricing. A separate charge
+            // is already an expense row. Count an embedded fee once, never the principal.
+            if row.kind != .transfer || row.originalFee > 0 {
+                var flow = FlowTotals()
+                flow.include(row.kind, row.amount)
+                flow.expense += row.originalFee
+                result.dailyFlows[day, default: [:]][e.code, default: FlowTotals()].add(flow)
+                result.currencyFlows[e.code, default: FlowTotals()].add(flow)
+            }
             first = min(first ?? day, day); last = max(last ?? day, day)
             points[point, default: ReportTotals()].include(row)
             months[month, default: ReportTotals()].include(row)

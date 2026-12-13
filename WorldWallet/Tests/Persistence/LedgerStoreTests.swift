@@ -60,7 +60,7 @@ final class LedgerStoreTests: XCTestCase {
             _ = try await transfer.perform()
             XCTAssertEqual(model.entries.count, 3); XCTAssertEqual(model.receipts.count, 1)
             XCTAssertEqual(model.balances[src.id], 91); XCTAssertEqual(model.balances[target.id], 1500)
-            let totals = try SearchResult.build(model.searchRows, filter: EntryFilter()).totals
+            let totals = try model.dashboardLedger.report(.init(period: .all)).currencyFlows
             XCTAssertEqual(totals["USD"]?.income, 5); XCTAssertEqual(totals["USD"]?.expense, 4)
             PlanRefresh.shared = nil
         }
@@ -156,7 +156,7 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertEqual(model.balances[source.id], 0); XCTAssertEqual(model.balances[target.id], 10)
         let pending = try XCTUnwrap(model.occurrences.last)
         XCTAssertEqual(pending.problem, LedgerError.funds.rawValue)
-        let totals = try SearchResult.build(model.searchRows, filter: EntryFilter()).totals
+        let totals = try model.dashboardLedger.report(.init(period: .all)).currencyFlows
         XCTAssertEqual(totals["CNY"]?.expense, 2); XCTAssertEqual(totals["CNY"]?.income, 0)
         var deposit = EntryDraft(kind: .income, wallet: source.id); deposit.amount = "6"; deposit.category = "Test"
         try model.saveEntry(deposit, editing: nil, locale: locale)
@@ -231,7 +231,7 @@ final class LedgerStoreTests: XCTestCase {
         try model.saveEntry(d, editing: nil, locale: locale)
         let id = try XCTUnwrap(model.receipts.keys.first), original = try XCTUnwrap(model.entriesByID[id])
         XCTAssertEqual(model.balances[wallet.id], 119)
-        let totals = try SearchResult.build(model.searchRows, filter: EntryFilter()).totals["CNY"]
+        let totals = try model.dashboardLedger.report(.init(period: .all)).currencyFlows["CNY"]
         XCTAssertEqual(totals, FlowTotals(income: 20, expense: 1))
         d = model.transferDraft(original); d.kind = .expense; d.operation = .withdraw; d.fee = "2"; d.category = "Withdrawal"
         try model.saveEntry(d, editing: original, locale: locale)

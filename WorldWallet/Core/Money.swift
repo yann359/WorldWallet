@@ -93,9 +93,14 @@ struct Posting: Equatable {
     }
 }
 
-struct FlowTotals: Equatable {
+struct FlowTotals: Equatable, Sendable {
     var income: Decimal = 0
     var expense: Decimal = 0
+
+    mutating func add(_ other: FlowTotals) {
+        income += other.income
+        expense += other.expense
+    }
 
     mutating func include(_ kind: EntryKind, _ amount: Decimal) {
         switch kind {
