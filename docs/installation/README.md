@@ -1,12 +1,12 @@
 # Install on iPhone · iPhone 签名安装
 
-For v0.5.0, keep a restorable backup before upgrading. Check existing balances after opening the app, then open Exchange online and check TWD to CNY. Reopen offline to confirm the saved quote and date. [Migration and reporting](../dashboard.md)
+Before upgrading to v0.6.0, keep a restorable backup and the same signing identity and bundle ID. Verify balances and open Transactions. Compare a previous transfer, fee and original amounts across List, Overview and Table. [Upgrade and reporting](../dashboard.md)
 
-v0.5.0 升级前请先保留可恢复的备份。沿用原签名身份与包名，升级后核对余额，联网打开「汇率」，选择 TWD 和 CNY，核对日期和来源后断网重开，检查缓存。请勿卸载保存了账本的旧应用。
+升级至 v0.6.0 前请保留可恢复的备份。沿用原签名身份与包名，升级后核对余额，在「账单」中核对旧转账、手续费和原币金额，切换总览、明细和表格检查同一筛选结果。请勿卸载保存了账本的旧应用。
 
 从 v0.4.0 升级无需更换分享链接。请先核对个人快捷指令里的固定金额和变量，使用测试钱包试填小数。系统在不同入口可能展示不同的数字键盘。
 
-After signing and installing v0.5.0, create a wallet if needed and open Settings → Quick entry. Check that the Shortcuts app lists Quick entry and Quick expense. Settings → Quick entry offers iCloud import links. If an imported action is unavailable after re-signing, open the installed App Shortcuts through the system button. [快捷记账与侧载验收](../shortcuts.md)
+After signing and installing v0.6.0, create a wallet if needed and open Settings → Quick entry. Check that the Shortcuts app lists Quick entry and Quick expense. Settings → Quick entry offers iCloud import links. If an imported action is unavailable after re-signing, open the installed App Shortcuts through the system button. [快捷记账与侧载验收](../shortcuts.md)
 
 World Wallet requires an iPhone running iOS 17 or later. The GitHub IPA is unsigned. It needs a valid Apple signature and provisioning profile tied to your installation. The project has verified the archive and simulator build. Physical-device installation and upgrades have their own acceptance test.
 

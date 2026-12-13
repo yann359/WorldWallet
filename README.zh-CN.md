@@ -25,10 +25,9 @@
 | --- | --- |
 | 钱包 | 记录初始余额与当前金额，自定义和排序钱包，查看总资产和币种分布，按需隐藏金额。 |
 | 货币转换 | 155 个法币代码支持双向换算。输入金额、切换或交换币种时即时读取本机缓存，按目标币种精度显示。可查看 Frankfurter V2 或 Exchange API 的实际来源与报价日期。[覆盖范围和离线使用](docs/exchange.md) |
-| 账单 | 记录收入、支出和同币种或跨币种转账，记录手续费与实际到账。可搜索和筛选账单，按币种查看收支。 |
+| [账单](docs/dashboard.md) | 默认按天查看原币收支、账户和转账去向。总览、明细和表格共享搜索及筛选，可查看趋势、分类与钱包分析，在本机导出 CSV、Excel 或 PDF。|
 | 设置 | 自选基准币种、简体中文或英文、浅色或深色外观及触觉反馈。清除本地数据需确认。 |
 | 定投 | 在已有钱包间定期记账；可追踪待处理记录、修复缺失条件、核对实际手续费。 |
-| [财务看板](docs/dashboard.md) | 从设置进入，联动查询全量账单、分类排行、资金流向与月度年度收支，可在本机导出 CSV、Excel 或 PDF。 |
 | 手续费 | 支持固定、比例、混合与整笔阶梯费率，上下限、舍入和独立付费钱包。实际手续费优先。 |
 | 计算器 | 在账单页进行十进制运算，复制结果、查看历史或填入账单草稿。 |
 
@@ -44,19 +43,19 @@ World Wallet 在本机记录个人财务。定投计划由用户主动开启。[
 
 <p align="center"><img src="docs/previews/preview.gif" width="250" alt="切换金额可见性和展开钱包卡片的真实录屏"></p>
 
-**财务看板 · 浅色与深色 · 账单表格**
+**账单 · 明细、总览与表格**
 
-<img src="docs/screenshots/zh-CN/light/18-dashboard.png" width="210" alt="浅色财务总览"> <img src="docs/screenshots/zh-CN/dark/18-dashboard.png" width="210" alt="深色财务总览"> <img src="docs/screenshots/zh-CN/light/19-statement.png" width="210" alt="可滚动的账单表格">
+<img src="docs/screenshots/zh-CN/light/09-cash-flow.png" width="210" alt="按日期分组的明细"> <img src="docs/screenshots/zh-CN/light/18-dashboard.png" width="210" alt="账单总览"> <img src="docs/screenshots/zh-CN/light/19-statement.png" width="210" alt="账单表格">
 
 **账单计算器 · 手续费规则 · 定投设置**
 
 <img src="docs/screenshots/zh-CN/light/14-calculator.png" width="210" alt="计算器"> <img src="docs/screenshots/zh-CN/light/15-fee-rule.png" width="210" alt="可编辑的手续费规则"> <img src="docs/screenshots/zh-CN/light/16-recurring-plan.png" width="210" alt="钱包定投设置">
 
-[完整截图目录](docs/screenshots/) · [精简和完整演示视频](docs/previews/)
+[完整截图目录](docs/screenshots/) · [v0.5.0 演示视频](docs/previews/)
 
 ## 安装到 iPhone
 
-当前源码版本为 **v0.5.0**，最新公开版本以实时徽章和 Release 页面为准。系统需为 **iOS 17 或更高版本**。安装到 iPhone 前，请校验 SHA-256，并使用有效的 Apple 签名凭据对未签名的 IPA 重新签名。
+当前源码版本为 **v0.6.0**，最新公开版本以实时徽章和 Release 页面为准。系统需为 **iOS 17 或更高版本**。安装到 iPhone 前，请校验 SHA-256，并使用有效的 Apple 签名凭据对未签名的 IPA 重新签名。
 
 钱包余额使用小数键盘，点输入框旁的 ± 可切换正负号。快捷记账和直接记支出通过系统数值弹窗输入金额，键盘布局由 iOS 决定。在「设置 → 快捷记账」选择常用钱包，查看操作按钮绑定方式。[快捷记账指南](docs/shortcuts.md) · [查看快捷记账截图](docs/screenshots/zh-CN/light/17-quick-entry.png)
 

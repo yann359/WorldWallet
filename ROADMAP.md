@@ -1,5 +1,11 @@
 # Roadmap · 开发路线
 
+## v0.6.0
+
+[Transactions](docs/dashboard.md) brings daily entries, overview and table together. Device checks still include an in-place upgrade, long-list scrolling, larger accessibility sizes and dark mode.
+
+账单已整合明细、总览和表格。后续在真机上复核覆盖升级、长列表滚动、辅助功能大字号和深色模式。
+
 ## v0.5.0
 
 [Fiat conversion](docs/exchange.md) uses dated Frankfurter v2 and Exchange API snapshots. Recheck all currency pairs when the catalog or providers change. Next device checks cover offline relaunch, network recovery, VoiceOver and an in-place upgrade with a legacy EUR cache.

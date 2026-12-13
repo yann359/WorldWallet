@@ -1,8 +1,12 @@
 # World Wallet simulator screenshots
 
+## v0.6.0
+
+Only the Chinese light-mode List (09), Settings (13), Overview (18) and Table (19) are updated from the [scoped simulator run](https://github.com/yann359/WorldWallet/actions/runs/49075213566). Other screenshots, brand artwork and videos carry over from v0.5.0. Older views may show the previous navigation.
+
 The gallery shows the real app with fictional data. Each locale and appearance has the same 19 capture names.
 
-Views 02 and 07 use the [v0.5.0 capture](https://github.com/yann359/WorldWallet/actions/runs/49060132277) for both languages and appearances. Other views keep the captures described below. The release archive regenerates the complete gallery.
+Views 02 and 07 use the [v0.5.0 capture](https://github.com/yann359/WorldWallet/actions/runs/49060132277) for both languages and appearances. Other views keep the captures described below. Only an explicitly requested full release regenerates the complete gallery.
 
 For v0.4.1, view 03 shows the opening balance keypad in both languages and appearances. [Keyboard screenshot source](https://github.com/yann359/WorldWallet/actions/runs/48727215209). Other repository images keep their v0.4.0 captures. The release archive includes all 76 newly captured images.
 

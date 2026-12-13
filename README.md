@@ -25,10 +25,9 @@ A native SwiftUI personal ledger for your money across currencies. Manage wallet
 | --- | --- |
 | Wallets | Track opening balances and current values, customize and reorder wallets, view net assets and currency allocation, and hide amounts. |
 | Currency exchange | Convert between 155 fiat codes in either direction. Enter an amount or swap currencies for an immediate result from the on-device cache. Frankfurter v2 and Exchange API supply dated reference rates. [Coverage and offline use](docs/exchange.md) |
-| Transactions | Record income, expenses and same- or cross-currency transfers with fees and amounts received. Search and filter entries, and view cash flow by currency. |
+| [Transactions](docs/dashboard.md) | Review daily totals by currency, accounts and transfers. Search and filter the list, overview and table together, explore trends, categories and wallet flows, and export CSV, Excel or PDF on device. |
 | Settings | Choose a base currency, English or Simplified Chinese, light or dark appearance and haptics. Clear local data after confirmation. |
 | Recurring investments | Schedule local contributions between existing wallets. Review pending entries, retry missing inputs and reconcile actual fees. |
-| [Financial dashboard](docs/dashboard.md) | Open Settings to compare periods, inspect categories and wallet flows, browse the full ledger and export CSV, Excel or PDF on device. |
 | Fees | Fixed, percentage, mixed and whole-amount tiers, limits, rounding and a separate paying wallet. The actual fee takes priority. |
 | Calculator | Evaluate Decimal expressions in Transactions, copy the result, reuse history or prefill an entry. |
 
@@ -44,19 +43,19 @@ These images and clips show World Wallet running on an iPhone simulator with fic
 
 <p align="center"><img src="docs/previews/preview.gif" width="250" alt="A recording of the wallet switching amount visibility and expanding a wallet"></p>
 
-**Financial dashboard · Light and dark · Statement**
+**Transactions · List, overview and table (Chinese interface)**
 
-<img src="docs/screenshots/en-US/light/18-dashboard.png" width="210" alt="Financial overview in light mode"> <img src="docs/screenshots/en-US/dark/18-dashboard.png" width="210" alt="Financial overview in dark mode"> <img src="docs/screenshots/en-US/light/19-statement.png" width="210" alt="Scrollable transaction table">
+<img src="docs/screenshots/zh-CN/light/09-cash-flow.png" width="210" alt="Entries grouped by day"> <img src="docs/screenshots/zh-CN/light/18-dashboard.png" width="210" alt="Overview"> <img src="docs/screenshots/zh-CN/light/19-statement.png" width="210" alt="Scrollable table">
 
 **Calculator · Fee rules · Recurring plan**
 
 <img src="docs/screenshots/en-US/light/14-calculator.png" width="210" alt="Calculator"> <img src="docs/screenshots/en-US/light/15-fee-rule.png" width="210" alt="Editable fee rule"> <img src="docs/screenshots/en-US/light/16-recurring-plan.png" width="210" alt="Recurring investment settings">
 
-[Full screenshot gallery](docs/screenshots/) · [Quick and full videos](docs/previews/)
+[Full screenshot gallery](docs/screenshots/) · [v0.5.0 videos](docs/previews/)
 
 ## Install on iPhone
 
-The Xcode source in this release line is **v0.5.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+The Xcode source in this release line is **v0.6.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
 
 Wallet balances use the decimal keypad. Tap ± beside the active field for a negative opening balance. Quick entry and Quick expense ask iOS for numeric amounts. Open Settings → Quick entry to choose a preferred expense wallet and set up your Action Button. [Shortcuts guide](docs/shortcuts.md) · [Quick entry screenshot](docs/screenshots/en-US/light/17-quick-entry.png)
 
