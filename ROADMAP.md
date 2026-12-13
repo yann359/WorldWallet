@@ -1,5 +1,11 @@
 # Roadmap · 开发路线
 
+## v0.6.1
+
+Verify the existing [Shortcuts](docs/shortcuts.md) on a signed iPhone, including a prompted CNY 18.99 expense and personal shortcuts saved before numeric inputs were introduced.
+
+真机复核原快捷指令的 18.99 元弹窗支出、地区小数分隔符及旧版文本变量绑定。
+
 ## v0.6.0
 
 [Transactions](docs/dashboard.md) brings daily entries, overview and table together. Device checks still include an in-place upgrade, long-list scrolling, larger accessibility sizes and dark mode.
