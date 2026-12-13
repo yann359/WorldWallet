@@ -5,6 +5,19 @@ import SwiftData
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
+    @MainActor func testShortcutDecimalNumberBridge() throws {
+        // A Shortcuts Number can come from decimal text via NSNumber, not a Swift literal.
+        for text in ["0.01", "0.1", "0.29", "1", "10", "12.34", "20.20", "100", "999.99", "4.56", "8.03", "19.90"] {
+            let expected = try AmountFormatter.parse(text, scale: 2, locale: locale)
+            let bridged = NSDecimalNumber(decimal: expected).doubleValue
+            let fixed = try XCTUnwrap(Double(text))
+            for input in [fixed, bridged] {
+                XCTAssertEqual(try AmountFormatter.parse(QuickLedger.amountText(input), scale: 2, locale: locale),
+                               expected, "Number \(input) from \(text)")
+            }
+        }
+    }
+
     @MainActor func testNumericShortcutInputPreservesDecimalScale() throws {
         XCTAssertEqual(try QuickLedger.amountText(12.50), "12.5")
         XCTAssertEqual(try QuickLedger.amountText(0.29), "0.29")
