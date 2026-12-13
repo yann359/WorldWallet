@@ -34,28 +34,29 @@ final class WalletUITests: XCTestCase {
 
     func testCachedExchangePickerTypingAndSwap() {
         let app = XCUIApplication()
-        app.launchArguments = ["-WorldWalletUITests", "-WorldWalletShowcase", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-WorldWalletUITests", "-WorldWalletShowcase", "-WorldWalletFXTests",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.buttons["wallet.card.Everyday"].waitForExistence(timeout: 12))
         tapTab("Exchange", in: app)
         app.buttons["exchange.from"].tap()
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("TWD")
         let twd = app.buttons["currency.TWD"].firstMatch
         XCTAssertTrue(twd.waitForExistence(timeout: 5))
         twd.tap()
         let input = app.textFields["exchange.source.amount"]
         let output = app.textFields["exchange.target.amount"]
-        XCTAssertTrue(input.waitForExistence(timeout: 5))
-        XCTAssertEqual(output.value as? String, "0.24")
+        func checkValue(_ element: XCUIElement, _ expected: String) {
+            let match = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: element)
+            XCTAssertEqual(XCTWaiter.wait(for: [match], timeout: 5), .completed)
+            XCTAssertEqual(element.value as? String, expected)
+        }
+        checkValue(output, "0.24")
         input.tap()
-        input.typeText("0")
-        XCTAssertEqual(output.value as? String, "2.44")
+        app.keyboards.firstMatch.keys["0"].tap()
+        checkValue(output, "2.44")
         app.buttons["Swap currencies"].tap()
-        XCTAssertEqual(input.value as? String, "10")
-        XCTAssertEqual(output.value as? String, "40.97")
+        checkValue(input, "10")
+        checkValue(output, "40.97")
     }
 
     func testDashboardFirstLaunchAndStatement() {

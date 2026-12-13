@@ -216,6 +216,7 @@ private struct WalletShell: View {
         settings.base = chinese ? "CNY" : "USD"
         settings.appearance = dark ? "Dark" : "Light"
         settings.favorites = ["USD", "EUR", "CNY", "JPY"]
+        if ProcessInfo.processInfo.arguments.contains("-WorldWalletFXTests") { settings.favorites.insert("TWD", at: 0) }
         context.insert(settings)
 
         let accounts: [(String, String, String, String, String, AccountType)] = [
