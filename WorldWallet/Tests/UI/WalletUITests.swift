@@ -209,13 +209,11 @@ final class WalletUITests: XCTestCase {
         name.typeText("Test cash")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Test cash"].waitForExistence(timeout: 3))
-        XCUIDevice.shared.press(.home)
-        // Home may return after iOS has already suspended the background process.
-        let background = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            let state = app.state
-            return state == .runningBackground || state == .runningBackgroundSuspended
-        }, object: app)
-        XCTAssertEqual(XCTWaiter.wait(for: [background], timeout: 8), .completed)
+        // Verify a real handoff to another foreground app. A cold relaunch would
+        // lose this in-memory wallet, so its presence after activation proves continuity.
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.activate()
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 12))
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
         XCTAssertTrue(app.buttons["wallet.card.Test cash"].waitForExistence(timeout: 8))
