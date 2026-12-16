@@ -171,9 +171,8 @@ final class DashboardTests: XCTestCase {
     }
 
     @MainActor func testV2UpgradeEditDeleteAndClear() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = isolatedStoreDirectory()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("V2.store")
         let id = UUID()
         do {

@@ -2,6 +2,12 @@ import XCTest
 import SwiftData
 @testable import WorldWallet
 
+// SwiftData can retain SQLite handles after a test returns. Let the disposable
+// simulator reclaim its temporary directory after the host process exits.
+func isolatedStoreDirectory() -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+}
+
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
@@ -31,9 +37,8 @@ final class LedgerStoreTests: XCTestCase {
     }
 
     @MainActor func testIncompleteFilesStopBeforeSwiftDataCreatesAStore() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = isolatedStoreDirectory()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("synthetic.store")
         try LocalStore.checkFiles(at: url, expected: false)
         XCTAssertThrowsError(try LocalStore.checkFiles(at: url, expected: true))
@@ -76,9 +81,8 @@ final class LedgerStoreTests: XCTestCase {
     }
 
     @MainActor func testConcurrentQuickEntryAndPlanCatchUpOnDisk() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = isolatedStoreDirectory()
         let url = directory.appendingPathComponent("concurrency.store")
-        defer { try? FileManager.default.removeItem(at: directory) }
         let previous = PlanRefresh.shared
         defer { PlanRefresh.shared = previous }
         let request = UUID()
@@ -293,9 +297,8 @@ final class LedgerStoreTests: XCTestCase {
     }
 
     @MainActor func testShortcutActionsUseTheSameLedgerAndSurviveReopening() async throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = isolatedStoreDirectory()
         let url = directory.appendingPathComponent("shortcut-fixture.store")
-        defer { try? FileManager.default.removeItem(at: directory) }
         let request = UUID()
         let previous = PlanRefresh.shared
         defer { PlanRefresh.shared = previous }
@@ -384,9 +387,8 @@ final class LedgerStoreTests: XCTestCase {
     }
 
     @MainActor func testDiskMigrationFromV1PreservesUUIDAndBalances() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = isolatedStoreDirectory()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("fixture.store")
         let id: UUID
         do {
