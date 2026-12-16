@@ -6,6 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      upgrade:
+        description: Verify v0.6.1 in-place upgrade on a fresh simulator
+        type: boolean
+        default: false
       runtime:
         description: iOS compatibility run
         type: choice
@@ -40,6 +44,7 @@ jobs:
           xcrun simctl create WorldWallet-iOS17 com.apple.CoreSimulator.SimDeviceType.iPhone-15 com.apple.CoreSimulator.SimRuntime.iOS-17-5
       - run: bash .github/scripts/simulator.sh ci
         env:
+          WW_UPGRADE_CHECK: ${{ inputs.upgrade }}
           WW_IOS_MAJOR: ${{ inputs.runtime }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

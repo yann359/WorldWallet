@@ -39,6 +39,9 @@ if [[ "${WW_IOS_MAJOR:-}" == 27 ]]; then
   fi
 fi
 mode="${1:-ci}"
+if [[ "$mode" == ci && "${WW_UPGRADE_CHECK:-}" == true ]]; then
+  bash .github/scripts/upgrade_smoke.sh "$device"
+fi
 if [[ "$mode" == ci || "$mode" == light || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests
   xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ci.xcresult" --output-path "$RUNNER_TEMP/ww-statement-check"
