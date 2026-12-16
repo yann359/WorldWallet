@@ -210,8 +210,14 @@ final class WalletUITests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Test cash"].waitForExistence(timeout: 3))
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
+        // Home may return after iOS has already suspended the background process.
+        let background = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let state = app.state
+            return state == .runningBackground || state == .runningBackgroundSuspended
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [background], timeout: 8), .completed)
         app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
         XCTAssertTrue(app.buttons["wallet.card.Test cash"].waitForExistence(timeout: 8))
         for title in ["Exchange", "Transactions", "Settings", "Wallet"] {
             tapTab(title, in: app)
