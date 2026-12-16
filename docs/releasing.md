@@ -14,6 +14,10 @@ git tag -a vX.Y.Z -m "World Wallet vX.Y.Z"
 git push origin vX.Y.Z
 </pre>
 
+### Optional storage regression check
+
+For a persistence change, run **iOS CI** with **upgrade** enabled on a fresh GitHub-hosted simulator. The fixture builds v0.6.1 and the candidate from source, writes a synthetic ledger, interrupts the old app, compares the stopped store and its WAL and SHM with an isolated snapshot, checks a second copy and verifies the in-place update. Never supply a personal store. This check does not validate a third-party signature or a physical device.
+
 ## 仅限用户明确要求 · Explicit full release
 
 Only on explicit request, prepare the marketing drafts under docs/marketing/vX.Y.Z, run the branch rehearsal with **full_release** enabled and review both recordings, branding and four gallery variants. Append the literal suffix **[full-release]** to the annotated tag subject when creating the new tag. The tag message controls tag runs, even on retries. Do not retag a public release. Full releases require the complete media archive and both videos in addition to the light assets. Manual **iOS showcase** gallery and video modes are also reserved for explicit requests.

@@ -1,5 +1,42 @@
 # World Wallet · 项目状态
 
+## P0 · 本地账本启动故障（调查中，未发布）
+
+**发布状态**　最新正式版仍是 v0.6.1（build 8）。本轮仅在 `codex/p0-store-diagnostics` 分支构建验证包。未修改正式版本、标签、历史安装包、Bundle ID、App Group、SwiftData 默认路径或 Schema。未读取、上传或修复任何个人账本。不能把模拟器结果当成故障设备已恢复的证据。
+
+### 已定位的代码问题和证据边界
+
+- `WorldWallet/App/WorldWalletApp.swift` 的 `LocalBootstrap` 将整个启动过程的任意异常折叠为布尔值。原提示“已保留原有数据。请检查设备剩余空间后重试。”没有检查磁盘，也没有核验数据是否完整。错误可能来自目录、容器、读取设置、写入初始设置、加载账本或汇率快照。报错本身无法证明缺少空间、SQLite 损坏或发生迁移。
+- `LedgerViewModel.reload()` 还可能在费率 JSON 解码、期初余额、交易金额或钱包关联校验时抛错。隔离测试确认无效费率和无来源钱包的记录都会阻止启动。此前缺失设置时会在校验前写入默认值，重复索引还可能触发崩溃。这些是可验证的代码风险，尚无证据将其中某项归为此次设备根因。
+- 八个正式标签均使用 `app.worldwallet.personal` 和 SwiftData 默认磁盘配置，CloudKit 关闭。v0.1.0 使用 V1，v0.2.0、v0.3.0 使用 V2，v0.4.0 起使用 V3，原轻量迁移链为 V1 → V2 → V3。逐标签核对既有模型定义，未发现已发布字段漂移。v0.5.0 改汇率缓存，v0.6.0 改账单投影，v0.6.1 主要改快捷金额校验。未发现后两版改动数据库路径、存储属性或迁移计划。
+- GitHub 保留 8 个正式版本和 38 个附件。六份本地正式 IPA（v0.3.0 至 v0.6.1）与各自 SHA-256 和 GitHub 摘要匹配。均为未签名 arm64、同一包标识，无独立 appex。仓库未配置 App Group、固定签名团队或专用 entitlements。第三方重签可能改变最终权限。应对照已装与拟装包的最终 Bundle ID、application-identifier、Team ID、应用组、数据保护和描述文件，核实是否为同一沙盒。参见 [Apple 权限诊断](https://developer.apple.com/documentation/bundleresources/diagnosing-issues-with-entitlements) 和 [SwiftData 自动组容器](https://developer.apple.com/documentation/swiftdata/modelconfiguration/groupcontainer-swift.struct/automatic)。
+- 前台、后台刷新、App Intents 的实体查询和写入均经主线程上的 `PlanRefresh.productionModel()`。首次初始化没有异步挂起点，成功后共享同一模型。快捷动作在提交前复核钱包、请求 UUID 和分类。定投期次与交易沿用单次保存。此保证限于同一进程，无法排除系统调度、外部签名环境或其他进程持锁。
+
+### 本轮修正和保护
+
+- `LocalStore.swift` 在创建目录和容器前检查文件元数据。遇到零字节主文件、非普通文件、主文件缺失但仍有 WAL、SHM 或回滚日志、已有本地库标记或默认快捷钱包却找不到主库时停止。若 SwiftData 解析到不同于沙盒 Application Support/default.store 的空位置，拒绝在该处新建。只在本机偏好记录存在性，不保存路径或金额。旧版未写入此标记，整个沙盒和偏好均改变时仍可能无法区分新装。没有自动换库、重建、删除辅助文件或跳过坏账。
+- 冷启动检测 [iOS 受保护数据可用性](https://developer.apple.com/documentation/uikit/uiapplication/isprotecteddataavailable)，不可用时不打开磁盘，收到解锁通知再尝试。其他非临时失败会阻止同一进程内后台和快捷动作反复开库，允许前台明确重试。未调整系统文件保护级别。默认设置延后到所有加载步骤成功再保存。重复键改为停止加载。
+- `StartupIssue.swift` 向本机日志和错误页提供 WW 诊断码，区分保护状态、文件、目录、容器、设置、账本和缓存。按系统提供的嵌套错误和详细错误提取白名单数字码，最多 32 个节点。C、P、S 分别代表 Cocoa、POSIX、SQLite。只在明确空间错误时建议释放空间。SwiftData 仅返回外层错误时保持未知。禁止记录原始描述、文件路径、SQL、用户字段、交易标识和原始 userInfo。不采集遥测。日志范围仅限应用自身新增的诊断。
+- 未自行迁移、修复、回填或替换原库。旧版错误页不包含新增诊断码。现有 SwiftData 正常开库仍可能执行 WAL 恢复或已有轻量迁移，不能将安装本分支当成只读检查。
+
+### 验证记录
+
+- Windows 本地通过版本、README 引用、差异、轻量模式及脚本语法检查。SQLite 3.49.1 以虚构表测试进程异常退出，停写后复制主文件、WAL、SHM 并逐一校验 SHA-256。在三份独立工作副本上验证完整性、外键、已提交与未提交交易、余额和双写锁释放，原始测试文件及封存副本摘要不变。此实验不涉及 iOS 或 SwiftData。
+- [iOS 17.5 初测](https://github.com/yann359/WorldWallet/actions/runs/49767895938) 使用 16b4884，40 项单元与持久化、6 项 UI 测试通过。涵盖 V1/V2 迁移、校验失败不写入设置、缺主文件保护、快捷去重与定投并发、后台切回。发现测试清理临时库时发生 SQLite “vnode unlinked while in use” 警告，定位到测试目录，不属于生产删除路径。f5b618f 改为由隔离模拟器回收临时文件。
+- [设备包编译](https://github.com/yann359/WorldWallet/actions/runs/49772184941) 使用 8926a5b、Xcode 26.6。Windows 复查下载归档摘要、版本、build、arm64、无签名和快捷动作结构通过。比对 v0.6.1 的两项动作，14 项与 6 项参数的可解析类型集合一致，差异为顺序。仅用于检查的候选包 1,664,344 字节，SHA-256 为 `4595caea58b6542a3d10fd1fdf46c70c5bf1bb01949cf6c48ea8f8e37618da8a`。与公开 v0.6.1 版本号相同，内容不同，不供覆盖安装。
+- [首次 iOS 27 任务](https://github.com/yann359/WorldWallet/actions/runs/49769044176) 未获分配运行器，未执行测试。
+- [iOS 17.5 复测](https://github.com/yann359/WorldWallet/actions/runs/49772567479) 使用 f5b618f，40 项单元与持久化、6 项 UI 通过，复查日志未再出现上述 SQLite 警告。
+- [iOS 26.5 模拟器](https://github.com/yann359/WorldWallet/actions/runs/49771088356) 使用 16bc2a4，iPhone 17 Pro Max 上 40 项单元与持久化、6 项 UI、旧版写入和覆盖重开均通过。此轮在补充重签位置检查和限制后台重试之前。
+- [iOS 27.1 模拟器](https://github.com/yann359/WorldWallet/actions/runs/49772175703) 使用 8926a5b，旧版覆盖升级和 40 项单元与持久化通过。系统分发快捷动作成功。7 项 UI 中 6 项通过，仅后台状态等待超时，激活后钱包及导航检查均通过。不能确定超时当时的进程状态。4542e2a 将断言改为等待后台运行或后台挂起，随后必须回到前台且保留测试钱包。[4542e2a 复测](https://github.com/yann359/WorldWallet/actions/runs/49777354699) 同样仅等待状态超时，切回后钱包存在，未见 SQLite 文件删除警告。未将此现象归因于系统挂起。后续提交只调整测试，未改变 8926a5b 的应用代码。
+- 两次覆盖测试使用手动 `iOS CI → upgrade`，仅限 GitHub 全新模拟器。脚本从 v0.6.1 标签 49a2b35 和候选提交构建 Debug 应用，只在临时 XCTest 目标追加虚构账本用例。旧版写入后重开、强制结束进程，复制完整 Application Support，主库、WAL、SHM 与封存件逐字节比对，再在独立副本执行 SQLite 完整性检查。候选应用在同一模拟器覆盖并冷启动，核对两个钱包、四笔记录、收支、转账、两份手续费凭据、定投计划和期次、来源及分类关联。此项不模拟跨系统升级、重签或正在提交中断电，也没有打开故障设备的数据库。
+- 040a287 将后台检查改为实际切换到系统设置并确认设置进入前台，再激活钱包，要求回到前台且原有内存测试钱包仍可见。首次[运行器未分配](https://github.com/yann359/WorldWallet/actions/runs/49782259652)，[iOS 27.1 最终复测](https://github.com/yann359/WorldWallet/actions/runs/49785328571) 通过 40 项单元与持久化及 7 项 UI，含后台切换与系统快捷记账。日志中未见前述 SQLite 警告。该次复测未重复启动旧版覆盖流程。
+
+### 真机保全和发布条件
+
+1. 实际安装版本、上一个可用版本、重签权限及故障前操作尚未确认。尚无可验证的设备备份、故障错误链、文件保护状态、剩余容量或锁信息。iOS 27.3 Beta 兼容性待查，未判定为系统问题。保持原安装，暂停自动写入，勿卸载、重签、覆盖安装或恢复旧包。先[归档已有备份](https://support.apple.com/zh-cn/108809)，再[建立并核对加密本机备份](https://support.apple.com/zh-cn/108967)。整机备份成功不等于账本已验证。
+2. 在设备所有者控制的离线环境中，确保所有写入端停止后，保全原容器和同一时点主库、WAL、SHM 及其他伴随文件，逐一比对摘要，保留不可变原件。不得直接对原件执行 SQLite 打开、检查点、修复或迁移。复制完整文件集到独立工作副本，先做完整性、外键与 SwiftData 打开检查，再按币种、钱包和关联标识逐项核对期初、收支、转账、手续费、定投、期次和余额。参见 [SQLite WAL 说明](https://www.sqlite.org/wal.html#the_wal_file)。
+3. 需要取得脱敏的失败阶段与系统错误码，在隔离副本重现并验证对应修复。另用匹配签名的受控设备验证覆盖升级、解锁、冷启动、后台恢复、系统快捷动作、定投并发、异常退出和回滚预案。原始账本与签名信息不得进入仓库或 CI。证据不足时保留原安装、历史包和分支，暂缓升版发布。没有生成宣传截图、品牌图或录屏。
+
 ## v0.6.1 · 快捷记账金额校验（build 8，已正式发布）
 
 - [GitHub 最新公开版](https://github.com/yann359/WorldWallet/releases/tag/v0.6.1) 对应 [49a2b35](https://github.com/yann359/WorldWallet/commit/49a2b35)。[主分支 CI](https://github.com/yann359/WorldWallet/actions/runs/49096258147) 与 [轻量标签发布](https://github.com/yann359/WorldWallet/actions/runs/49096266018) 通过。Windows 检查 73 个历史修订，未命中配置的风险规则。公开下载的 IPA、SHA-256、清单已复核，版本、build、源码、arm64 包结构和动作参数校验通过。未签名 IPA 为 1,646,080 字节，SHA-256 为 `9e15198f2a8789028ad38f88d16b1085c6999ff171f66699c4475573f2cc874c`。发布前后 7 个历史版本的 35 个附件名称与摘要保持一致。

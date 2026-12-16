@@ -21,3 +21,7 @@ GitHub screenshots and demos use a test-only in-memory ledger and invented sampl
 Quick entry resolves wallet and category choices for the system Shortcuts interface on demand. Both actions require local device authentication. The result only confirms the save. The preferred expense wallet identifier lives in local UserDefaults and is cleared with the ledger. World Wallet sends no network request to record a shortcut transaction. A personal shortcut can contain the parameter values its owner chooses to save or share.
 
 快捷记账按需向系统快捷指令提供钱包和分类选项，保存需要设备本地认证。成功提示只显示保存结果。默认支出钱包的标识保存在本机偏好中，清除账本时一并清除。快捷记账自身不发送网络请求。分享个人快捷指令前，请检查是否预填了钱包、金额或备注。
+
+Startup diagnostics use local stage and error codes only. The app does not log ledger contents, file paths, or raw system errors in these diagnostics. A local preference records whether a store has been detected, to help prevent unintended creation of an empty ledger.
+
+启动诊断仅在本机记录失败阶段和错误码，不写入账本内容、文件路径或原始错误信息。应用在本地偏好中记录是否检测到数据库，降低误建空账本的风险。
