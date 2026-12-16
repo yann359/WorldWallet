@@ -109,15 +109,12 @@ struct EntryDraft: Identifiable {
         self.context = context
         self.service = service
         context.autosaveEnabled = false
-        if let saved = try context.fetch(FetchDescriptor<AppSettings>()).first {
-            settings = saved
-        } else {
-            settings = AppSettings()
-            context.insert(settings)
-            try context.save()
+        let saved = try StartupIssue.checking(.settings) { try context.fetch(FetchDescriptor<AppSettings>()).first }
+        settings = saved ?? AppSettings()
+        try StartupIssue.checking(.ledger) { try reload() }
+        let snapshots = try StartupIssue.checking(.rates) {
+            try context.fetch(FetchDescriptor<ExchangeRateSnapshot>(sortBy: [SortDescriptor(\.fetchedAt, order: .reverse)]))
         }
-        try reload()
-        let snapshots = try context.fetch(FetchDescriptor<ExchangeRateSnapshot>(sortBy: [SortDescriptor(\.fetchedAt, order: .reverse)]))
         var savedQuotes: [Quotation] = []
         for cached in snapshots {
             var rates = [String: Decimal]()
@@ -131,6 +128,14 @@ struct EntryDraft: Identifiable {
             if lastFetch == nil, cached.base == "USD", quote.usableForValuation() { lastFetch = cached.fetchedAt }
         }
         quotations = Quotation.ranked(savedQuotes)
+        // Never commit defaults before both the ledger and the cache have loaded.
+        if saved == nil {
+            try StartupIssue.checking(.saveSettings) {
+                context.insert(settings)
+                do { try context.save() }
+                catch { context.rollback(); throw error }
+            }
+        }
     }
 
     var classifications: [UUID: WalletClassification] = [:]
@@ -149,13 +154,19 @@ struct EntryDraft: Identifiable {
     var feeRules: [FeeRule] = []
     var calculations: [CalculationRecord] = []
 
+    private func indexed<Row>(_ rows: [Row], by key: KeyPath<Row, UUID>) throws -> [UUID: Row] {
+        try Dictionary(rows.map { ($0[keyPath: key], $0) }, uniquingKeysWith: { _, _ in
+            throw StartupIssue(.ledger, .integrity, codes: ["duplicate"])
+        })
+    }
+
     func reload() throws {
-        classifications = try Dictionary(uniqueKeysWithValues: context.fetch(FetchDescriptor<WalletClassification>()).map { ($0.walletID, $0) })
+        classifications = try indexed(context.fetch(FetchDescriptor<WalletClassification>()), by: \.walletID)
         plans = try context.fetch(FetchDescriptor<InvestmentPlan>())
         occurrences = try context.fetch(FetchDescriptor<InvestmentOccurrence>(sortBy: [SortDescriptor(\.due)]))
-        provenance = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<EntryProvenance>()).map { ($0.entryID, $0) })
+        provenance = try indexed(context.fetch(FetchDescriptor<EntryProvenance>()), by: \.entryID)
         let saved = try context.fetch(FetchDescriptor<TransferReceipt>())
-        receipts = Dictionary(uniqueKeysWithValues: saved.map { ($0.transferID, $0) })
+        receipts = try indexed(saved, by: \.transferID)
         feeRules = try context.fetch(FetchDescriptor<StoredFeeRule>()).map { try JSONDecoder().decode(FeeRule.self, from: $0.contents) }
         calculations = try context.fetch(FetchDescriptor<CalculationRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)]))
         let accounts = try context.fetch(FetchDescriptor<Wallet>(sortBy: [SortDescriptor(\.rank), SortDescriptor(\.createdAt)]))
@@ -164,6 +175,7 @@ struct EntryDraft: Identifiable {
         for wallet in accounts {
             guard let opening = Decimal(string: wallet.openingText, locale: AmountFormatter.posix),
                   Currency.accepts(opening, code: wallet.code) else { throw LedgerError.invalidAmount }
+            guard sums[wallet.id] == nil else { throw StartupIssue(.ledger, .integrity, codes: ["duplicate"]) }
             sums[wallet.id] = opening
         }
         var index: [SearchEntry] = []
@@ -176,7 +188,7 @@ struct EntryDraft: Identifiable {
         categories = try context.fetch(FetchDescriptor<TransactionCategory>(sortBy: [SortDescriptor(\.name)]))
         wallets = accounts
         entries = records
-        entriesByID = Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0) })
+        entriesByID = try indexed(records, by: \.id)
         searchRows = index
         balances = sums
         revision += 1

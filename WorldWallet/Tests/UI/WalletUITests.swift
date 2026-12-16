@@ -209,6 +209,10 @@ final class WalletUITests: XCTestCase {
         name.typeText("Test cash")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Test cash"].waitForExistence(timeout: 3))
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
+        app.activate()
+        XCTAssertTrue(app.buttons["wallet.card.Test cash"].waitForExistence(timeout: 8))
         for title in ["Exchange", "Transactions", "Settings", "Wallet"] {
             tapTab(title, in: app)
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 3))

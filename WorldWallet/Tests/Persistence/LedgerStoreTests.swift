@@ -5,6 +5,124 @@ import SwiftData
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
+
+    func testStartupErrorChainIsRedactedAndSpecific() {
+        let secret = "Synthetic-private-value"
+        let disk = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC), userInfo: [NSFilePathErrorKey: secret])
+        let inner = NSError(domain: NSCocoaErrorDomain, code: 134060, userInfo: [NSUnderlyingErrorKey: disk])
+        let outer = NSError(domain: secret, code: 987654, userInfo: [
+            NSLocalizedDescriptionKey: secret, "NSDetailedErrors": [inner]
+        ])
+        let issue = StartupIssue.classify(outer, at: .container)
+        XCTAssertEqual(issue.cause, .space)
+        XCTAssertEqual(issue.diagnostic, "WW-container-space-other-C134060-P\(ENOSPC)")
+        for (code, expected) in [(517, StartupIssue.Cause.busy), (6, .busy), (8, .access),
+                                 (11, .integrity), (13, .space), (14, .unknown)] {
+            let sql = NSError(domain: "NSSQLiteErrorDomain", code: code)
+            let wrapped = NSError(domain: NSCocoaErrorDomain, code: 134060, userInfo: [NSUnderlyingErrorKey: sql])
+            XCTAssertEqual(StartupIssue.classify(wrapped, at: .container).cause, expected)
+        }
+        XCTAssertEqual(StartupIssue.classify(CocoaError(.fileReadNoPermission), at: .files).cause, .access)
+        XCTAssertEqual(StartupIssue.classify(NSError(domain: NSCocoaErrorDomain, code: 134100), at: .container).cause, .migration)
+        XCTAssertEqual(StartupIssue.classify(NSError(domain: secret, code: 13), at: .container).cause, .unknown)
+    }
+
+    @MainActor func testIncompleteFilesStopBeforeSwiftDataCreatesAStore() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("synthetic.store")
+        try LocalStore.checkFiles(at: url, expected: false)
+        XCTAssertThrowsError(try LocalStore.checkFiles(at: url, expected: true))
+        for suffix in ["-shm", "-wal", "-journal", ""] {
+            let file = URL(fileURLWithPath: url.path + suffix)
+            let bytes = suffix.isEmpty ? Data() : Data("fixture".utf8)
+            try bytes.write(to: file, options: .withoutOverwriting)
+            XCTAssertThrowsError(try LocalStore.open(at: url)) {
+                XCTAssertEqual(($0 as? StartupIssue)?.cause, .incomplete)
+            }
+            XCTAssertEqual(try Data(contentsOf: file), bytes)
+            if !suffix.isEmpty { XCTAssertFalse(FileManager.default.fileExists(atPath: url.path)) }
+        }
+    }
+
+    @MainActor func testFailedReloadNeverSeedsSettingsOrDropsBrokenRows() throws {
+        for invalidRule in [true, false] {
+            let store = try LocalStore.open(inMemory: true)
+            let context = store.mainContext
+            if invalidRule {
+                let rule = try StoredFeeRule(FeeRule())
+                rule.contents = Data("Synthetic-private-value".utf8)
+                context.insert(rule)
+            } else {
+                context.insert(Transaction()) // orphan with no wallet
+            }
+            try context.save()
+            XCTAssertThrowsError(try LedgerViewModel(context: context)) {
+                let issue = $0 as? StartupIssue
+                XCTAssertEqual(issue?.stage, .ledger)
+                XCTAssertEqual(issue?.cause, .integrity)
+                XCTAssertFalse(issue?.diagnostic.contains("Synthetic-private-value") ?? true)
+            }
+            let verification = ModelContext(store)
+            XCTAssertEqual(try verification.fetchCount(FetchDescriptor<AppSettings>()), 0)
+            XCTAssertEqual(try verification.fetchCount(FetchDescriptor<StoredFeeRule>()), invalidRule ? 1 : 0)
+            XCTAssertEqual(try verification.fetchCount(FetchDescriptor<Transaction>()), invalidRule ? 0 : 1)
+        }
+    }
+
+    @MainActor func testConcurrentQuickEntryAndPlanCatchUpOnDisk() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let url = directory.appendingPathComponent("concurrency.store")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let previous = PlanRefresh.shared
+        defer { PlanRefresh.shared = previous }
+        let request = UUID()
+        do {
+            let store = try LocalStore.open(at: url)
+            let model = try LedgerViewModel(context: store.mainContext)
+            PlanRefresh.shared = model
+            for (name, opening) in [("Alipay", "100"), ("ETF", "0")] {
+                var wallet = WalletDraft(); wallet.name = name; wallet.opening = opening
+                try model.saveWallet(wallet, editing: nil, locale: locale)
+            }
+            let target = model.wallets[1]
+            var terms = RecurringInvestmentService.defaults(target, model: model)
+            terms.amount = "5"; terms.fee = "1"; terms.schedule.zone = "UTC"
+            terms.schedule.start = Date(timeIntervalSince1970: 1795651200)
+            let now = terms.schedule.start.addingTimeInterval(86401)
+            try RecurringInvestmentService.save(terms, enabled: true, wallet: target, model: model, now: now)
+            let tasks = (0..<2).map { _ in
+                Task { @MainActor in
+                    let shared = try QuickLedger.model()
+                    XCTAssertTrue(shared === model)
+                    try await RecurringInvestmentService.process(shared, now: now)
+                    let action = QuickExpenseIntent()
+                    action.wallet = ShortcutWallet(shared.wallets[0])
+                    action.requestKey = request.uuidString; action.amount = 3; action.newCategory = "Fixture"
+                    do { _ = try await action.perform(); return 1 }
+                    catch QuickEntryError.duplicate { return 0 }
+                }
+            }
+            var accepted = 0
+            for task in tasks { accepted += try await task.value }
+            XCTAssertEqual(accepted, 1)
+            PlanRefresh.shared = previous
+        }
+        let store = try LocalStore.open(at: url)
+        let reopened = try LedgerViewModel(context: store.mainContext)
+        XCTAssertEqual(reopened.entries.count, 3)
+        XCTAssertEqual(reopened.occurrences.count, 2)
+        XCTAssertEqual(reopened.balances[reopened.wallets[0].id], 85)
+        XCTAssertEqual(reopened.balances[reopened.wallets[1].id], 10)
+        XCTAssertNotNil(reopened.entriesByID[request])
+        for item in reopened.occurrences {
+            let id = try XCTUnwrap(item.transferID)
+            XCTAssertEqual(reopened.receipts[id]?.occurrence, item.key)
+            XCTAssertEqual(reopened.entriesByID[id]?.destination?.id, item.walletID)
+        }
+    }
+
     @MainActor func testShortcutDecimalNumberBridge() throws {
         // A Shortcuts Number can come from decimal text via NSNumber, not a Swift literal.
         for text in ["0.01", "0.1", "0.29", "1", "10", "12.34", "18.99", "20.20", "100", "999.99", "4.56", "8.03", "19.90"] {

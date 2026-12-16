@@ -18,36 +18,138 @@
         }
       }
     },
-    "Local storage unavailable": {
+    "Couldn’t load your ledger": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local storage unavailable"
+            "value": "Couldn’t load your ledger"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法打开本地数据库"
+            "value": "无法加载账本"
           }
         }
       }
     },
-    "Your data was kept. Check available storage, then try again.": {
+    "Unlock this iPhone to load your ledger.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your data was kept. Check available storage, then try again."
+            "value": "Unlock this iPhone to load your ledger."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已保留原有数据。请检查设备剩余空间后重试。"
+            "value": "请解锁 iPhone 后再打开账本。"
+          }
+        }
+      }
+    },
+    "The ledger is busy. Wait a moment and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ledger is busy. Wait a moment and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本正忙，请稍候重试。"
+          }
+        }
+      }
+    },
+    "Storage is full. Free up space outside World Wallet, then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage is full. Free up space outside World Wallet, then try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备空间已满。请保留本应用，在其他地方释放空间后重试。"
+          }
+        }
+      }
+    },
+    "Cannot access the ledger files. Keep this installation and check file access.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot access the ledger files. Keep this installation and check file access."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法访问账本文件。请保留当前安装，检查文件访问权限。"
+          }
+        }
+      }
+    },
+    "The ledger version could not be loaded. Keep this installation and contact support.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ledger version could not be loaded. Keep this installation and contact support."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载此版本的账本。请保留当前安装并联系支持。"
+          }
+        }
+      }
+    },
+    "Ledger verification failed. Keep this installation and contact support.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ledger verification failed. Keep this installation and contact support."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本校验未通过。请保留当前安装并联系支持。"
+          }
+        }
+      }
+    },
+    "Keep this installation. If the problem persists, share only the diagnostic code.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep this installation. If the problem persists, share only the diagnostic code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请保留当前安装。如问题持续，请仅提供下方诊断码。"
           }
         }
       }

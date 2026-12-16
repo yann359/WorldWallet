@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import BackgroundTasks
+import UIKit
 
 @main struct WorldWalletApp: App {
     var body: some Scene {
@@ -16,10 +17,17 @@ import BackgroundTasks
     static var shared: LedgerViewModel?
     static func productionModel() throws -> LedgerViewModel {
         if let shared { return shared }
-        let container = try LocalStore.open()
-        let model = try withExtendedLifetime(container) { try LedgerViewModel(context: container.mainContext) }
-        shared = model
-        return model
+        do {
+            guard UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
+            let container = try LocalStore.open()
+            let model = try withExtendedLifetime(container) { try LedgerViewModel(context: container.mainContext) }
+            shared = model
+            return model
+        } catch {
+            let issue = StartupIssue.classify(error, at: .ledger)
+            issue.log()
+            throw issue
+        }
     }
     static func schedule(_ model: LedgerViewModel) {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
@@ -40,7 +48,7 @@ import BackgroundTasks
 
 private struct LocalBootstrap: View {
     @State private var model: LedgerViewModel?
-    @State private var problem = false
+    @State private var problem: StartupIssue?
     @State private var attempt = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -49,11 +57,14 @@ private struct LocalBootstrap: View {
             if let model {
                 WalletShell().id(model.resetID).environment(model)
                     .transition(.opacity)
-            } else if problem {
+            } else if let problem {
                 ContentUnavailableView {
-                    Label("Local storage unavailable", systemImage: "externaldrive.badge.exclamationmark")
+                    Label("Couldn’t load your ledger", systemImage: "externaldrive.badge.exclamationmark")
                 } description: {
-                    Text("Your data was kept. Check available storage, then try again.")
+                    VStack(spacing: 12) {
+                        Text(LocalizedStringKey(problem.cause.message))
+                        Text(verbatim: problem.diagnostic).font(.caption.monospaced()).textSelection(.enabled)
+                    }
                 } actions: {
                     Button("Retry") { attempt += 1 }
                 }
@@ -67,7 +78,7 @@ private struct LocalBootstrap: View {
         }
         .task(id: attempt) {
             guard model == nil else { return }
-            problem = false
+            problem = nil
             do {
                 #if DEBUG
                 let arguments = ProcessInfo.processInfo.arguments
@@ -95,7 +106,10 @@ private struct LocalBootstrap: View {
                 QuickLedger.simulatedLedger = viewModel
                 #endif
                 withAnimation(MotionSystem.fade(reduced)) { model = viewModel }
-            } catch { problem = true }
+            } catch { problem = StartupIssue.classify(error, at: .ledger) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
+            if problem?.cause == .locked { attempt += 1 }
         }
     }
 }
