@@ -29,6 +29,9 @@ struct StartupIssue: Error {
     private let codes: [String]
     var diagnostic: String { (["WW", stage.rawValue, cause.rawValue] + codes).joined(separator: "-") }
 
+    // Repeated background intents must not reopen an unverified store.
+    var needsExplicitRetry: Bool { cause != .locked && cause != .busy }
+
     init(_ stage: Stage, _ cause: Cause, codes: [String] = []) {
         self.stage = stage
         self.cause = cause
@@ -89,7 +92,15 @@ struct StartupIssue: Error {
             for detail in item.userInfo["NSDetailedErrors"] as? [NSError] ?? [] { visit(detail) }
         }
         visit(error as NSError)
-        if error is SwiftDataError { codes[0] = "swiftData" }
+        if let swift = error as? SwiftDataError {
+            codes[0] = swift == .loadIssueModelContainer ? "load" : "swiftData"
+            if swift == .backwardMigration || swift == .unknownSchema {
+                causes.insert(.migration)
+            }
+            #if compiler(>=6.4)
+            if #available(iOS 27, *), swift == .unknownDataStoreSchema { causes.insert(.migration) }
+            #endif
+        }
         let cause = [Cause.integrity, .space, .access, .migration, .busy].first(where: causes.contains) ?? .unknown
         return Self(stage, cause, codes: codes)
     }

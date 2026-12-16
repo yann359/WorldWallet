@@ -5,8 +5,11 @@ import SwiftData
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
-
     func testStartupErrorChainIsRedactedAndSpecific() {
+        XCTAssertTrue(StartupIssue.classify(SwiftDataError.loadIssueModelContainer, at: .container).needsExplicitRetry)
+        XCTAssertEqual(StartupIssue.classify(SwiftDataError.backwardMigration, at: .container).cause, .migration)
+        XCTAssertFalse(StartupIssue(.protection, .locked).needsExplicitRetry)
+        XCTAssertFalse(StartupIssue(.container, .busy).needsExplicitRetry)
         let secret = "Synthetic-private-value"
         let disk = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC), userInfo: [NSFilePathErrorKey: secret])
         let inner = NSError(domain: NSCocoaErrorDomain, code: 134060, userInfo: [NSUnderlyingErrorKey: disk])
@@ -34,7 +37,8 @@ final class LedgerStoreTests: XCTestCase {
         let url = directory.appendingPathComponent("synthetic.store")
         try LocalStore.checkFiles(at: url, expected: false)
         XCTAssertThrowsError(try LocalStore.checkFiles(at: url, expected: true))
-        for suffix in ["-shm", "-wal", "-journal", ""] {
+        for (index, suffix) in ["-shm", "-wal", "-journal", ""].enumerated() {
+            let url = directory.appendingPathComponent("fixture-\(index).store")
             let file = URL(fileURLWithPath: url.path + suffix)
             let bytes = suffix.isEmpty ? Data() : Data("fixture".utf8)
             try bytes.write(to: file, options: .withoutOverwriting)

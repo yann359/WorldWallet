@@ -33,10 +33,23 @@ enum LocalStore {
         let schema = Schema(versionedSchema: WalletSchemaV3.self)
         let config = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) } ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
         let production = !inMemory && url == nil
-        let marker = "WorldWallet.hasOpenedLocalStore"
+        let marker = "WorldWallet.hasLocalStore"
         if !config.isStoredInMemoryOnly {
             let expected = production && (UserDefaults.standard.bool(forKey: marker) || QuickLedger.preferredWallet != nil)
-            try StartupIssue.checking(.files) { try checkFiles(at: config.url, expected: expected) }
+            let exists = try StartupIssue.checking(.files) { try checkFiles(at: config.url, expected: expected) }
+            if production && exists { UserDefaults.standard.set(true, forKey: marker) }
+            if production && !exists {
+                // Automatic group resolution may change after third-party signing.
+                // Do not create a new store in a different container.
+                let support = try StartupIssue.checking(.directory) {
+                    try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                appropriateFor: nil, create: false)
+                }
+                guard config.url.resolvingSymlinksInPath().path ==
+                        support.appendingPathComponent("default.store").resolvingSymlinksInPath().path else {
+                    throw StartupIssue(.files, .access, codes: ["location"])
+                }
+            }
             try StartupIssue.checking(.directory) {
                 try FileManager.default.createDirectory(at: config.url.deletingLastPathComponent(),
                                                         withIntermediateDirectories: true)
@@ -50,23 +63,29 @@ enum LocalStore {
     }
 
     // Metadata only. A permission error must never be interpreted as a first install.
-    static func checkFiles(at url: URL, expected: Bool) throws {
+    @discardableResult static func checkFiles(at url: URL, expected: Bool) throws -> Bool {
         func attributes(_ path: String) throws -> [FileAttributeKey: Any]? {
             do { return try FileManager.default.attributesOfItem(atPath: path) }
             catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
                 return nil
             }
         }
-        if let main = try attributes(url.path) {
-            guard main[.type] as? FileAttributeType == .typeRegular,
-                  let size = main[.size] as? NSNumber, size.int64Value > 0 else {
-                throw StartupIssue(.files, .incomplete)
-            }
-            return
-        }
-        guard !expected else { throw StartupIssue(.files, .incomplete) }
+        let main = try attributes(url.path)
         for suffix in ["-wal", "-shm", "-journal"] {
-            if try attributes(url.path + suffix) != nil { throw StartupIssue(.files, .incomplete) }
+            if let companion = try attributes(url.path + suffix) {
+                guard main != nil, companion[.type] as? FileAttributeType == .typeRegular else {
+                    throw StartupIssue(.files, .incomplete, codes: ["sidecar"])
+                }
+            }
         }
+        guard let main else {
+            guard !expected else { throw StartupIssue(.files, .incomplete, codes: ["missing"]) }
+            return false
+        }
+        guard main[.type] as? FileAttributeType == .typeRegular,
+              let size = main[.size] as? NSNumber, size.int64Value > 0 else {
+            throw StartupIssue(.files, .incomplete, codes: ["main"])
+        }
+        return true
     }
 }

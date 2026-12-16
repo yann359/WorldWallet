@@ -15,16 +15,20 @@ import UIKit
 @MainActor enum PlanRefresh {
     static let identifier = "app.worldwallet.personal.recurring"
     static var shared: LedgerViewModel?
-    static func productionModel() throws -> LedgerViewModel {
+    private static var blocked: StartupIssue?
+    static func productionModel(retry: Bool = false) throws -> LedgerViewModel {
         if let shared { return shared }
+        if let blocked, !retry { throw blocked }
         do {
             guard UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
             let container = try LocalStore.open()
             let model = try withExtendedLifetime(container) { try LedgerViewModel(context: container.mainContext) }
+            blocked = nil
             shared = model
             return model
         } catch {
             let issue = StartupIssue.classify(error, at: .ledger)
+            if issue.needsExplicitRetry { blocked = issue }
             issue.log()
             throw issue
         }
@@ -88,7 +92,7 @@ private struct LocalBootstrap: View {
                 #endif
                 // The view model owns the container's main context and all store access.
                 if !isolated {
-                    let shared = try PlanRefresh.productionModel()
+                    let shared = try PlanRefresh.productionModel(retry: attempt > 0)
                     withAnimation(MotionSystem.fade(reduced)) { model = shared }
                     return
                 }
