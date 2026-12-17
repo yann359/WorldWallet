@@ -69,7 +69,7 @@ final class LedgerStoreTests: XCTestCase {
             try context.save()
             XCTAssertThrowsError(try LedgerViewModel(context: context)) {
                 let issue = $0 as? StartupIssue
-                XCTAssertEqual(issue?.stage, .ledger)
+                XCTAssertEqual(issue?.stage, invalidRule ? .rules : .posting)
                 XCTAssertEqual(issue?.cause, .integrity)
                 XCTAssertFalse(issue?.diagnostic.contains("Synthetic-private-value") ?? true)
             }
@@ -77,6 +77,73 @@ final class LedgerStoreTests: XCTestCase {
             XCTAssertEqual(try verification.fetchCount(FetchDescriptor<AppSettings>()), 0)
             XCTAssertEqual(try verification.fetchCount(FetchDescriptor<StoredFeeRule>()), invalidRule ? 1 : 0)
             XCTAssertEqual(try verification.fetchCount(FetchDescriptor<Transaction>()), invalidRule ? 0 : 1)
+        }
+    }
+
+    @MainActor func testBusyOpenRetriesAreBoundedAndNeverReplaySaves() async throws {
+        var calls = 0
+        let opened = try await StartupIssue.openWithRetry {
+            calls += 1
+            if calls == 1 { throw StartupIssue(.container, .busy) }
+            return true
+        }
+        XCTAssertTrue(opened)
+        XCTAssertEqual(calls, 2)
+        for failure in [StartupIssue(.container, .busy), StartupIssue(.saveSettings, .busy),
+                        StartupIssue(.container, .migration), StartupIssue(.ledger, .integrity),
+                        StartupIssue(.container, .unknown), StartupIssue(.protection, .locked)] {
+            calls = 0
+            do {
+                try await StartupIssue.openWithRetry { () throws -> Void in
+                    calls += 1
+                    throw failure
+                }
+                XCTFail("Unexpected open")
+            } catch let caught as StartupIssue {
+                XCTAssertEqual(caught.diagnostic, failure.diagnostic)
+            }
+            XCTAssertEqual(calls, failure.cause == .busy && failure.stage == .container ? 3 : 1)
+        }
+    }
+
+    @MainActor func testInvalidRuleOffersOnlyVerifiedSavedBalancesAndDoesNotChangeRows() throws {
+        let store = try LocalStore.open(at: isolatedStoreDirectory().appendingPathComponent("review.store"))
+        let original = try LedgerViewModel(context: store.mainContext)
+        for (name, opening) in [("First", "100"), ("Second", "0")] {
+            var draft = WalletDraft(base: "CNY"); draft.name = name; draft.opening = opening
+            try original.saveWallet(draft, editing: nil, locale: locale)
+        }
+        let first = original.wallets[0], second = original.wallets[1]
+        var transfer = EntryDraft(kind: .transfer, wallet: first.id)
+        transfer.target = second.id; transfer.amount = "10"; transfer.fee = "1"
+        try original.saveEntry(transfer, editing: nil, locale: locale)
+        let rule = try StoredFeeRule(FeeRule())
+        let bad = Data("test-only".utf8)
+        rule.contents = bad
+        original.settings.hidden = true
+        original.context.insert(rule)
+        try original.context.save()
+        let reader = ModelContext(store)
+        var result: LedgerReview?
+        XCTAssertThrowsError(try LedgerViewModel(context: reader, onReview: { result = $0 })) {
+            XCTAssertEqual(($0 as? StartupIssue)?.stage, .rules)
+        }
+        let review = try XCTUnwrap(result)
+        XCTAssertTrue(review.hidden)
+        XCTAssertEqual(review.accounts.map { $0.balance }, [89, 10])
+        XCTAssertEqual(review.rows.count, 1)
+        XCTAssertEqual(review.rows.first?.fee, 1)
+        XCTAssertEqual(review.rows.first?.destination, second.id)
+        XCTAssertFalse(reader.hasChanges)
+        XCTAssertEqual(try reader.fetch(FetchDescriptor<StoredFeeRule>()).first?.contents, bad)
+        XCTAssertEqual(try reader.fetchCount(FetchDescriptor<TransferReceipt>()), 1)
+        // A second failure in the actual postings must suppress even the review.
+        original.context.insert(Transaction())
+        try original.context.save()
+        XCTAssertThrowsError(try LedgerViewModel(context: ModelContext(store), onReview: { _ in
+            XCTFail("Never show partial balances")
+        })) {
+            XCTAssertEqual(($0 as? StartupIssue)?.stage, .posting)
         }
     }
 

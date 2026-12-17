@@ -16,13 +16,17 @@ import UIKit
     static let identifier = "app.worldwallet.personal.recurring"
     static var shared: LedgerViewModel?
     private static var blocked: StartupIssue?
+    private(set) static var review: LedgerReview?
     static func productionModel(retry: Bool = false) throws -> LedgerViewModel {
         if let shared { return shared }
         if let blocked, !retry { throw blocked }
+        review = nil
         do {
             guard UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
             let container = try LocalStore.open()
-            let model = try withExtendedLifetime(container) { try LedgerViewModel(context: container.mainContext) }
+            let model = try withExtendedLifetime(container) {
+                try LedgerViewModel(context: container.mainContext, onReview: { review = $0 })
+            }
             blocked = nil
             shared = model
             return model
@@ -54,6 +58,9 @@ private struct LocalBootstrap: View {
     @State private var model: LedgerViewModel?
     @State private var problem: StartupIssue?
     @State private var attempt = 0
+    @State private var availableReview: LedgerReview?
+    @State private var reviewing: LedgerReview?
+    @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
@@ -71,6 +78,9 @@ private struct LocalBootstrap: View {
                     }
                 } actions: {
                     Button("Retry") { attempt += 1 }
+                    if let review = availableReview, phase == .active {
+                        Button("Review saved entries") { reviewing = review }
+                    }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 22) {
@@ -83,6 +93,7 @@ private struct LocalBootstrap: View {
         .task(id: attempt) {
             guard model == nil else { return }
             problem = nil
+            availableReview = nil
             do {
                 #if DEBUG
                 let arguments = ProcessInfo.processInfo.arguments
@@ -92,8 +103,16 @@ private struct LocalBootstrap: View {
                 #endif
                 // The view model owns the container's main context and all store access.
                 if !isolated {
-                    let shared = try PlanRefresh.productionModel(retry: attempt > 0)
-                    withAnimation(MotionSystem.fade(reduced)) { model = shared }
+                    let explicitRetry = attempt > 0
+                    do {
+                        let shared = try await StartupIssue.openWithRetry {
+                            try PlanRefresh.productionModel(retry: explicitRetry)
+                        }
+                        withAnimation(MotionSystem.fade(reduced)) { model = shared }
+                    } catch {
+                        availableReview = PlanRefresh.review
+                        throw error
+                    }
                     return
                 }
                 let store = try LocalStore.open(inMemory: true)
@@ -105,15 +124,85 @@ private struct LocalBootstrap: View {
                                              dark: environment["WW_SHOWCASE_APPEARANCE"] == "dark")
                 }
                 #endif
-                let viewModel = try LedgerViewModel(context: store.mainContext)
+                let viewModel = try LedgerViewModel(context: store.mainContext, onReview: { availableReview = $0 })
                 #if DEBUG && targetEnvironment(simulator)
                 QuickLedger.simulatedLedger = viewModel
                 #endif
                 withAnimation(MotionSystem.fade(reduced)) { model = viewModel }
+            } catch is CancellationError {
+                return
             } catch { problem = StartupIssue.classify(error, at: .ledger) }
+        }
+        .sheet(item: $reviewing) { LedgerReviewView(review: $0) }
+        .onChange(of: phase) { _, next in
+            if next != .active { reviewing = nil }
+            if next == .active, problem?.cause == .locked, UIApplication.shared.isProtectedDataAvailable {
+                attempt += 1
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
             if problem?.cause == .locked { attempt += 1 }
+        }
+    }
+}
+
+private struct LedgerReviewView: View {
+    let review: LedgerReview
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+    @State private var reveal = false
+
+    var body: some View {
+        NavigationStack {
+            if phase == .active {
+                List {
+                    Section {
+                        Text("Read only. Entries and scheduled investments are paused. Totals use saved transactions only.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        if review.hidden {
+                            Toggle("Show amounts", isOn: $reveal)
+                        }
+                    }
+                    Section("Wallet") {
+                        ForEach(review.accounts) { account in
+                            LabeledContent {
+                                MoneyText(amount: account.balance, code: account.code, hidden: review.hidden && !reveal)
+                            } label: { Text(verbatim: account.name) }
+                            .accessibilityIdentifier("review.account")
+                        }
+                    }
+                    Section("Transactions") {
+                        ForEach(review.rows, id: \.id) { row in
+                            entry(row)
+                        }
+                    }
+                }
+                .privacySensitive()
+                .navigationTitle("Read-only ledger")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Done") { dismiss() } }
+            }
+        }
+    }
+
+    private func entry(_ row: SearchEntry) -> some View {
+        let hidden = review.hidden && !reveal
+        let source = review.names[row.source] ?? ""
+        let target = row.destination.flatMap { review.names[$0] }
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: target.map { source + " → " + $0 } ?? source)
+            LabeledContent {
+                MoneyText(amount: row.amount, code: row.code, hidden: hidden)
+            } label: { Text(LocalizedStringKey(row.kind.rawValue)) }
+            if let code = row.destinationCode {
+                LabeledContent("Received") {
+                    MoneyText(amount: row.facts.received, code: code, hidden: hidden)
+                }
+            }
+            if row.fee > 0 {
+                LabeledContent("Fee") { MoneyText(amount: row.fee, code: row.code, hidden: hidden) }
+            }
+            Text(row.date, style: .date).font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -294,7 +383,11 @@ private struct WalletShell: View {
         let rule = FeeRule(platform: chinese ? "示例平台" : "Sample platform", operation: .subscribe, currency: "USD",
                            fixed: Decimal(25) / 100, percent: 0, source: chinese ? "虚构演示账单" : "Fictional demo statement",
                            conditions: chinese ? "仅用于演示" : "Demo only")
-        context.insert(try StoredFeeRule(rule))
+        let savedRule = try StoredFeeRule(rule)
+        if ProcessInfo.processInfo.arguments.contains("-WorldWalletReadOnlyFixture") {
+            savedRule.contents = Data("invalid fixture".utf8)
+        }
+        context.insert(savedRule)
         var terms = PlanTerms()
         terms.source = wallets[0].id; terms.currency = "USD"; terms.amount = "5"; terms.ruleID = rule.id
         terms.schedule.frequency = .weekly

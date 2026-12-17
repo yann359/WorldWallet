@@ -6,7 +6,7 @@ import SwiftData
 /// userInfo, SQL, URLs and persistent identifiers can all contain private data.
 struct StartupIssue: Error {
     enum Stage: String {
-        case protection, files, directory, container, settings, ledger, rates, saveSettings
+        case protection, files, directory, container, settings, ledger, opening, posting, rules, rates, saveSettings
     }
     enum Cause: String {
         case locked, busy, space, access, migration, incomplete, integrity, unknown
@@ -103,6 +103,19 @@ struct StartupIssue: Error {
         }
         let cause = [Cause.integrity, .space, .access, .migration, .busy].first(where: causes.contains) ?? .unknown
         return Self(stage, cause, codes: codes)
+    }
+
+    // Foreground startup only. Never replay a save, intent, migration error or unknown failure.
+    @MainActor static func openWithRetry<T>(_ open: () throws -> T) async throws -> T {
+        for delay in [200, 600] {
+            try Task.checkCancellation()
+            do { return try open() }
+            catch let issue as StartupIssue where issue.cause == .busy && issue.stage != .saveSettings {
+                try await Task.sleep(for: .milliseconds(delay))
+            }
+        }
+        try Task.checkCancellation()
+        return try open()
     }
 
     func log() {

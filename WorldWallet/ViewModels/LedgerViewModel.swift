@@ -61,6 +61,44 @@ struct EntryDraft: Identifiable {
     }
 }
 
+// Contains no ModelContext, managed objects or write APIs. Never used to seed a store.
+struct LedgerReview: Identifiable {
+    struct Account: Identifiable {
+        let id: UUID
+        let name: String
+        let code: String
+        let balance: Decimal
+    }
+    let id = UUID()
+    let accounts: [Account]
+    let rows: [SearchEntry]
+    let names: [UUID: String]
+    let hidden: Bool
+
+    @MainActor init?(_ model: LedgerViewModel) {
+        guard !model.wallets.isEmpty, model.settings.modelContext != nil else { return nil }
+        var verified: [Account] = []
+        for wallet in model.wallets {
+            guard let balance = model.balances[wallet.id], !balance.isNaN else { return nil }
+            verified.append(Account(id: wallet.id, name: wallet.name, code: wallet.code, balance: balance))
+        }
+        for receipt in model.receipts.values {
+            guard model.entriesByID[receipt.transferID] != nil, receipt.quote != nil else { return nil }
+            if let fee = receipt.chargeID, model.entriesByID[fee] == nil { return nil }
+        }
+        for item in model.occurrences {
+            if let transfer = item.transferID {
+                guard model.receipts[transfer]?.occurrence == item.key,
+                      model.entriesByID[transfer]?.destination?.id == item.walletID else { return nil }
+            }
+        }
+        accounts = verified
+        rows = model.searchRows
+        names = Dictionary(uniqueKeysWithValues: verified.map { ($0.id, $0.name) })
+        hidden = model.settings.hidden
+    }
+}
+
 @MainActor @Observable final class LedgerViewModel {
     // Keep the container alive for as long as the view model reads its managed objects.
     private let container: ModelContainer
@@ -104,16 +142,26 @@ struct EntryDraft: Identifiable {
     var notice: String?
     var failure: LedgerError?
 
-    init(context: ModelContext, service: ExchangeRateService = ExchangeRateService()) throws {
+    init(context: ModelContext, service: ExchangeRateService = ExchangeRateService(),
+         onReview: ((LedgerReview) -> Void)? = nil) throws {
         container = context.container
         self.context = context
         self.service = service
         context.autosaveEnabled = false
         let saved = try StartupIssue.checking(.settings) { try context.fetch(FetchDescriptor<AppSettings>()).first }
         settings = saved ?? AppSettings()
-        try StartupIssue.checking(.ledger) { try reload() }
-        let snapshots = try StartupIssue.checking(.rates) {
-            try context.fetch(FetchDescriptor<ExchangeRateSnapshot>(sortBy: [SortDescriptor(\.fetchedAt, order: .reverse)]))
+        try StartupIssue.checking(.ledger) { try loadLedger() }
+        let snapshots: [ExchangeRateSnapshot]
+        do {
+            feeRules = try StartupIssue.checking(.rules) { try loadRules() }
+            snapshots = try StartupIssue.checking(.rates) {
+                try context.fetch(FetchDescriptor<ExchangeRateSnapshot>(sortBy: [SortDescriptor(\.fetchedAt, order: .reverse)]))
+            }
+        } catch let issue as StartupIssue {
+            // Only non-posting data failed. The caller still receives a failure, never a writable model.
+            if (issue.cause == .unknown || issue.cause == .integrity),
+               let onReview, let review = LedgerReview(self) { onReview(review) }
+            throw issue
         }
         var savedQuotes: [Quotation] = []
         for cached in snapshots {
@@ -160,28 +208,42 @@ struct EntryDraft: Identifiable {
         })
     }
 
+    private func loadRules() throws -> [FeeRule] {
+        try context.fetch(FetchDescriptor<StoredFeeRule>()).map { try JSONDecoder().decode(FeeRule.self, from: $0.contents) }
+    }
+
     func reload() throws {
+        let rules = try loadRules()
+        try loadLedger()
+        feeRules = rules
+    }
+
+    private func loadLedger() throws {
         classifications = try indexed(context.fetch(FetchDescriptor<WalletClassification>()), by: \.walletID)
         plans = try context.fetch(FetchDescriptor<InvestmentPlan>())
         occurrences = try context.fetch(FetchDescriptor<InvestmentOccurrence>(sortBy: [SortDescriptor(\.due)]))
         provenance = try indexed(context.fetch(FetchDescriptor<EntryProvenance>()), by: \.entryID)
         let saved = try context.fetch(FetchDescriptor<TransferReceipt>())
         receipts = try indexed(saved, by: \.transferID)
-        feeRules = try context.fetch(FetchDescriptor<StoredFeeRule>()).map { try JSONDecoder().decode(FeeRule.self, from: $0.contents) }
         calculations = try context.fetch(FetchDescriptor<CalculationRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)]))
         let accounts = try context.fetch(FetchDescriptor<Wallet>(sortBy: [SortDescriptor(\.rank), SortDescriptor(\.createdAt)]))
         let records = try context.fetch(FetchDescriptor<Transaction>(sortBy: [SortDescriptor(\.date, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]))
         var sums: [UUID: Decimal] = [:]
         for wallet in accounts {
             guard let opening = Decimal(string: wallet.openingText, locale: AmountFormatter.posix),
-                  Currency.accepts(opening, code: wallet.code) else { throw LedgerError.invalidAmount }
+                  Currency.accepts(opening, code: wallet.code) else { throw StartupIssue(.opening, .integrity) }
             guard sums[wallet.id] == nil else { throw StartupIssue(.ledger, .integrity, codes: ["duplicate"]) }
             sums[wallet.id] = opening
         }
         var index: [SearchEntry] = []
         index.reserveCapacity(records.count)
         for entry in records {
-            let posting = try entry.posting()
+            let posting: Posting
+            do { posting = try entry.posting() }
+            catch { throw StartupIssue.classify(error, at: .posting) }
+            guard sums[posting.source] != nil, posting.target.map({ sums[$0] != nil }) ?? true else {
+                throw StartupIssue(.posting, .integrity, codes: ["wallet"])
+            }
             posting.apply(to: &sums)
             index.append(searchEntry(entry, posting))
         }

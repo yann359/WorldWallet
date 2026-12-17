@@ -41,6 +41,23 @@ final class WalletUITests: XCTestCase {
     }
     #endif
 
+    func testReadOnlyReviewCannotPostOrReplaceTheLedger() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WorldWalletUITests", "-WorldWalletShowcase", "-WorldWalletReadOnlyFixture",
+                               "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let review = app.buttons["Review saved entries"]
+        XCTAssertTrue(review.waitForExistence(timeout: 12))
+        XCTAssertFalse(app.buttons["wallet.add.first"].exists)
+        review.tap()
+        XCTAssertTrue(app.navigationBars["Read-only ledger"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["review.account"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["ledger.add"].exists)
+        XCTAssertFalse(app.buttons["wallet.add.first"].exists)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(review.waitForExistence(timeout: 5))
+    }
+
     func testCachedExchangePickerTypingAndSwap() {
         let app = XCUIApplication()
         app.launchArguments = ["-WorldWalletUITests", "-WorldWalletShowcase", "-WorldWalletFXTests",
