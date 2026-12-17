@@ -1,5 +1,9 @@
 import Foundation
 import SwiftData
+#if WW_RESCUE
+import CryptoKit
+import SQLite3
+#endif
 
 enum WalletSchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { .init(1, 0, 0) }
@@ -29,27 +33,35 @@ enum WalletMigrationPlan: SchemaMigrationPlan {
 }
 
 enum LocalStore {
+    static func requireLocation(_ configured: URL, support: URL) throws {
+        // Compare the configured path even when the other container has a store.
+        guard configured.deletingLastPathComponent().resolvingSymlinksInPath().path ==
+                support.resolvingSymlinksInPath().path, configured.lastPathComponent == "default.store" else {
+            throw StartupIssue(.files, .access, codes: ["location"])
+        }
+    }
+
+    static func checkLocation(_ url: URL) throws {
+        let support = try StartupIssue.checking(.directory) {
+            try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                        appropriateFor: nil, create: false)
+        }
+        try requireLocation(url, support: support)
+    }
+
     @MainActor static func open(inMemory: Bool = false, at url: URL? = nil) throws -> ModelContainer {
         let schema = Schema(versionedSchema: WalletSchemaV3.self)
         let config = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) } ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
         let production = !inMemory && url == nil
+        #if WW_RESCUE
+        guard !production else { throw StartupIssue(.protection, .reviewOnly) }
+        #endif
         let marker = "WorldWallet.hasLocalStore"
         if !config.isStoredInMemoryOnly {
+            if production { try checkLocation(config.url) }
             let expected = production && (UserDefaults.standard.bool(forKey: marker) || QuickLedger.preferredWallet != nil)
             let exists = try StartupIssue.checking(.files) { try checkFiles(at: config.url, expected: expected) }
             if production && exists { UserDefaults.standard.set(true, forKey: marker) }
-            if production && !exists {
-                // Automatic group resolution may change after third-party signing.
-                // Do not create a new store in a different container.
-                let support = try StartupIssue.checking(.directory) {
-                    try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                appropriateFor: nil, create: false)
-                }
-                guard config.url.resolvingSymlinksInPath().path ==
-                        support.appendingPathComponent("default.store").resolvingSymlinksInPath().path else {
-                    throw StartupIssue(.files, .access, codes: ["location"])
-                }
-            }
             try StartupIssue.checking(.directory) {
                 try FileManager.default.createDirectory(at: config.url.deletingLastPathComponent(),
                                                         withIntermediateDirectories: true)
@@ -89,3 +101,149 @@ enum LocalStore {
         return true
     }
 }
+
+#if WW_RESCUE
+// This target never opens the live store with SQLite or SwiftData. No app,
+// intent or background writer is enabled. The working directory is disposable.
+extension LocalStore {
+    @MainActor static func reviewSource() throws -> URL {
+        let schema = Schema(versionedSchema: WalletSchemaV3.self)
+        let url = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: .none).url
+        try checkLocation(url)
+        return url
+    }
+
+    static func checkedCopy(of source: URL) throws -> URL {
+        try StartupIssue.checking(.files) {
+            let fm = FileManager.default
+            let names = ["", "-wal", "-shm", "-journal"]
+            func members() throws -> [String] {
+                try checkFiles(at: source, expected: true)
+                let files = try fm.contentsOfDirectory(atPath: source.deletingLastPathComponent().path)
+                return names.filter { files.contains(source.lastPathComponent + $0) }
+            }
+            let group = try members()
+            guard group.contains(""), !group.contains("-journal") else {
+                throw StartupIssue(.files, .incomplete, codes: ["group"])
+            }
+            let directory = fm.temporaryDirectory.appendingPathComponent("WW-Review-" + UUID().uuidString)
+            try fm.createDirectory(at: directory, withIntermediateDirectories: false,
+                                   attributes: [.protectionKey: FileProtectionType.complete])
+            let target = directory.appendingPathComponent(source.lastPathComponent)
+            func fingerprint(_ url: URL, copyingTo copy: URL? = nil) throws -> SHA256.Digest {
+                let input = try FileHandle(forReadingFrom: url)
+                defer { try? input.close() }
+                var output: FileHandle?
+                if let copy {
+                    try Data().write(to: copy, options: [.withoutOverwriting, .completeFileProtection])
+                    output = try FileHandle(forWritingTo: copy)
+                }
+                defer { try? output?.close() }
+                var hash = SHA256()
+                while let chunk = try input.read(upToCount: 256 * 1024), !chunk.isEmpty {
+                    try Task.checkCancellation()
+                    hash.update(data: chunk)
+                    try output?.write(contentsOf: chunk)
+                }
+                try output?.synchronize()
+                return hash.finalize()
+            }
+            var hashes: [String: SHA256.Digest] = [:]
+            for suffix in group {
+                hashes[suffix] = try fingerprint(URL(fileURLWithPath: source.path + suffix),
+                                                 copyingTo: URL(fileURLWithPath: target.path + suffix))
+            }
+            for suffix in group {
+                guard try fingerprint(URL(fileURLWithPath: source.path + suffix)) == hashes[suffix],
+                      try fingerprint(URL(fileURLWithPath: target.path + suffix)) == hashes[suffix] else {
+                    throw StartupIssue(.files, .busy, codes: ["changed"])
+                }
+            }
+            guard try members() == group else { throw StartupIssue(.files, .busy, codes: ["group"]) }
+            if group.contains("-wal") { try checkWAL(URL(fileURLWithPath: target.path + "-wal")) }
+            try verifySQLite(target)
+            return target
+        }
+    }
+
+    // SQLite can silently ignore a partial or invalid WAL tail. Fail closed,
+    // including recycled tails, rather than present a possibly stale balance.
+    private static func checkWAL(_ url: URL) throws {
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        let failure = StartupIssue(.files, .incomplete, codes: ["wal"])
+        guard let header = try file.read(upToCount: 32), !header.isEmpty else { return }
+        guard header.count == 32 else { throw failure }
+        func word(_ bytes: Data, _ offset: Int) -> UInt32 {
+            bytes.withUnsafeBytes { UInt32(bigEndian: $0.loadUnaligned(fromByteOffset: offset, as: UInt32.self)) }
+        }
+        let magic = word(header, 0), page = Int(word(header, 8))
+        guard [0x377f0682, 0x377f0683].contains(magic), word(header, 4) == 3007000,
+              (512...65536).contains(page), page.nonzeroBitCount == 1 else { throw failure }
+        var a: UInt32 = 0, b: UInt32 = 0
+        func sum(_ bytes: Data, _ range: Range<Int>) {
+            bytes.withUnsafeBytes { raw in
+                for i in stride(from: range.lowerBound, to: range.upperBound, by: 8) {
+                    let x = raw.loadUnaligned(fromByteOffset: i, as: UInt32.self)
+                    let y = raw.loadUnaligned(fromByteOffset: i+4, as: UInt32.self)
+                    a = a &+ (magic == 0x377f0682 ? x.littleEndian : x.bigEndian) &+ b
+                    b = b &+ (magic == 0x377f0682 ? y.littleEndian : y.bigEndian) &+ a
+                }
+            }
+        }
+        sum(header, 0..<24)
+        guard a == word(header, 24), b == word(header, 28) else { throw failure }
+        var committed = false
+        while let frame = try file.read(upToCount: page + 24), !frame.isEmpty {
+            try Task.checkCancellation()
+            guard frame.count == page + 24, frame[8..<16] == header[16..<24],
+                  word(frame, 0) != 0 else { throw failure }
+            sum(frame, 0..<8)
+            sum(frame, 24..<frame.count)
+            guard a == word(frame, 16), b == word(frame, 20) else { throw failure }
+            committed = word(frame, 4) != 0
+        }
+        guard committed else { throw failure }
+    }
+
+    private static func verifySQLite(_ copy: URL) throws {
+        var db: OpaquePointer?
+        let code = sqlite3_open_v2(copy.path, &db, SQLITE_OPEN_READONLY, nil)
+        defer { sqlite3_close(db) }
+        func failure() -> StartupIssue {
+            StartupIssue.classify(NSError(domain: "NSSQLiteErrorDomain", code: Int(sqlite3_errcode(db))), at: .container)
+        }
+        guard code == SQLITE_OK else { throw failure() }
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_prepare_v2(db, "PRAGMA integrity_check(1)", -1, &statement, nil) == SQLITE_OK,
+              sqlite3_step(statement) == SQLITE_ROW else { throw failure() }
+        guard let result = sqlite3_column_text(statement, 0), String(cString: result) == "ok" else {
+            throw StartupIssue(.container, .integrity, codes: ["check"])
+        }
+    }
+
+    @MainActor static func reviewCopy(_ copy: URL) throws -> LedgerReview {
+        let schema = Schema(versionedSchema: WalletSchemaV3.self)
+        let config = ModelConfiguration(schema: schema, url: copy, allowsSave: false, cloudKitDatabase: .none)
+        let store = try StartupIssue.checking(.container) {
+            try ModelContainer(for: schema, configurations: [config])
+        }
+        let context = store.mainContext
+        context.autosaveEnabled = false
+        guard try StartupIssue.checking(.settings, { try context.fetchCount(FetchDescriptor<AppSettings>()) }) == 1 else {
+            throw StartupIssue(.settings, .incomplete)
+        }
+        var preview: LedgerReview?
+        do {
+            let model = try LedgerViewModel(context: context, onReview: { preview = $0 })
+            preview = LedgerReview(model)
+        } catch let issue as StartupIssue {
+            guard preview != nil else { throw issue }
+            issue.log()
+        }
+        guard !context.hasChanges, let preview else { throw StartupIssue(.ledger, .incomplete) }
+        return preview
+    }
+}
+#endif

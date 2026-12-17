@@ -32,8 +32,14 @@ cat .github/scripts/ReviewFixture.swift >> "$root/HEAD/WorldWallet/Tests/Persist
 
 run_fixture() {
   local revision="$1" method="$2" action="${3:-test}"
+  local variant="$revision"
+  local flags=()
+  if [[ "$method" == testIsolatedReview ]]; then
+    variant=rescue
+    flags+=("SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG WW_RESCUE")
+  fi
   xcodebuild -project "$root/$revision/WorldWallet.xcodeproj" -scheme WorldWallet -configuration Debug \
-    -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$root/build-$revision" \
+    -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$root/build-$variant" ${flags[@]+"${flags[@]}"} \
     -parallel-testing-enabled NO -only-testing:"WorldWalletTests/UpgradeFixture/$method" "$action" \
     | tee "$RUNNER_TEMP/ww-$method.log"
   grep -q 'Executed 1 test, with 0 failures' "$RUNNER_TEMP/ww-$method.log"
@@ -64,6 +70,12 @@ done
 ditto "$root/frozen" "$root/check"
 [[ "$(sqlite3 "$root/check/default.store" 'PRAGMA integrity_check;')" == ok ]]
 echo "Historical simulator snapshot verified including WAL and SHM."
+run_fixture HEAD testIsolatedReview
+data="$(xcrun simctl get_app_container "$device" "$bundle" data)"
+for suffix in '' -wal -shm; do
+  cmp "$data/Library/Application Support/default.store$suffix" "$root/frozen/default.store$suffix"
+done
+echo "Recovery-only launch verified: source database, WAL and SHM byte-identical."
 run_fixture HEAD testRead
 echo "Verified in-place upgrade from v0.6.1 and recovered balances and links."
 

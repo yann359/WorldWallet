@@ -9,10 +9,11 @@ struct StartupIssue: Error {
         case protection, files, directory, container, settings, ledger, opening, posting, rules, rates, saveSettings
     }
     enum Cause: String {
-        case locked, busy, space, access, migration, incomplete, integrity, unknown
+        case reviewOnly, locked, busy, space, access, migration, incomplete, integrity, unknown
 
         var message: String {
             switch self {
+            case .reviewOnly: return "This build can only display saved entries. Recording and scheduled investments are disabled."
             case .locked: return "Unlock this iPhone to load your ledger."
             case .busy: return "The ledger is busy. Wait a moment and try again."
             case .space: return "Storage is full. Free up space outside World Wallet, then try again."
@@ -31,6 +32,12 @@ struct StartupIssue: Error {
 
     // Repeated background intents must not reopen an unverified store.
     var needsExplicitRetry: Bool { cause != .locked && cause != .busy }
+
+    // A background task may reach the protected store before the first unlock.
+    // Only the foreground may recheck a transient access failure, never a save.
+    var canRecheckOnActivation: Bool {
+        cause == .access && [.directory, .files, .container].contains(stage) && !codes.contains("location")
+    }
 
     init(_ stage: Stage, _ cause: Cause, codes: [String] = []) {
         self.stage = stage

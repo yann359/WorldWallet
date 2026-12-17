@@ -16,13 +16,18 @@ import UIKit
     static let identifier = "app.worldwallet.personal.recurring"
     static var shared: LedgerViewModel?
     private static var blocked: StartupIssue?
+    private static var recheckOnActivation = false
     private(set) static var review: LedgerReview?
-    static func productionModel(retry: Bool = false) throws -> LedgerViewModel {
+    static func productionModel(retry: Bool = false, foreground: Bool = false) throws -> LedgerViewModel {
+        #if WW_RESCUE
+        throw StartupIssue(.protection, .reviewOnly)
+        #else
+        guard UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
         if let shared { return shared }
-        if let blocked, !retry { throw blocked }
+        if let blocked, !retry, !(foreground && recheckOnActivation) { throw blocked }
+        recheckOnActivation = false
         review = nil
         do {
-            guard UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
             let container = try LocalStore.open()
             let model = try withExtendedLifetime(container) {
                 try LedgerViewModel(context: container.mainContext, onReview: { review = $0 })
@@ -32,10 +37,12 @@ import UIKit
             return model
         } catch {
             let issue = StartupIssue.classify(error, at: .ledger)
-            if issue.needsExplicitRetry { blocked = issue }
+            blocked = issue.needsExplicitRetry ? issue : nil
+            recheckOnActivation = !foreground && issue.canRecheckOnActivation
             issue.log()
             throw issue
         }
+        #endif
     }
     static func schedule(_ model: LedgerViewModel) {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
@@ -103,16 +110,30 @@ private struct LocalBootstrap: View {
                 #endif
                 // The view model owns the container's main context and all store access.
                 if !isolated {
+                    #if WW_RESCUE
+                    guard UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
+                    let location = try LocalStore.reviewSource()
+                    let copy = try await Task.detached(priority: .userInitiated) {
+                        try LocalStore.checkedCopy(of: location)
+                    }.value
+                    try Task.checkCancellation()
+                    guard UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
+                    let saved = try LocalStore.reviewCopy(copy)
+                    availableReview = saved
+                    problem = StartupIssue(.protection, .reviewOnly)
+                    if phase == .active { reviewing = saved }
+                    #else
                     let explicitRetry = attempt > 0
                     do {
                         let shared = try await StartupIssue.openWithRetry {
-                            try PlanRefresh.productionModel(retry: explicitRetry)
+                            try PlanRefresh.productionModel(retry: explicitRetry, foreground: true)
                         }
                         withAnimation(MotionSystem.fade(reduced)) { model = shared }
                     } catch {
                         availableReview = PlanRefresh.review
                         throw error
                     }
+                    #endif
                     return
                 }
                 let store = try LocalStore.open(inMemory: true)
@@ -131,7 +152,13 @@ private struct LocalBootstrap: View {
                 withAnimation(MotionSystem.fade(reduced)) { model = viewModel }
             } catch is CancellationError {
                 return
-            } catch { problem = StartupIssue.classify(error, at: .ledger) }
+            } catch {
+                let issue = StartupIssue.classify(error, at: .ledger)
+                #if WW_RESCUE
+                issue.log()
+                #endif
+                problem = issue
+            }
         }
         .sheet(item: $reviewing) { LedgerReviewView(review: $0) }
         .onChange(of: phase) { _, next in

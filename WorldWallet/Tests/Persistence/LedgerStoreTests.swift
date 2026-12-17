@@ -11,6 +11,22 @@ func isolatedStoreDirectory() -> URL {
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
+    func testAccessRecheckDoesNotBypassOtherFailuresOrAnUnexpectedLocation() throws {
+        XCTAssertTrue(StartupIssue(.container, .access).canRecheckOnActivation)
+        XCTAssertFalse(StartupIssue(.saveSettings, .access).canRecheckOnActivation)
+        XCTAssertFalse(StartupIssue(.container, .migration).canRecheckOnActivation)
+        XCTAssertFalse(StartupIssue(.posting, .integrity).canRecheckOnActivation)
+        let support = isolatedStoreDirectory()
+        let other = isolatedStoreDirectory().appendingPathComponent("default.store")
+        try FileManager.default.createDirectory(at: other.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("unrelated".utf8).write(to: other, options: .withoutOverwriting)
+        XCTAssertNoThrow(try LocalStore.requireLocation(support.appendingPathComponent("default.store"), support: support))
+        XCTAssertThrowsError(try LocalStore.requireLocation(other, support: support)) {
+            XCTAssertEqual(($0 as? StartupIssue)?.canRecheckOnActivation, false)
+        }
+        XCTAssertEqual(try Data(contentsOf: other), Data("unrelated".utf8))
+    }
+
     func testStartupErrorChainIsRedactedAndSpecific() {
         XCTAssertTrue(StartupIssue.classify(SwiftDataError.loadIssueModelContainer, at: .container).needsExplicitRetry)
         XCTAssertEqual(StartupIssue.classify(SwiftDataError.backwardMigration, at: .container).cause, .migration)

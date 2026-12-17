@@ -35,6 +35,23 @@
         }
       }
     },
+    "This build can only display saved entries. Recording and scheduled investments are disabled.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build can only display saved entries. Recording and scheduled investments are disabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前版本仅可查看已保存的账单，记账和定投已暂停。"
+          }
+        }
+      }
+    },
     "Unlock this iPhone to load your ledger.": {
       "extractionState": "manual",
       "localizations": {
