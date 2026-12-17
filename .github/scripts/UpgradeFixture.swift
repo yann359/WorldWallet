@@ -42,6 +42,10 @@ final class UpgradeFixture: XCTestCase {
         // Only executed on the disposable candidate after a successful upgrade.
         // Keep a due plan, a cached quote and a deliberately undecodable rule.
         let plan = try XCTUnwrap(model.plans.first)
+        // This host is still running the healthy WalletShell. Detach only its
+        // transient projection before setting the persisted plan due. Otherwise
+        // foreground catch-up can post before the failing cold launch.
+        model.plans = []
         plan.enabled = true
         plan.cursor = Date.now.addingTimeInterval(-86400)
         let snapshot = ExchangeRateSnapshot(provider: "Fixture", base: "USD", day: "2025-01-01")

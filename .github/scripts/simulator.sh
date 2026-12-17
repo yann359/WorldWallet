@@ -12,6 +12,11 @@ destination="platform=iOS Simulator,id=$device"
 derived="$RUNNER_TEMP/ww-simulator"
 media="$RUNNER_TEMP/ww-media"
 
+mode="${1:-ci}"
+if [[ "$mode" == ci && "${WW_UPGRADE_CHECK:-}" == true ]]; then
+  bash .github/scripts/upgrade_smoke.sh "$device"
+fi
+
 xcrun simctl boot "$device" 2>&1 | tee "$RUNNER_TEMP/ww-boot.log"
 
 build() {
@@ -37,10 +42,6 @@ if [[ "${WW_IOS_MAJOR:-}" == 27 ]]; then
   else
     echo 'System Shortcuts app is absent from this simulator.'
   fi
-fi
-mode="${1:-ci}"
-if [[ "$mode" == ci && "${WW_UPGRADE_CHECK:-}" == true ]]; then
-  bash .github/scripts/upgrade_smoke.sh "$device"
 fi
 if [[ "$mode" == ci || "$mode" == light || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests

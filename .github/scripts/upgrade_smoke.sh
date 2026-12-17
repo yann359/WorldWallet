@@ -77,6 +77,12 @@ copy_stopped() {
   ditto "$root/$1" "$root/$1-check"
 }
 copy_stopped before
+# Prove the synthetic host did not catch up between seeding and shutdown.
+before="$root/before-check/default.store"
+[[ "$(sqlite3 -readonly "$before" 'SELECT COUNT(*) FROM ZTRANSACTION;')" == 4 ]]
+[[ "$(sqlite3 -readonly "$before" 'SELECT COUNT(*) FROM ZINVESTMENTOCCURRENCE;')" == 1 ]]
+[[ "$(sqlite3 -readonly "$before" "SELECT COUNT(*) FROM ZINVESTMENTPLAN WHERE ZENABLED=1 AND ZCURSOR < strftime('%s','now')-978307200;")" == 1 ]]
+echo "Pre-review snapshot verified: four entries, one occurrence and an overdue enabled plan."
 run_fixture HEAD testReview test-without-building
 copy_stopped after
 python3 - "$root" <<'PY'
