@@ -38,6 +38,21 @@ final class UpgradeFixture: XCTestCase {
         let model = try PlanRefresh.productionModel()
         XCTAssertTrue(try QuickLedger.model() === model)
         try verify(model)
+
+        // Only executed on the disposable candidate after a successful upgrade.
+        // Keep a due plan, a cached quote and a deliberately undecodable rule.
+        let plan = try XCTUnwrap(model.plans.first)
+        plan.enabled = true
+        plan.cursor = Date.now.addingTimeInterval(-86400)
+        let snapshot = ExchangeRateSnapshot(provider: "Fixture", base: "USD", day: "2025-01-01")
+        model.context.insert(snapshot)
+        let row = ExchangeRate(code: "CNY", rate: 7)
+        model.context.insert(row)
+        row.snapshot = snapshot
+        let bad = try StoredFeeRule(FeeRule())
+        bad.contents = Data("invalid-fixture".utf8)
+        model.context.insert(bad)
+        try model.context.save()
     }
 
     @MainActor private func verify(_ model: LedgerViewModel) throws {

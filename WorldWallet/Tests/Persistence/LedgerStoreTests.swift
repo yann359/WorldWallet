@@ -134,6 +134,7 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertEqual(review.rows.count, 1)
         XCTAssertEqual(review.rows.first?.fee, 1)
         XCTAssertEqual(review.rows.first?.destination, second.id)
+        XCTAssertFalse(reader.autosaveEnabled)
         XCTAssertFalse(reader.hasChanges)
         XCTAssertEqual(try reader.fetch(FetchDescriptor<StoredFeeRule>()).first?.contents, bad)
         XCTAssertEqual(try reader.fetchCount(FetchDescriptor<TransferReceipt>()), 1)

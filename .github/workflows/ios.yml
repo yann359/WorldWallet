@@ -27,7 +27,7 @@ concurrency:
 jobs:
   test:
     runs-on: ${{ inputs.runtime == '27' && 'xcode-27' || inputs.runtime == '17' && 'macos-15' || 'macos-26' }}
-    timeout-minutes: 25
+    timeout-minutes: ${{ inputs.upgrade && 40 || 25 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:

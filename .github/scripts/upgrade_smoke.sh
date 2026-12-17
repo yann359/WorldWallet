@@ -2,13 +2,23 @@
 # Optional only on a fresh, disposable GitHub-hosted simulator. No device / user-container input.
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == macOS ]]
-device="$1"
+# Keep the synthetic failure out of the regular UI and unit test simulator.
+read -r type runtime < <(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    for device in devices:
+        if device["udid"] == sys.argv[1]:
+            print(device["deviceTypeIdentifier"], runtime)' "$1")
+device="$(xcrun simctl create WW-Upgrade "$type" "$runtime")"
 bundle=app.worldwallet.personal
 [[ "$device" =~ ^[A-Fa-f0-9-]{36}$ ]]
 if xcrun simctl get_app_container "$device" "$bundle" data >/dev/null 2>&1; then
   echo "Upgrade check requires a fresh simulator."
   exit 1
 fi
+xcrun simctl boot "$device"
+trap 'xcrun simctl shutdown "$device" || true' EXIT
+xcrun simctl bootstatus "$device" -b
 root="$(mktemp -d "$RUNNER_TEMP/ww-upgrade.XXXXXX")"
 old=49a2b3589af50724fe31ae15385f6a3378d0c5da
 [[ "$(git rev-parse 'v0.6.1^{commit}')" == "$old" ]]
@@ -18,12 +28,13 @@ for revision in "$old" HEAD; do
   git archive "$revision" WorldWallet WorldWallet.xcodeproj | tar -xf - -C "$root/$revision"
   cat .github/scripts/UpgradeFixture.swift >> "$root/$revision/WorldWallet/Tests/Persistence/LedgerStoreTests.swift"
 done
+cat .github/scripts/ReviewFixture.swift >> "$root/HEAD/WorldWallet/Tests/Persistence/LedgerStoreTests.swift"
 
 run_fixture() {
-  local revision="$1" method="$2"
+  local revision="$1" method="$2" action="${3:-test}"
   xcodebuild -project "$root/$revision/WorldWallet.xcodeproj" -scheme WorldWallet -configuration Debug \
     -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$root/build-$revision" \
-    -parallel-testing-enabled NO -only-testing:"WorldWalletTests/UpgradeFixture/$method" test \
+    -parallel-testing-enabled NO -only-testing:"WorldWalletTests/UpgradeFixture/$method" "$action" \
     | tee "$RUNNER_TEMP/ww-$method.log"
   grep -q 'Executed 1 test, with 0 failures' "$RUNNER_TEMP/ww-$method.log"
 }
@@ -55,3 +66,42 @@ ditto "$root/frozen" "$root/check"
 echo "Historical simulator snapshot verified including WAL and SHM."
 run_fixture HEAD testRead
 echo "Verified in-place upgrade from v0.6.1 and recovered balances and links."
+
+# XCTest has returned. Stop any remaining host before copying its entire store.
+copy_stopped() {
+  local data
+  xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
+  data="$(xcrun simctl get_app_container "$device" "$bundle" data)"
+  ditto "$data/Library/Application Support" "$root/$1"
+  diff -qr "$data/Library/Application Support" "$root/$1"
+  ditto "$root/$1" "$root/$1-check"
+}
+copy_stopped before
+run_fixture HEAD testReview test-without-building
+copy_stopped after
+python3 - "$root" <<'PY'
+import sqlite3, sys
+from pathlib import Path
+from contextlib import closing
+
+tables = """ZWALLET ZTRANSACTION ZTRANSACTIONCATEGORY ZAPPSETTINGS ZEXCHANGERATE
+ZEXCHANGERATESNAPSHOT ZINVESTMENTPLAN ZINVESTMENTOCCURRENCE ZTRANSFERRECEIPT
+ZSTOREDFEERULE ZCALCULATIONRECORD ZWALLETCLASSIFICATION ZENTRYPROVENANCE""".split()
+
+def snapshot(phase):
+    url = Path(sys.argv[1], phase + "-check", "default.store").as_uri()
+    with closing(sqlite3.connect(url + "?mode=ro", uri=True)) as db:
+        db.execute("PRAGMA query_only=ON")
+        if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise SystemExit("SQLite integrity failed")
+        if not db.execute("SELECT 1 FROM ZINVESTMENTPLAN WHERE ZENABLED=1").fetchone():
+            raise SystemExit("No active plan in test fixture")
+        rows = {t: db.execute("SELECT * FROM " + t + " ORDER BY Z_PK").fetchall() for t in tables}
+        if not all(rows[t] for t in tables if t not in ("ZCALCULATIONRECORD", "ZWALLETCLASSIFICATION")):
+            raise SystemExit("Incomplete test fixture")
+        return rows
+
+if snapshot("before") != snapshot("after"):
+    raise SystemExit("Persistent rows changed during review")
+print("Review verified: all 13 model tables identical after blocked access and foreground retry.")
+PY
