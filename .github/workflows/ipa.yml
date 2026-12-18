@@ -2,6 +2,11 @@ name: iOS IPA
 on:
   workflow_dispatch:
     inputs:
+      toolchain:
+        description: Device build toolchain (manual branch builds only)
+        type: choice
+        options: [default, '27']
+        default: default
       rescue:
         description: Build a separate read-only diagnostic artifact (branches only)
         type: boolean
@@ -20,7 +25,7 @@ concurrency:
 
 jobs:
   package:
-    runs-on: macos-26
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.toolchain == '27' && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 20
     outputs:
       version: ${{ steps.ipa.outputs.version }}
