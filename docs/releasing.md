@@ -18,6 +18,12 @@ git push origin vX.Y.Z
 
 For a persistence change, run **iOS CI** with **upgrade** enabled on a fresh GitHub-hosted simulator. The fixture builds v0.6.1 and the candidate from source, writes a synthetic ledger, interrupts the old app, compares the stopped store and its WAL and SHM with an isolated snapshot, checks a second copy and verifies the in-place update. Never supply a personal store. This check does not validate a third-party signature or a physical device.
 
+The upgrade test also builds a separate read-only variant, checks the original store, WAL and SHM byte for byte after launch, then installs the normal candidate. A second failure fixture compares all model rows before and after blocked scheduled and shortcut writes.
+
+### Read-only device diagnostic
+
+Use **iOS IPA → Run workflow → rescue** only on a branch for controlled validation. The artifact and IPA use the **-read-only** suffix. It reads a temporary on-device copy, blocks ordinary writes and has no release path. Never publish this artifact, substitute it for a release candidate, or install it on a personal ledger to test a signing identity. Tags and calls from the release workflow keep the standard configuration.
+
 ## 仅限用户明确要求 · Explicit full release
 
 Only on explicit request, prepare the marketing drafts under docs/marketing/vX.Y.Z, run the branch rehearsal with **full_release** enabled and review both recordings, branding and four gallery variants. Append the literal suffix **[full-release]** to the annotated tag subject when creating the new tag. The tag message controls tag runs, even on retries. Do not retag a public release. Full releases require the complete media archive and both videos in addition to the light assets. Manual **iOS showcase** gallery and video modes are also reserved for explicit requests.
