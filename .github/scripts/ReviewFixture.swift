@@ -1,10 +1,35 @@
 // Appended only to the candidate XCTest target in a disposable simulator.
 #if DEBUG && targetEnvironment(simulator)
+import SQLite3
 extension UpgradeFixture {
     #if WW_RESCUE
     @MainActor func testIsolatedReview() async throws {
         let source = try LocalStore.reviewSource()
-        let work = try LocalStore.checkedCopy(of: source)
+        // Simulate the URL returned by SwiftData for an already-existing
+        // automatic group with the private support directory absent.
+        let local = isolatedStoreDirectory()
+        let selected = try LocalStore.validateReviewSource(source, support: local)
+        XCTAssertEqual(selected, source)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: local.path))
+        let absent = isolatedStoreDirectory().appendingPathComponent("default.store")
+        XCTAssertThrowsError(try LocalStore.validateReviewSource(absent, support: local))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: absent.path))
+        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: true)
+        let competing = local.appendingPathComponent("default.store")
+        try Data("different".utf8).write(to: competing, options: .withoutOverwriting)
+        XCTAssertThrowsError(try LocalStore.validateReviewSource(source, support: local)) {
+            XCTAssertEqual(($0 as? StartupIssue)?.diagnostic, "WW-files-incomplete-ambiguous")
+        }
+        let other = isolatedStoreDirectory().appendingPathComponent("default.store")
+        try FileManager.default.createDirectory(at: other.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(other.path, &db), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(db, "CREATE TABLE Other(id INTEGER)", nil, nil, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_close(db), SQLITE_OK)
+        XCTAssertThrowsError(try LocalStore.checkedCopy(of: other)) {
+            XCTAssertEqual(($0 as? StartupIssue)?.diagnostic, "WW-container-migration-schema")
+        }
+        let work = try LocalStore.checkedCopy(of: selected)
         XCTAssertNotEqual(work.deletingLastPathComponent(), source.deletingLastPathComponent())
         let review = try LocalStore.reviewCopy(work)
         XCTAssertEqual(review.accounts.map { $0.balance }, [100, 15])

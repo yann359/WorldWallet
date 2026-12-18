@@ -109,8 +109,31 @@ extension LocalStore {
     @MainActor static func reviewSource() throws -> URL {
         let schema = Schema(versionedSchema: WalletSchemaV3.self)
         let url = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: .none).url
-        try checkLocation(url)
-        return url
+        // Use exactly the automatic URL resolved by the installed v0.6.1
+        // configuration. No hard-coded group ID, directory search or fallback.
+        let support = try StartupIssue.checking(.directory) {
+            try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                        appropriateFor: nil, create: false)
+        }
+        return try StartupIssue.checking(.files) {
+            try validateReviewSource(url, support: support)
+        }
+    }
+
+    static func validateReviewSource(_ resolved: URL, support: URL) throws -> URL {
+        guard resolved.isFileURL, resolved.lastPathComponent == "default.store" else {
+            throw StartupIssue(.files, .access, codes: ["location"])
+        }
+        let local = support.appendingPathComponent("default.store")
+        if resolved.resolvingSymlinksInPath() != local.resolvingSymlinksInPath() {
+            // Only the isolated reader can inspect an existing automatic group
+            // store. Stop if a competing private store or any of its logs exist.
+            guard try !checkFiles(at: local, expected: false) else {
+                throw StartupIssue(.files, .incomplete, codes: ["ambiguous"])
+            }
+        }
+        try checkFiles(at: resolved, expected: true)
+        return resolved
     }
 
     static func checkedCopy(of source: URL) throws -> URL {
@@ -214,6 +237,22 @@ extension LocalStore {
             StartupIssue.classify(NSError(domain: "NSSQLiteErrorDomain", code: Int(sqlite3_errcode(db))), at: .container)
         }
         guard code == SQLITE_OK else { throw failure() }
+        // An unrelated SwiftData app can have the same default filename in
+        // a shared container. Check schema names before opening managed rows.
+        let tables = """
+            SELECT count(*) FROM sqlite_master WHERE type='table' AND upper(name) IN (
+            'Z_METADATA','Z_PRIMARYKEY','ZWALLET','ZTRANSACTION','ZTRANSACTIONCATEGORY',
+            'ZAPPSETTINGS','ZEXCHANGERATE','ZEXCHANGERATESNAPSHOT','ZINVESTMENTPLAN',
+            'ZINVESTMENTOCCURRENCE','ZTRANSFERRECEIPT','ZSTOREDFEERULE','ZCALCULATIONRECORD',
+            'ZWALLETCLASSIFICATION','ZENTRYPROVENANCE')
+            """
+        var schema: OpaquePointer?
+        defer { sqlite3_finalize(schema) }
+        guard sqlite3_prepare_v2(db, tables, -1, &schema, nil) == SQLITE_OK,
+              sqlite3_step(schema) == SQLITE_ROW else { throw failure() }
+        guard sqlite3_column_int(schema, 0) == 15 else {
+            throw StartupIssue(.container, .migration, codes: ["schema"])
+        }
         var statement: OpaquePointer?
         defer { sqlite3_finalize(statement) }
         guard sqlite3_prepare_v2(db, "PRAGMA integrity_check(1)", -1, &statement, nil) == SQLITE_OK,
