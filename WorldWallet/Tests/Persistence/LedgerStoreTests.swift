@@ -11,6 +11,63 @@ func isolatedStoreDirectory() -> URL {
 final class LedgerStoreTests: XCTestCase {
     private let locale = Locale(identifier: "en_US_POSIX")
 
+    #if !WW_RESCUE
+    @MainActor func testPrivateLedgerRequiresChoicePreservesExistingFilesAndReopens() throws {
+        let support = isolatedStoreDirectory()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let choice = LocalStore.PrivateLedger(support: support, defaults: defaults)
+        XCTAssertNil(try choice.selected())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: support.path))
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let originals = ["", "-wal", "-shm"].map { support.appendingPathComponent("default.store" + $0) }
+        for file in originals {
+            try Data(file.lastPathComponent.utf8).write(to: file, options: .withoutOverwriting)
+        }
+        XCTAssertNil(try choice.selected())
+        let model = try choice.create()
+        XCTAssertTrue(model.wallets.isEmpty && model.entries.isEmpty && model.plans.isEmpty)
+        var draft = WalletDraft(base: "CNY")
+        draft.name = "Separate"
+        draft.opening = "12"
+        try model.saveWallet(draft, editing: nil, locale: locale)
+        let wallet = try XCTUnwrap(model.wallets.first)
+        var entry = EntryDraft(kind: .expense, wallet: wallet.id)
+        entry.amount = "2"
+        entry.category = "Test"
+        try model.saveEntry(entry, editing: nil, locale: locale)
+        let selected = try XCTUnwrap(choice.selected())
+        XCTAssertThrowsError(try choice.create())
+        XCTAssertEqual(try choice.selected(), selected)
+        let store = try LocalStore.open(at: selected)
+        let reopened = try LedgerViewModel(context: store.mainContext)
+        XCTAssertEqual(reopened.entries.count, 1)
+        XCTAssertEqual(reopened.balances[wallet.id], 10)
+        for file in originals {
+            XCTAssertEqual(try Data(contentsOf: file), Data(file.lastPathComponent.utf8))
+        }
+        let missing = LocalStore.PrivateLedger(support: isolatedStoreDirectory(), defaults: defaults)
+        XCTAssertThrowsError(try missing.selected())
+        XCTAssertThrowsError(try missing.create())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: missing.support.path))
+    }
+
+    @MainActor func testInvalidPrivateSelectionCannotCreateAReplacement() throws {
+        let support = isolatedStoreDirectory()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let choice = LocalStore.PrivateLedger(support: support, defaults: defaults)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let marker = support.appendingPathComponent("WorldWallet.active")
+        try Data("../default.store".utf8).write(to: marker, options: .withoutOverwriting)
+        XCTAssertThrowsError(try choice.selected())
+        XCTAssertThrowsError(try choice.create())
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: support.path), ["WorldWallet.active"])
+        XCTAssertTrue(StartupIssue(.files, .access, codes: ["location"]).locationConflict)
+        XCTAssertFalse(StartupIssue(.files, .access).locationConflict)
+        XCTAssertFalse(StartupIssue(.protection, .locked).locationConflict)
+        XCTAssertFalse(StartupIssue(.container, .migration).locationConflict)
+    }
+    #endif
+
     func testAccessRecheckDoesNotBypassOtherFailuresOrAnUnexpectedLocation() throws {
         XCTAssertTrue(StartupIssue(.container, .access).canRecheckOnActivation)
         XCTAssertFalse(StartupIssue(.saveSettings, .access).canRecheckOnActivation)

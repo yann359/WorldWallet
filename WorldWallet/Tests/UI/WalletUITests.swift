@@ -4,6 +4,36 @@ import AppIntentsTesting
 #endif
 
 final class WalletUITests: XCTestCase {
+    @MainActor func testPrivateLedgerIsOptInAndSurvivesColdLaunch() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchEnvironment["WW_TEST_PRIVATE_LEDGER"] = UUID().uuidString
+        app.launch()
+        let start = app.buttons["ledger.private.start"]
+        let add = app.buttons["wallet.add.first"]
+        XCTAssertTrue(start.waitForExistence(timeout: 12))
+        XCTAssertFalse(add.exists)
+        start.tap()
+        app.alerts.buttons["Cancel"].tap()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(start.waitForExistence(timeout: 12))
+        XCTAssertFalse(add.exists)
+        start.tap()
+        app.alerts.buttons["Create and use new ledger"].tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 12))
+        add.tap()
+        app.textFields["Wallet name"].tap()
+        app.textFields["Wallet name"].typeText("Private fixture")
+        app.buttons["Save"].tap()
+        let card = app.buttons["wallet.card.Private fixture"]
+        XCTAssertTrue(card.waitForExistence(timeout: 6))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        XCTAssertFalse(start.exists)
+    }
+
     #if canImport(AppIntentsTesting)
     @available(iOS 27.0, *)
     @MainActor func testSystemQuickExpensePostsToTheVisibleLedger() async throws {

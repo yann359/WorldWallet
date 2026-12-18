@@ -29,6 +29,7 @@ struct StartupIssue: Error {
     let cause: Cause
     private let codes: [String]
     var diagnostic: String { (["WW", stage.rawValue, cause.rawValue] + codes).joined(separator: "-") }
+    var locationConflict: Bool { stage == .files && cause == .access && codes == ["location"] }
 
     // Repeated background intents must not reopen an unverified store.
     var needsExplicitRetry: Bool { cause != .locked && cause != .busy }

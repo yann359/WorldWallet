@@ -44,6 +44,22 @@ import UIKit
         }
         #endif
     }
+    #if !WW_RESCUE
+    @MainActor static func confirmPrivateLedger() throws -> LedgerViewModel {
+        guard UIApplication.shared.applicationState == .active,
+              UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
+        guard shared == nil, blocked?.locationConflict == true else {
+            throw StartupIssue(.files, .incomplete, codes: ["selection"])
+        }
+        let model = try StartupIssue.checking(.files) { try LocalStore.privateLedger().create() }
+        blocked = nil
+        review = nil
+        recheckOnActivation = false
+        shared = model
+        return model
+    }
+    #endif
+
     static func schedule(_ model: LedgerViewModel) {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
         guard let next = model.plans.filter(\.enabled).map(\.cursor).min() else { return }
@@ -67,6 +83,7 @@ private struct LocalBootstrap: View {
     @State private var attempt = 0
     @State private var availableReview: LedgerReview?
     @State private var reviewing: LedgerReview?
+    @State private var confirmingPrivateLedger = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -80,11 +97,25 @@ private struct LocalBootstrap: View {
                     Label("Couldn’t load your ledger", systemImage: "externaldrive.badge.exclamationmark")
                 } description: {
                     VStack(spacing: 12) {
+                        #if !WW_RESCUE
+                        if problem.locationConflict {
+                            Text("The system selected a different storage location. Its files were left untouched.")
+                        } else {
+                            Text(LocalizedStringKey(problem.cause.message))
+                        }
+                        #else
                         Text(LocalizedStringKey(problem.cause.message))
+                        #endif
                         Text(verbatim: problem.diagnostic).font(.caption.monospaced()).textSelection(.enabled)
                     }
                 } actions: {
                     Button("Retry") { attempt += 1 }
+                    #if !WW_RESCUE
+                    if problem.locationConflict && phase == .active {
+                        Button("Start a new ledger") { confirmingPrivateLedger = true }
+                            .accessibilityIdentifier("ledger.private.start")
+                    }
+                    #endif
                     if let review = availableReview, phase == .active {
                         Button("Review saved entries") { reviewing = review }
                     }
@@ -160,9 +191,30 @@ private struct LocalBootstrap: View {
                 problem = issue
             }
         }
+        #if !WW_RESCUE
+        .alert("Start a separate ledger?", isPresented: $confirmingPrivateLedger) {
+            Button("Cancel", role: .cancel) {}
+            Button("Create and use new ledger") {
+                guard phase == .active, problem?.locationConflict == true else { return }
+                do {
+                    model = try PlanRefresh.confirmPrivateLedger()
+                    problem = nil
+                } catch {
+                    let issue = StartupIssue.classify(error, at: .files)
+                    issue.log()
+                    problem = issue
+                }
+            }
+        } message: {
+            Text("The new ledger starts empty in this app’s private storage. Existing files stay untouched. Future entries, shortcuts and scheduled investments will use only the new ledger.")
+        }
+        #endif
         .sheet(item: $reviewing) { LedgerReviewView(review: $0) }
         .onChange(of: phase) { _, next in
-            if next != .active { reviewing = nil }
+            if next != .active {
+                reviewing = nil
+                confirmingPrivateLedger = false
+            }
             if next == .active, problem?.cause == .locked, UIApplication.shared.isProtectedDataAvailable {
                 attempt += 1
             }

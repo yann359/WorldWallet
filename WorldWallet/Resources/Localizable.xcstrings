@@ -1,6 +1,91 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "The system selected a different storage location. Its files were left untouched.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system selected a different storage location. Its files were left untouched."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统选择了不同的存储位置。为保护原有数据，未打开或修改该位置的文件。"
+          }
+        }
+      }
+    },
+    "Start a new ledger": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a new ledger"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用新账本"
+          }
+        }
+      }
+    },
+    "Start a separate ledger?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a separate ledger?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用独立新账本？"
+          }
+        }
+      }
+    },
+    "Create and use new ledger": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create and use new ledger"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建并启用"
+          }
+        }
+      }
+    },
+    "The new ledger starts empty in this app’s private storage. Existing files stay untouched. Future entries, shortcuts and scheduled investments will use only the new ledger.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new ledger starts empty in this app’s private storage. Existing files stay untouched. Future entries, shortcuts and scheduled investments will use only the new ledger."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新账本保存在本 App 的私有目录，初始没有记录。原文件会保留，旧数据不会导入。此后记账、快捷指令和定投仅使用新账本。"
+          }
+        }
+      }
+    },
     "0": {
       "extractionState": "manual",
       "localizations": {

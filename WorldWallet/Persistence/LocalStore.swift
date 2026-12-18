@@ -49,13 +49,94 @@ enum LocalStore {
         try requireLocation(url, support: support)
     }
 
+    #if !WW_RESCUE
+    // A selection is published only after an explicit foreground confirmation
+    // and a successful first save. Never use the automatic group URL here.
+    struct PrivateLedger {
+        let support: URL
+        let defaults: UserDefaults
+        private let key = "WorldWallet.privateLedgerSelected"
+        init(support: URL, defaults: UserDefaults) {
+            self.support = support
+            self.defaults = defaults
+        }
+
+        private var marker: URL { support.appendingPathComponent("WorldWallet.active") }
+        private func store(_ id: UUID) -> URL {
+            support.appendingPathComponent("WorldWallet-" + id.uuidString, isDirectory: true)
+                .appendingPathComponent("ledger.store")
+        }
+
+        func selected() throws -> URL? {
+            let missing = StartupIssue(.files, .incomplete, codes: ["selection"])
+            let fm = FileManager.default
+            let attributes: [FileAttributeKey: Any]
+            do { attributes = try fm.attributesOfItem(atPath: marker.path) }
+            catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+                guard !defaults.bool(forKey: key) else { throw missing }
+                return nil
+            }
+            guard attributes[.type] as? FileAttributeType == .typeRegular,
+                  (attributes[.size] as? NSNumber)?.intValue == 36,
+                  let id = UUID(uuidString: try String(contentsOf: marker, encoding: .utf8)) else { throw missing }
+            let url = store(id)
+            let directory = try fm.attributesOfItem(atPath: url.deletingLastPathComponent().path)
+            guard directory[.type] as? FileAttributeType == .typeDirectory else { throw missing }
+            try LocalStore.checkFiles(at: url, expected: true)
+            return url
+        }
+
+        @MainActor func create() throws -> LedgerViewModel {
+            guard try selected() == nil else { throw StartupIssue(.files, .incomplete, codes: ["selected"]) }
+            let id = UUID()
+            let url = store(id)
+            let fm = FileManager.default
+            try fm.createDirectory(at: support, withIntermediateDirectories: true)
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: false)
+            let container = try LocalStore.open(at: url)
+            let model = try LedgerViewModel(context: container.mainContext)
+            try LocalStore.checkFiles(at: url, expected: true)
+            // A competing process cannot replace an existing selection.
+            try Data(id.uuidString.utf8).write(to: marker, options: .withoutOverwriting)
+            defaults.set(true, forKey: key)
+            return model
+        }
+    }
+
+    #if DEBUG && targetEnvironment(simulator)
+    static var testPrivateID: UUID? {
+        ProcessInfo.processInfo.environment["WW_TEST_PRIVATE_LEDGER"].flatMap(UUID.init(uuidString:))
+    }
+    #endif
+
+    @MainActor static func privateLedger() throws -> PrivateLedger {
+        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                  appropriateFor: nil, create: false)
+        #if DEBUG && targetEnvironment(simulator)
+        if let id = testPrivateID, let defaults = UserDefaults(suiteName: id.uuidString) {
+            return PrivateLedger(support: support.appendingPathComponent(id.uuidString), defaults: defaults)
+        }
+        #endif
+        return PrivateLedger(support: support, defaults: .standard)
+    }
+    #endif
+
     @MainActor static func open(inMemory: Bool = false, at url: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: WalletSchemaV3.self)
-        let config = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) } ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
         let production = !inMemory && url == nil
         #if WW_RESCUE
         guard !production else { throw StartupIssue(.protection, .reviewOnly) }
+        #else
+        if production {
+            if let chosen = try StartupIssue.checking(.files, { try privateLedger().selected() }) {
+                return try open(at: chosen)
+            }
+            #if DEBUG && targetEnvironment(simulator)
+            if testPrivateID != nil { throw StartupIssue(.files, .access, codes: ["location"]) }
+            #endif
+        }
         #endif
+        let schema = Schema(versionedSchema: WalletSchemaV3.self)
+        let config = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) } ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
         let marker = "WorldWallet.hasLocalStore"
         if !config.isStoredInMemoryOnly {
             if production { try checkLocation(config.url) }
