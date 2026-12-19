@@ -1,7 +1,14 @@
 # World Wallet · 项目状态
 
-## v0.7.0 · build 10 · 备份与恢复
+## v0.7.0 · build 10 · 备份与恢复（已正式发布）
 
+- **2026-12-19 公开复核**。[GitHub Release](https://github.com/yann359/WorldWallet/releases/tag/v0.7.0) 已标记最新。[主分支 CI](https://github.com/yann359/WorldWallet/actions/runs/50465752101) 与[正式轻量发布](https://github.com/yann359/WorldWallet/actions/runs/50465759177)均通过。标签对应 f9f5397a35673757cc8846599d3de406a943b964。发布流程重跑 49 项单元及持久化、9 项 UI 和 1 项定向截图测试，通过未签名 Release 构建。
+- **公开资产**。发布页、[未签名 IPA](https://github.com/yann359/WorldWallet/releases/download/v0.7.0/WorldWallet-v0.7.0.ipa)、[校验文件](https://github.com/yann359/WorldWallet/releases/download/v0.7.0/WorldWallet-v0.7.0.ipa.sha256)与[清单](https://github.com/yann359/WorldWallet/releases/download/v0.7.0/release-manifest.json)均返回 HTTP 200。Windows 下载后核对包结构、版本、构建号、提交与摘要一致。IPA 共 1,985,668 字节，SHA-256 为 `a89d825749f94b7b8500765dcc7fa09cb7559543f7b4983faa2301b509c56841`。原有 9 个版本和 41 个附件的归属、ID、名称、大小和摘要与发布前一致。
+
+
+- **[候选 f9f5397](https://github.com/yann359/WorldWallet/commit/f9f5397a35673757cc8846599d3de406a943b964)**。[iOS 26.5 轻量演练](https://github.com/yann359/WorldWallet/actions/runs/50439669725)通过 49 项单元及持久化测试、9 项 UI 测试和一次定向设置页截图。已复核中文设置、英文备份及紧急恢复页面。Windows 下载并验证候选归档、打包清单、SHA-256、arm64 和快捷指令元数据。[iOS 27.1 复测](https://github.com/yann359/WorldWallet/actions/runs/50440434301) 49 项单元及持久化、10 项 UI 通过，含系统分发快捷记账。两次均经模拟故障入口选取备份、确认切换、彻底退出和重开。
+- **升级与只读保护**。[52bb54e 模拟器测试](https://github.com/yann359/WorldWallet/actions/runs/50438273001)包含 v0.6.2 虚构账本写入、中断启动进程、隔离只读检查、初始安全备份实际恢复、升级对账和故障重试。五项升级用例通过。原主库、WAL、SHM 在只读启动前后字节相同，故障重试前后 13 张业务表行一致。该次常规 UI 测试在滚动之前查找屏外控件失败，整体任务未通过。f9f5397 只改测试和验证附件收集，应用代码未变。更早的[首轮专项测试](https://github.com/yann359/WorldWallet/actions/runs/50437944209)还发现回滚后复用同一恢复目录发生选择记录重名，已改为保存唯一记录并通过重复切换测试。
+- **验证边界**。覆盖 V1/V2 迁移前备份、独立加密文件导出导入、错误密码、破损及篡改、精度、手续费关联、快捷去重、定投已入账及待办、空账本、历史轮换、暂停写入和恢复回滚。5,003 笔虚构账单的快照、本地写入、解码与内存恢复约 3.1 秒（iOS 26.5），不代表真机性能。空间不足用容量参数模拟，中断用残留临时文件、未发布目录和切换后的注入异常模拟。真机断电、物理磁盘写满、第三方文件服务和重签均未验证。
 - 基于 v0.6.2 build 9 与 b31aa98，沿用 V3 和既有迁移链，不改变默认位置与只读核对规则。新增逻辑归档、加密导出、备份历史和独立紧急恢复。见[使用和格式说明](docs/backup.md)。
 - 候选版本使用虚构账本和轻量验证，只对设置、备份和启动故障恢复界面留图。沿用 v0.6.2 已有展示素材，不重录视频。
 - 不连接用户设备，不读取或上传真实账本。未验证 LCSign 重签权限、真机跨设备导入、实际低磁盘及断电、系统后台调度和 iCloud 上传。工程未配置 iCloud 容器，不提供自动云同步。

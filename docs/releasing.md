@@ -16,7 +16,7 @@ git push origin vX.Y.Z
 
 ### Optional storage regression check
 
-For a persistence change, run **iOS CI** with **upgrade** enabled on a fresh GitHub-hosted simulator. The fixture builds v0.6.1 and the candidate from source, writes a synthetic ledger, interrupts the old app, compares the stopped store and its WAL and SHM with an isolated snapshot, checks a second copy and verifies the in-place update. Never supply a personal store. This check does not validate a third-party signature or a physical device.
+For a persistence change, run **iOS CI** with **upgrade** enabled on a fresh GitHub-hosted simulator. The fixture builds v0.6.2 and the candidate from source, writes a synthetic ledger, interrupts the old app, compares the stopped store and its WAL and SHM with an isolated snapshot, checks a second copy, restores the initial automatic backup into an isolated store and verifies the in-place update. Never supply a personal store. This check does not validate a third-party signature or a physical device.
 
 The upgrade test also builds a separate read-only variant, checks the original store, WAL and SHM byte for byte after launch, then installs the normal candidate. A second failure fixture compares all model rows before and after blocked scheduled and shortcut writes.
 
