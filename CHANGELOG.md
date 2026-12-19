@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.6.2
+
+- 修复启动异常一律提示空间不足的问题。区分设备锁定、文件访问、空间、版本和账务校验错误，只对明确的临时锁冲突做有限重试。
+- 系统自动选择了意外存储位置时，停止打开该位置的数据库。需要继续记账的用户可手动确认启用独立私有账本。新账本从零开始，不会导入旧记录或定投。需要旧数据时请保留原安装，先核对签名及应用组。
+- 核心账务校验通过、但费率或汇率缓存加载失败时，可在符合条件时只读查看已入账记录。沿用现有 V1 → V2 → V3 迁移计划。
+- Startup now distinguishes locked devices, storage, access and validation failures. Only transient database lock conflicts receive bounded retries.
+- When the system selects an unexpected storage location, World Wallet stops before opening it. You can explicitly start an empty private ledger. It does not import previous transactions or plans. Keep the original installation and check signing and app groups if you need your old records.
+- Eligible fee-rule or exchange-rate cache failures allow read-only review after core ledger checks. The existing V1 → V2 → V3 migration plan remains unchanged.
+
 ## v0.6.1
 
 - 修复快捷记账和直接记支出可能误拒 18.99 等合法金额的问题。保留系统数字键盘、原动作和参数，分别按交易、到账和手续费钱包校验精度。空白的可选费率不会触发手续费流程。

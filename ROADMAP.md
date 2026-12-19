@@ -1,5 +1,11 @@
 # Roadmap · 开发路线
 
+## v0.6.2
+
+The private ledger is opt-in. Next, verify continued access after re-signing and design encrypted local backups with restore tests on isolated copies.
+
+独立账本需要明确启用。后续重点验证续签后的账本连续性，另行设计本机加密自动备份与隔离还原演练。
+
 ## v0.6.1
 
 Verify the existing [Shortcuts](docs/shortcuts.md) on a signed iPhone, including a prompted CNY 18.99 expense and personal shortcuts saved before numeric inputs were introduced.

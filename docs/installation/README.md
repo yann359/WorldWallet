@@ -1,12 +1,16 @@
 # Install on iPhone · iPhone 签名安装
 
-Before upgrading to v0.6.1, keep a restorable backup and the same signing identity and bundle ID. Verify balances and open Transactions. Keep existing shortcuts. In a test wallet, verify one prompted CNY 18.99 expense against the balance and transaction list before using an automation. [Upgrade and reporting](../dashboard.md)
+If you see `WW-files-access-location`, check the signing team, application identifier and app groups against the existing installation. Stop if the installer requires removal. Choose **Start a new ledger** only if you want an independent empty ledger. Confirming selects it for future launches, shortcuts and scheduled investments. It does not recover or transfer previous entries. If you already activated a private ledger in the test build, upgrade in place and check that the same wallet opens.
 
-升级至 v0.6.1 前请保留可恢复的备份。沿用原签名身份与包名，升级后核对余额，保留原有快捷指令，用测试钱包验证一笔弹窗输入的 18.99 元支出，核对账单与余额。请勿卸载保存了账本的旧应用。
+出现 `WW-files-access-location` 时，先核对原签名团队、应用标识和 App Group。若安装工具要求卸载，请停止。只有决定从空账本开始时才选「启用新账本」→「创建并启用」。此后启动、快捷记账和定投会使用独立私有库，原有记录不会自动转入。已在验证版启用私有账本时请原位升级，确认仍能看到同一钱包。如再次提示建账，请取消并核对签名和容器。
+
+Before upgrading to v0.6.2, keep a restorable backup and the same signing identity and bundle ID. Verify balances and open Transactions. Keep existing shortcuts. In a test wallet, verify one prompted CNY 18.99 expense against the balance and transaction list before using an automation. [Upgrade and reporting](../dashboard.md)
+
+升级至 v0.6.2 前请保留可恢复的备份。沿用原签名身份与包名，升级后核对余额，保留原有快捷指令，用测试钱包验证一笔弹窗输入的 18.99 元支出，核对账单与余额。请勿卸载保存了账本的旧应用。
 
 从 v0.4.0 升级无需更换分享链接。请先核对个人快捷指令里的固定金额和变量，使用测试钱包试填小数。系统在不同入口可能展示不同的数字键盘。
 
-After signing and installing v0.6.1, create a wallet if needed and open Settings → Quick entry. Check that the Shortcuts app lists Quick entry and Quick expense. Settings → Quick entry offers iCloud import links. If an imported action is unavailable after re-signing, open the installed App Shortcuts through the system button. [快捷记账与侧载验收](../shortcuts.md)
+After signing and installing v0.6.2, create a wallet if needed and open Settings → Quick entry. Check that the Shortcuts app lists Quick entry and Quick expense. Settings → Quick entry offers iCloud import links. If an imported action is unavailable after re-signing, open the installed App Shortcuts through the system button. [快捷记账与侧载验收](../shortcuts.md)
 
 World Wallet requires an iPhone running iOS 17 or later. The GitHub IPA is unsigned. It needs a valid Apple signature and provisioning profile tied to your installation. The project has verified the archive and simulator build. Physical-device installation and upgrades have their own acceptance test.
 
