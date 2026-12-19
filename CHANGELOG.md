@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.0
+
+- 设置 → 数据管理 → 备份与恢复。首次成功读取非空账本后自动备份。默认每日检查，保留 30 份。清除数据、恢复和旧数据库迁移前另存安全副本。
+- 导出加密的 .worldwallet 文件，另存到「文件」中应用之外的位置。密码至少 12 个字符，无法重置。卸载应用可能一并删除内部备份。
+- 无法启动时选择「从备份恢复」。预览交易与各钱包余额，确认后在新的私有数据库中重建、核对并切换。原库保留，不合并后续交易。恢复后到期定投可能自动补记。
+- Settings → Backup & Restore adds verified daily local copies, password-encrypted export and emergency recovery. Local copies can disappear on uninstall. Save an encrypted file elsewhere and keep the password separately.
+- Restore switches to a verified private ledger. It preserves the old database and does not merge later entries. Scheduled investments can resume. Check signing identity and app groups before an in-place update.
+
 ## v0.6.2
 
 - 修复启动异常一律提示空间不足的问题。区分设备锁定、文件访问、空间、版本和账务校验错误，只对明确的临时锁冲突做有限重试。

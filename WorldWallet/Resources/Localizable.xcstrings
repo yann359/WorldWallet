@@ -7497,6 +7497,23 @@
           }
         }
       }
+    },
+    "Your ledger stays on this device unless you export it. Refreshing rates downloads public quotes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your ledger stays on this device unless you export it. Refreshing rates downloads public quotes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账本保存在本机，可由你主动导出。刷新汇率会下载公开报价。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

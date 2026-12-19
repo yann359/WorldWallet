@@ -69,6 +69,9 @@ extension LedgerViewModel {
         guard model === PlanRefresh.shared, !exclusive else { return }
         pending?.cancel()
         guard let due = next else { return }
+        if defaults.double(forKey: "backup.reminderStart") == 0 {
+            defaults.set(Date.now.timeIntervalSince1970, forKey: "backup.reminderStart")
+        }
         let delay = max(due.timeIntervalSinceNow, immediate ? 0 : 3)
         pending = Task { [weak model] in
             do {

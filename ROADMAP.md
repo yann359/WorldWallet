@@ -1,5 +1,11 @@
 # Roadmap · 开发路线
 
+## v0.7.0
+
+Backups and isolated restores are available. Next, verify LCSign container continuity, low-storage recovery and Files providers on dedicated test devices.
+
+已加入本地备份和隔离恢复。下一步使用专门测试设备验证 LCSign 续签、低储存空间和不同文件提供商。
+
 ## v0.6.2
 
 The private ledger is opt-in. Next, verify continued access after re-signing and design encrypted local backups with restore tests on isolated copies.

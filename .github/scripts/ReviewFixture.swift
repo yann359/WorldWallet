@@ -59,6 +59,27 @@ extension UpgradeFixture {
     }
     #endif
 
+    #if !WW_RESCUE
+    @MainActor func testInitialBackup() async throws {
+        let model = try PlanRefresh.productionModel()
+        let files = try BackupCoordinator.shared.files
+        for _ in 0..<150 {
+            if let item = try files.list().first {
+                let value = try BackupCodec.decode(BackupCodec.read(item.id))
+                XCTAssertEqual(value.balances, model.balances.byAccount)
+                XCTAssertEqual(value.entries.count, 4)
+                XCTAssertEqual(value.events.count, 1)
+                let isolated = try LocalStore.open(inMemory: true)
+                try value.install(into: isolated.mainContext)
+                try verify(LedgerViewModel(context: isolated.mainContext))
+                return
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("Expected initial backup of upgraded ledger")
+    }
+    #endif
+
     @MainActor func testReview() async throws {
         let expected = "WW-rules-integrity-decode"
         XCTAssertThrowsError(try PlanRefresh.productionModel()) {

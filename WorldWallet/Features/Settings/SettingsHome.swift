@@ -45,7 +45,7 @@ struct SettingsHome: View {
                 #endif
                 Button("Clear local data", role: .destructive) { confirm = true }
             } header: { Text("Data management") }
-              footer: { Text("Wallets and entries stay on this device. Refreshing rates downloads public quotes.") }
+              footer: { Text("Your ledger stays on this device unless you export it. Refreshing rates downloads public quotes.") }
             Section("About") {
                 BrandStamp().foregroundStyle(ColorTokens.jade)
                 Text("A personal ledger for balances across currencies and accounts.").font(.subheadline)

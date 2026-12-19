@@ -70,7 +70,7 @@ struct BackupHome: View {
         .task(id: service.revision) { await refresh() }
         .onChange(of: automatic) { _, _ in reschedule() }
         .onChange(of: frequency) { _, _ in reschedule() }
-        .fileImporter(isPresented: $picker, allowedContentTypes: [.data]) { result in
+        .fileImporter(isPresented: $picker, allowedContentTypes: [UTType(filenameExtension: "worldwallet") ?? .data]) { result in
             guard case let .success(url) = result else {
                 if case let .failure(error) = result { report(error) }
                 return

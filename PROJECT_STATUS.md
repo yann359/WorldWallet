@@ -1,5 +1,11 @@
 # World Wallet · 项目状态
 
+## v0.7.0 · build 10 · 备份与恢复
+
+- 基于 v0.6.2 build 9 与 b31aa98，沿用 V3 和既有迁移链，不改变默认位置与只读核对规则。新增逻辑归档、加密导出、备份历史和独立紧急恢复。见[使用和格式说明](docs/backup.md)。
+- 候选版本使用虚构账本和轻量验证，只对设置、备份和启动故障恢复界面留图。沿用 v0.6.2 已有展示素材，不重录视频。
+- 不连接用户设备，不读取或上传真实账本。未验证 LCSign 重签权限、真机跨设备导入、实际低磁盘及断电、系统后台调度和 iCloud 上传。工程未配置 iCloud 容器，不提供自动云同步。
+
 ## v0.6.2 · build 9 · 本地数据库启动修复（已正式发布）
 
 - **2026-12-19 发布确认**。[GitHub Release](https://github.com/yann359/WorldWallet/releases/tag/v0.6.2) 已公开并标为最新正式版。标签与[源码提交 576c5be](https://github.com/yann359/WorldWallet/commit/576c5beb1ae67d3672cd7c0403b5bc3eceb9e65f) 一致。[候选验证](https://github.com/yann359/WorldWallet/actions/runs/50425610455)和[正式发布流程](https://github.com/yann359/WorldWallet/actions/runs/50427468085)均成功，使用轻量模式，未新增宣传截图或录屏。

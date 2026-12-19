@@ -16,7 +16,11 @@ The dashboard reads the local ledger and saves origin and historical conversion 
 
 看板使用同一账本，新交易的来源和可用折算依据随交易保存。导出完全在本地完成，文件包含真实金额与备注。分享面板关闭时移除受保护的临时文件。保存至「文件」或主动分享的副本由目标位置管理。
 
-GitHub screenshots and demos use a test-only in-memory ledger and invented sample rates. For privacy or security reports, see [SECURITY.md](SECURITY.md).
+Local backups use iOS file protection. Clearing the active ledger preserves backup copies and previous databases. External exports are encrypted on device. Passwords are not saved. Only the user chooses a destination. The app stores local backup settings and export timestamps.
+
+本地备份使用 iOS 文件保护。清除当前账本不会删除历史备份或已切换前的数据库。外部备份由本机加密，不保存密码。保存或分享位置由用户自行选择，备份偏好及导出时间保存在本机。
+
+GitHub screenshots and demos use isolated test ledgers and invented sample rates. For privacy or security reports, see [SECURITY.md](SECURITY.md).
 
 Quick entry resolves wallet and category choices for the system Shortcuts interface on demand. Both actions require local device authentication. The result only confirms the save. The preferred expense wallet identifier lives in local UserDefaults and is cleared with the ledger. World Wallet sends no network request to record a shortcut transaction. A personal shortcut can contain the parameter values its owner chooses to save or share.
 

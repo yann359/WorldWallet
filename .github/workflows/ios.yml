@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       upgrade:
-        description: Verify v0.6.1 in-place upgrade on a fresh simulator
+        description: Verify v0.6.2 in-place upgrade on a fresh simulator
         type: boolean
         default: false
       runtime:

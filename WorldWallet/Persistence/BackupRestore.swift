@@ -87,7 +87,7 @@ extension LocalStore.PrivateLedger {
         } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
             prior = nil
         }
-        try prior?.write(to: url.deletingLastPathComponent().appendingPathComponent("previous.selection"),
+        try prior?.write(to: url.deletingLastPathComponent().appendingPathComponent("previous-" + UUID().uuidString + ".selection"),
                          options: [.withoutOverwriting, .completeFileProtection])
         try bytes.write(to: restoredMarker, options: [.atomic, .completeFileProtection])
         do {

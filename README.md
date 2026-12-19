@@ -26,6 +26,7 @@ A native SwiftUI personal ledger for your money across currencies. Manage wallet
 | Wallets | Track opening balances and current values, customize and reorder wallets, view net assets and currency allocation, and hide amounts. |
 | Currency exchange | Convert between 155 fiat codes in either direction. Enter an amount or swap currencies for an immediate result from the on-device cache. Frankfurter v2 and Exchange API supply dated reference rates. [Coverage and offline use](docs/exchange.md) |
 | [Transactions](docs/dashboard.md) | Review daily totals by currency, accounts and transfers. Search and filter the list, overview and table together, explore trends, categories and wallet flows, and export CSV, Excel or PDF on device. |
+| [Backup & Restore](docs/backup.md) | Daily local copies, encrypted file export, per-wallet reconciliation and recovery from a failed launch. |
 | Settings | Choose a base currency, English or Simplified Chinese, light or dark appearance and haptics. Clear local data after confirmation. |
 | Recurring investments | Schedule local contributions between existing wallets. Review pending entries, retry missing inputs and reconcile actual fees. |
 | Fees | Fixed, percentage, mixed and whole-amount tiers, limits, rounding and a separate paying wallet. The actual fee takes priority. |
@@ -55,7 +56,9 @@ These images and clips show World Wallet running on an iPhone simulator with fic
 
 ## Install on iPhone
 
-The Xcode source in this release line is **v0.6.2**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+The Xcode source in this release line is **v0.7.0**. The live badge and latest release link show the current public version. **iOS 17 or later** is required. Verify the SHA-256 file and sign the unsigned IPA with valid Apple signing credentials before installing on a physical iPhone.
+
+Before switching devices, uninstalling or changing signatures, export an encrypted backup outside the app and keep its password separately. On earlier versions, preserve the existing installation and back up the device first.
 
 Keep the original signing identity, bundle ID and app groups. If the system selects an unexpected storage location, World Wallet stops before opening that file. **Start a new ledger** creates a separate, empty ledger in private app storage only after confirmation. Existing entries and investment plans are not imported. If you need your previous records, keep the original app and check the storage location before continuing.
 

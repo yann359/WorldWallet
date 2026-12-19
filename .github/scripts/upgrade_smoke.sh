@@ -20,8 +20,8 @@ xcrun simctl boot "$device"
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl bootstatus "$device" -b
 root="$(mktemp -d "$RUNNER_TEMP/ww-upgrade.XXXXXX")"
-old=49a2b3589af50724fe31ae15385f6a3378d0c5da
-[[ "$(git rev-parse 'v0.6.1^{commit}')" == "$old" ]]
+old=576c5beb1ae67d3672cd7c0403b5bc3eceb9e65f
+[[ "$(git rev-parse 'v0.6.2^{commit}')" == "$old" ]]
 # Append a test to each XCTest target in temporary checkouts. Neither app is patched.
 for revision in "$old" HEAD; do
   mkdir "$root/$revision"
@@ -76,8 +76,9 @@ for suffix in '' -wal -shm; do
   cmp "$data/Library/Application Support/default.store$suffix" "$root/frozen/default.store$suffix"
 done
 echo "Recovery-only launch verified: source database, WAL and SHM byte-identical."
-run_fixture HEAD testRead
-echo "Verified in-place upgrade from v0.6.1 and recovered balances and links."
+run_fixture HEAD testInitialBackup
+run_fixture HEAD testRead test-without-building
+echo "Verified in-place upgrade from v0.6.2 and recovered balances and links."
 
 # XCTest has returned. Stop any remaining host before copying its entire store.
 copy_stopped() {

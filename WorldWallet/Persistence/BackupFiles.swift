@@ -31,7 +31,7 @@ enum BackupCodec {
     private static func key(_ phrase: String, salt: Data) throws -> SymmetricKey {
         guard !phrase.isEmpty, phrase.utf8.count <= 1024, salt.count == 16 else { throw BackupError.password }
         var bytes = [UInt8](repeating: 0, count: 32)
-        defer { bytes.withUnsafeMutableBytes { $0.initializeMemory(as: UInt8.self, repeating: 0) } }
+        defer { _ = bytes.withUnsafeMutableBytes { $0.initializeMemory(as: UInt8.self, repeating: 0) } }
         let status = phrase.withCString { pointer in
             salt.withUnsafeBytes { raw in
                 CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pointer, phrase.utf8.count,
