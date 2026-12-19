@@ -212,6 +212,7 @@ extension LedgerError: LocalizedError {
                        payer: ShortcutWallet? = nil, category: ShortcutCategory? = nil,
                        in model: LedgerViewModel, locale: Locale = .current) throws {
         try Task.checkCancellation()
+        guard !model.writesPaused else { throw QuickEntryError.stale }
         guard let id = draft.submissionID else { throw QuickEntryError.requestID }
         let existing = FetchDescriptor<Transaction>(predicate: #Predicate { $0.id == id })
         guard try model.context.fetchCount(existing) == 0 else { throw QuickEntryError.duplicate }

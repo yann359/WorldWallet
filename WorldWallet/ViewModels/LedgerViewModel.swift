@@ -297,8 +297,18 @@ struct LedgerReview: Identifiable {
         revision += 1
     }
 
+    @ObservationIgnored var writesPaused = false
+    @ObservationIgnored private(set) var saveEpoch: UInt64 = 0
+
     func persist() throws {
-        do { try context.save() }
+        guard !writesPaused else { context.rollback(); throw LedgerError.save }
+        do {
+            try context.save()
+            saveEpoch &+= 1
+            #if !WW_RESCUE
+            BackupCoordinator.shared.schedule(self)
+            #endif
+        }
         catch { context.rollback(); throw LedgerError.save }
     }
 

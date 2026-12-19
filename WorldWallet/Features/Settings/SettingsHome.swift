@@ -5,7 +5,12 @@ struct SettingsHome: View {
     @Environment(LedgerViewModel.self) private var model
     @State private var picking = false
     @State private var confirm = false
-    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.6.2" }
+    #if !WW_RESCUE
+    @AppStorage(BackupCoordinator.remindKey) private var reminders = true
+    @AppStorage(BackupCoordinator.externalKey) private var exported = 0.0
+    @AppStorage("backup.reminderStart") private var start = 0.0
+    #endif
+    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.7.0" }
 
     var body: some View {
         Form {
@@ -27,6 +32,17 @@ struct SettingsHome: View {
             Section {
                 LabeledContent("Wallets", value: "\(model.wallets.count)")
                 LabeledContent("Entries", value: "\(model.entries.count)")
+                #if !WW_RESCUE
+                NavigationLink { BackupHome(model: model) } label: {
+                    Label("Backup & Restore", systemImage: "externaldrive.badge.timemachine")
+                        .foregroundStyle(ColorTokens.jade)
+                }.accessibilityIdentifier("settings.backup")
+                if reminders && model.hasBackupContent && start > 0 &&
+                    Date.now.timeIntervalSince1970 - max(exported, start) > 30 * 86400 {
+                    Text("Keep an encrypted copy outside this app.").font(.footnote).foregroundStyle(.secondary)
+                    Button("Turn off backup reminders") { reminders = false }.font(.footnote)
+                }
+                #endif
                 Button("Clear local data", role: .destructive) { confirm = true }
             } header: { Text("Data management") }
               footer: { Text("Wallets and entries stay on this device. Refreshing rates downloads public quotes.") }
@@ -38,11 +54,22 @@ struct SettingsHome: View {
         }
         .scrollContentBackground(.hidden).background(ColorTokens.paper)
         .navigationTitle("Settings")
+        #if !WW_RESCUE
+        .disabled(BackupCoordinator.shared.exclusive)
+        .onAppear { if start == 0 { start = Date.now.timeIntervalSince1970 } }
+        #endif
         .sheet(isPresented: $picking) { CurrencyPicker(selected: model.settings.base) { code in model.prefer { $0.base = code } } }
         .alert("Erase all local data?", isPresented: $confirm) {
             Button("Cancel", role: .cancel) {}
-            Button("Erase everything", role: .destructive) { do { try model.clear() } catch { model.failure = .save } }
-        } message: { Text("This permanently removes wallets, entries, categories and saved rates, and resets preferences.") }
+            Button("Erase everything", role: .destructive) {
+                #if !WW_RESCUE
+                Task {
+                    do { try await BackupCoordinator.shared.clear(model) }
+                    catch { model.failure = .save }
+                }
+                #endif
+            }
+        } message: { Text("A safety copy is required before clearing a nonempty ledger. Wallets, entries and settings will reset. Backups are kept.") }
     }
 
     private func setting<T>(_ key: ReferenceWritableKeyPath<AppSettings, T>) -> Binding<T> {
@@ -96,6 +123,9 @@ private struct QuickEntrySettings: View {
                 Text("On iOS 18 or later, add the Shortcut control and choose your saved shortcut. You can also ask Siri to run it by name.")
             }
         }
+        #if !WW_RESCUE
+        .onChange(of: preferred) { _, _ in BackupCoordinator.shared.schedule(model) }
+        #endif
         .navigationTitle("Quick entry")
         .navigationBarTitleDisplayMode(.inline)
         .scrollContentBackground(.hidden).background(ColorTokens.paper)

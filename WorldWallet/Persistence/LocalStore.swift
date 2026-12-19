@@ -62,12 +62,46 @@ enum LocalStore {
         }
 
         private var marker: URL { support.appendingPathComponent("WorldWallet.active") }
-        private func store(_ id: UUID) -> URL {
+        func store(_ id: UUID) -> URL {
             support.appendingPathComponent("WorldWallet-" + id.uuidString, isDirectory: true)
                 .appendingPathComponent("ledger.store")
         }
 
+        // Restores have a separate selector. Even a broken v0.6.2 marker is preserved.
+        struct Selection: Codable {
+            let id: UUID
+            let preferred: UUID?
+        }
+        var restoredMarker: URL { support.appendingPathComponent("WorldWallet.restored") }
+        func restored() throws -> Selection? {
+            do {
+                let a = try FileManager.default.attributesOfItem(atPath: restoredMarker.path)
+                guard a[.type] as? FileAttributeType == .typeRegular,
+                      let bytes = a[.size] as? NSNumber, bytes.intValue < 512 else { throw BackupError.invalid }
+                return try JSONDecoder().decode(Selection.self, from: Data(contentsOf: restoredMarker))
+            } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+                guard !defaults.bool(forKey: "WorldWallet.hasRestore") else { throw StartupIssue(.files, .incomplete) }
+                return nil
+            }
+        }
+
+        @MainActor func applyPreference(_ selection: Selection) {
+            let applied = "WorldWallet.appliedRestore"
+            if defaults.string(forKey: applied) != selection.id.uuidString {
+                defaults.set(selection.preferred?.uuidString, forKey: QuickLedger.preferenceKey)
+                defaults.set(selection.id.uuidString, forKey: applied)
+            }
+            defaults.set(true, forKey: "WorldWallet.hasRestore")
+        }
+
         func selected() throws -> URL? {
+            if let selection = try restored() {
+                let url = store(selection.id)
+                guard try FileManager.default.attributesOfItem(atPath: url.deletingLastPathComponent().path)[.type]
+                    as? FileAttributeType == .typeDirectory else { throw StartupIssue(.files, .incomplete) }
+                try LocalStore.checkFiles(at: url, expected: true)
+                return url
+            }
             let missing = StartupIssue(.files, .incomplete, codes: ["selection"])
             let fm = FileManager.default
             let attributes: [FileAttributeKey: Any]
@@ -128,7 +162,10 @@ enum LocalStore {
         #else
         if production {
             if let chosen = try StartupIssue.checking(.files, { try privateLedger().selected() }) {
-                return try open(at: chosen)
+                let store = try open(at: chosen)
+                let choice = try privateLedger()
+                if let selected = try choice.restored() { choice.applyPreference(selected) }
+                return store
             }
             #if DEBUG && targetEnvironment(simulator)
             if testPrivateID != nil { throw StartupIssue(.files, .access, codes: ["location"]) }
@@ -142,7 +179,14 @@ enum LocalStore {
             if production { try checkLocation(config.url) }
             let expected = production && (UserDefaults.standard.bool(forKey: marker) || QuickLedger.preferredWallet != nil)
             let exists = try StartupIssue.checking(.files) { try checkFiles(at: config.url, expected: expected) }
-            if production && exists { UserDefaults.standard.set(true, forKey: marker) }
+            if production && exists {
+                UserDefaults.standard.set(true, forKey: marker)
+                #if !WW_RESCUE
+                try StartupIssue.checking(.container) {
+                    try BackupMigration.protect(config.url, files: BackupFiles(support: config.url.deletingLastPathComponent()))
+                }
+                #endif
+            }
             try StartupIssue.checking(.directory) {
                 try FileManager.default.createDirectory(at: config.url.deletingLastPathComponent(),
                                                         withIntermediateDirectories: true)

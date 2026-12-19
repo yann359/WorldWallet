@@ -21,7 +21,7 @@ RULES = {
 RULES = {name: re.compile(pattern) for name, pattern in RULES.items()}
 PRIVATE_SUFFIXES = {
     ".p12", ".pfx", ".p8", ".pem", ".key", ".cer", ".mobileprovision", ".provisionprofile",
-    ".sqlite", ".sqlite3", ".db", ".store", ".xcuserstate", ".keystore",
+    ".sqlite", ".sqlite3", ".db", ".store", ".xcuserstate", ".keystore", ".worldwallet", ".wwlocal",
 }
 FINDINGS = set()
 

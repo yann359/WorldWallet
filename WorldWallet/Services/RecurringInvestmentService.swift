@@ -68,7 +68,7 @@ import SwiftData
     static func process(_ model: LedgerViewModel, now: Date = .now) async throws {
         let generation = model.resetID
         var unavailable = Set<UUID>()
-        while model.resetID == generation {
+        while model.resetID == generation && !model.writesPaused {
             try Task.checkCancellation()
             let next = model.plans.filter { $0.enabled && $0.cursor <= now && !unavailable.contains($0.walletID) }.min {
                 $0.cursor == $1.cursor ? $0.walletID.uuidString < $1.walletID.uuidString : $0.cursor < $1.cursor
@@ -100,7 +100,7 @@ import SwiftData
     }
 
     static func retry(_ item: InvestmentOccurrence, model: LedgerViewModel, replacement: PlanTerms? = nil) throws {
-        guard item.transferID == nil else { return }
+        guard !model.writesPaused, item.transferID == nil else { return }
         let terms = try replacement ?? JSONDecoder().decode(PlanTerms.self, from: item.terms)
         do {
             if let replacement {
@@ -114,7 +114,7 @@ import SwiftData
     }
 
     private static func attempt(_ item: InvestmentOccurrence, terms: PlanTerms, model: LedgerViewModel) throws {
-        guard item.transferID == nil else { return }
+        guard !model.writesPaused, item.transferID == nil else { return }
         do {
             let target = try model.lookup(item.walletID), source = try model.lookup(terms.source)
             let payer = try model.lookup(terms.feeWallet ?? terms.source)

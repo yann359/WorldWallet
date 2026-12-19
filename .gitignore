@@ -38,3 +38,6 @@ WorldWallet-*-source.zip
 *.log
 dist/
 __pycache__/
+
+*.worldwallet
+*.wwlocal

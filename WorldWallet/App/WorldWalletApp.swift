@@ -23,6 +23,7 @@ import UIKit
         throw StartupIssue(.protection, .reviewOnly)
         #else
         guard UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
+        guard !BackupCoordinator.shared.exclusive else { throw StartupIssue(.files, .busy) }
         if let shared { return shared }
         if let blocked, !retry, !(foreground && recheckOnActivation) { throw blocked }
         recheckOnActivation = false
@@ -34,6 +35,7 @@ import UIKit
             }
             blocked = nil
             shared = model
+            BackupCoordinator.shared.schedule(model, immediate: true)
             return model
         } catch {
             let issue = StartupIssue.classify(error, at: .ledger)
@@ -45,10 +47,16 @@ import UIKit
         #endif
     }
     #if !WW_RESCUE
+    static func replace(with model: LedgerViewModel) {
+        blocked = nil
+        recheckOnActivation = false
+        review = nil
+        shared = model
+    }
     @MainActor static func confirmPrivateLedger() throws -> LedgerViewModel {
         guard UIApplication.shared.applicationState == .active,
               UIApplication.shared.isProtectedDataAvailable else { throw StartupIssue(.protection, .locked) }
-        guard shared == nil, blocked?.locationConflict == true else {
+        guard !BackupCoordinator.shared.exclusive, shared == nil, blocked?.locationConflict == true else {
             throw StartupIssue(.files, .incomplete, codes: ["selection"])
         }
         let model = try StartupIssue.checking(.files) { try LocalStore.privateLedger().create() }
@@ -61,8 +69,13 @@ import UIKit
     #endif
 
     static func schedule(_ model: LedgerViewModel) {
+        guard model === shared else { return }
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
-        guard let next = model.plans.filter(\.enabled).map(\.cursor).min() else { return }
+        var dates = model.plans.filter(\.enabled).map(\.cursor)
+        #if !WW_RESCUE
+        if model.hasBackupContent, let due = BackupCoordinator.shared.next { dates.append(due) }
+        #endif
+        guard let next = dates.min() else { return }
         let request = BGAppRefreshTaskRequest(identifier: identifier)
         request.earliestBeginDate = max(next, Date.now.addingTimeInterval(900))
         // The user can disable background refresh. Foreground catch-up remains available.
@@ -74,6 +87,9 @@ import UIKit
         do { try await RecurringInvestmentService.process(model) }
         catch is CancellationError { }
         catch { model.failure = .save }
+        #if !WW_RESCUE
+        await BackupCoordinator.shared.check(model)
+        #endif
     }
 }
 
@@ -84,6 +100,7 @@ private struct LocalBootstrap: View {
     @State private var availableReview: LedgerReview?
     @State private var reviewing: LedgerReview?
     @State private var confirmingPrivateLedger = false
+    @State private var recovering = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -111,6 +128,10 @@ private struct LocalBootstrap: View {
                 } actions: {
                     Button("Retry") { attempt += 1 }
                     #if !WW_RESCUE
+                    if phase == .active && problem.cause != .locked {
+                        Button("Restore from backup") { recovering = true }
+                            .accessibilityIdentifier("backup.emergency")
+                    }
                     if problem.locationConflict && phase == .active {
                         Button("Start a new ledger") { confirmingPrivateLedger = true }
                             .accessibilityIdentifier("ledger.private.start")
@@ -192,6 +213,16 @@ private struct LocalBootstrap: View {
             }
         }
         #if !WW_RESCUE
+        .sheet(isPresented: $recovering) {
+            NavigationStack { BackupHome(model: nil) }.tint(ColorTokens.jade)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: BackupCoordinator.switched)) { _ in
+            recovering = false
+            reviewing = nil
+            availableReview = nil
+            problem = nil
+            model = PlanRefresh.shared
+        }
         .alert("Start a separate ledger?", isPresented: $confirmingPrivateLedger) {
             Button("Cancel", role: .cancel) {}
             Button("Create and use new ledger") {
@@ -360,6 +391,13 @@ private struct WalletShell: View {
                 guard phase == .active else { return }
                 await model.refreshIfNeeded(model.walletPairs)
             }
+            #if !WW_RESCUE
+            .task(id: phase) {
+                guard model === PlanRefresh.shared else { return }
+                if phase == .active { BackupCoordinator.shared.schedule(model, immediate: true) }
+                if phase == .background { await BackupCoordinator.shared.check(model) }
+            }
+            #endif
             .task(id: planTaskID) { await processPlans() }
             .task(id: model.notice) {
                 guard model.notice != nil else { return }
@@ -390,6 +428,9 @@ private struct WalletShell: View {
             }
         } catch is CancellationError { }
         catch { model.failure = .save }
+        #if !WW_RESCUE
+        await BackupCoordinator.shared.check(model)
+        #endif
     }
 }
 
