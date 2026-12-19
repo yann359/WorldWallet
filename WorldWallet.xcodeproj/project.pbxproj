@@ -417,6 +417,16 @@
 			isa = PBXBuildFile;
 			fileRef = 743EC470CAEFD6E490E19F8B;
 		};
+		22E8E44E0DC31AC84489B1F1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = BackupTests.swift;
+			sourceTree = "<group>";
+		};
+		F402814491B886C6F67DB5AB = {
+			isa = PBXBuildFile;
+			fileRef = 22E8E44E0DC31AC84489B1F1;
+		};
 		ED6E05A55383DF0352D98B7E = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -609,7 +619,7 @@
 		};
 		680F11773E7EAD2F6B041BEE = {
 			isa = PBXGroup;
-			children = (743EC470CAEFD6E490E19F8B, AE52757684CB41CB6F2BE4E4);
+			children = (743EC470CAEFD6E490E19F8B, 22E8E44E0DC31AC84489B1F1, AE52757684CB41CB6F2BE4E4);
 			path = Persistence;
 			sourceTree = "<group>";
 		};
@@ -729,7 +739,7 @@
 		474E6FEF75800BEC203F5745 = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (36DD5A67215A3690CBA1D99C, EBC34DBE5391718152DA2843, 330856953AE019BCA9FC9B7C);
+			files = (36DD5A67215A3690CBA1D99C, EBC34DBE5391718152DA2843, 330856953AE019BCA9FC9B7C, F402814491B886C6F67DB5AB);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		EBD565CF18928E505F97A525 = {

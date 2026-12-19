@@ -43,7 +43,7 @@ struct BackupHome: View {
                 Section("Manual backup") {
                     Button { run { try await service.backup(try current()) } } label: {
                         Label("Back up now", systemImage: "externaldrive.badge.plus")
-                    }.accessibilityIdentifier("backup.now")
+                    }.accessibilityIdentifier("backup.now").disabled(service.saving)
                     Button { route = .password } label: {
                         Label("Export encrypted backup", systemImage: "lock.shield")
                     }
@@ -61,7 +61,7 @@ struct BackupHome: View {
             if route == nil { outcome }
         }
         .scrollContentBackground(.hidden).background(ColorTokens.paper)
-        .navigationTitle(model == nil ? "Restore from backup" : "Backup & Restore")
+        .navigationTitle(LocalizedStringKey(model == nil ? "Restore from backup" : "Backup & Restore"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if model == nil { Button("Done") { dismiss() } } }
         .disabled(working || service.exclusive)
@@ -165,7 +165,7 @@ struct BackupHome: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: item.date.formatted())
                         HStack {
-                            Text(item.protected ? "Safety copy" : "Local backup")
+                            Text(LocalizedStringKey(item.protected ? "Safety copy" : "Local backup"))
                             Text(verbatim: size(item.bytes))
                         }.font(.caption).foregroundStyle(.secondary)
                     }

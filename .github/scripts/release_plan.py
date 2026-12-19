@@ -47,7 +47,9 @@ def plan(tag, full, screens):
     if "17" in ids:
         marker = "private struct QuickEntrySettings:"
         old = git("show", f"{previous}:{settings}").partition(marker)[2]
-        if old and old == git("show", f"HEAD:{settings}").partition(marker)[2]:
+        def visible(text):
+            return re.sub(r"        #if !WW_RESCUE\n        \.onChange\(of: preferred\).*?\n        #endif\n", "", text)
+        if old and visible(old) == visible(git("show", f"HEAD:{settings}").partition(marker)[2]):
             ids.remove("17")
     return "light", ids
 

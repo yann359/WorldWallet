@@ -161,6 +161,10 @@ enum LocalStore {
         guard !production else { throw StartupIssue(.protection, .reviewOnly) }
         #else
         if production {
+            #if DEBUG && targetEnvironment(simulator)
+            if testPrivateID != nil, ProcessInfo.processInfo.arguments.contains("-WWUnavailableFixture"),
+               try privateLedger().restored() == nil { throw StartupIssue(.files, .incomplete) }
+            #endif
             if let chosen = try StartupIssue.checking(.files, { try privateLedger().selected() }) {
                 let store = try open(at: chosen)
                 let choice = try privateLedger()

@@ -68,7 +68,7 @@ extension LedgerViewModel {
     func schedule(_ model: LedgerViewModel, immediate: Bool = false) {
         guard model === PlanRefresh.shared, !exclusive else { return }
         pending?.cancel()
-        guard model.hasBackupContent, let due = next else { return }
+        guard let due = next else { return }
         let delay = max(due.timeIntervalSinceNow, immediate ? 0 : 3)
         pending = Task { [weak model] in
             do {
@@ -87,6 +87,13 @@ extension LedgerViewModel {
             catch {
                 failed = true
                 revision += 1
+                if model === PlanRefresh.shared && enabled && !exclusive {
+                    pending = Task { [weak model] in
+                        try? await Task.sleep(for: .seconds(60))
+                        guard !Task.isCancelled, let model else { return }
+                        await check(model)
+                    }
+                }
                 return
             }
         }
@@ -106,6 +113,7 @@ extension LedgerViewModel {
             }.value
             defaults.set(snapshot.created.timeIntervalSince1970, forKey: lastKey)
             failed = false
+            PlanRefresh.schedule(model)
             schedule(model)
         } catch {
             failed = true

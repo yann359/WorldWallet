@@ -34,6 +34,59 @@ final class WalletUITests: XCTestCase {
         XCTAssertFalse(start.exists)
     }
 
+    @MainActor func testBackupEmergencyRestoreAndRelaunch() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["WW_TEST_PRIVATE_LEDGER"] = UUID().uuidString
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        func captureBackup(_ name: String) {
+            let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            image.name = "ww-backup-" + name
+            image.lifetime = .keepAlways
+            add(image)
+        }
+        func tap(_ name: String) throws {
+            let control = app.buttons[name].firstMatch
+            guard control.waitForExistence(timeout: 12) else { XCTFail("Missing " + name); throw CocoaError(.fileNoSuchFile) }
+            if !control.isHittable { app.swipeUp() }
+            control.tap()
+        }
+        app.launch()
+        try tap("ledger.private.start")
+        app.alerts.buttons["Create and use new ledger"].tap()
+        try tap("wallet.add.first")
+        app.textFields["Wallet name"].tap()
+        app.textFields["Wallet name"].typeText("Backup fixture")
+        app.buttons["Save"].tap()
+        let card = app.buttons["wallet.card.Backup fixture"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        tapTab("Settings", in: app)
+        XCTAssertTrue(app.buttons["settings.backup"].waitForExistence(timeout: 6))
+        captureBackup("settings")
+        try tap("settings.backup")
+        XCTAssertTrue(app.buttons["backup.now"].waitForExistence(timeout: 8))
+        let verified = app.descendants(matching: .any)["backup.verified"].firstMatch
+        XCTAssertTrue(verified.waitForExistence(timeout: 15))
+        captureBackup("home")
+        try tap("backup.now")
+        try tap("backup.history")
+        XCTAssertTrue(app.buttons["backup.open"].firstMatch.waitForExistence(timeout: 8))
+        app.terminate()
+        app.launchArguments.append("-WWUnavailableFixture")
+        app.launch()
+        XCTAssertTrue(app.buttons["backup.emergency"].waitForExistence(timeout: 10))
+        captureBackup("emergency")
+        try tap("backup.emergency")
+        try tap("backup.history")
+        try tap("backup.open")
+        try tap("backup.restore")
+        app.alerts.buttons["Confirm restore"].tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["backup.emergency"].exists)
+    }
+
     #if canImport(AppIntentsTesting)
     @available(iOS 27.0, *)
     @MainActor func testSystemQuickExpensePostsToTheVisibleLedger() async throws {

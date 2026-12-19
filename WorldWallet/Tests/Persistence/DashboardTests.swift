@@ -186,6 +186,17 @@ final class DashboardTests: XCTestCase {
             e.wallet = wallet; e.amountText = "12"; e.id = id
             try old.mainContext.save()
         }
+        #if !WW_RESCUE
+        let vault = BackupFiles(support: directory)
+        try BackupMigration.protect(url, files: vault)
+        let item = try XCTUnwrap(vault.list().first)
+        let archive = try BackupCodec.decode(BackupCodec.read(item.id))
+        XCTAssertEqual(archive.model, 2)
+        let recovered = try LocalStore.open(inMemory: true)
+        try archive.install(into: recovered.mainContext)
+        let checked = try LedgerViewModel(context: recovered.mainContext)
+        XCTAssertEqual(checked.entries.count, 1)
+        #endif
         let store = try LocalStore.open(at: url)
         let model = try LedgerViewModel(context: store.mainContext)
         let wallet = try XCTUnwrap(model.wallets.first)

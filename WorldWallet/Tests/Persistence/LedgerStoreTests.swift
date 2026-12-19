@@ -545,6 +545,17 @@ final class LedgerStoreTests: XCTestCase {
             entry.wallet = wallet; entry.code = "USD"; entry.amountText = "26.42"
             try old.mainContext.save()
         }
+        #if !WW_RESCUE
+        let vault = BackupFiles(support: directory)
+        try BackupMigration.protect(url, files: vault)
+        let item = try XCTUnwrap(vault.list().first)
+        let archive = try BackupCodec.decode(BackupCodec.read(item.id))
+        XCTAssertEqual(archive.model, 1)
+        let recovered = try LocalStore.open(inMemory: true)
+        try archive.install(into: recovered.mainContext)
+        let checked = try LedgerViewModel(context: recovered.mainContext)
+        XCTAssertEqual(checked.entries.count, 1)
+        #endif
         let upgraded = try LocalStore.open(at: url)
         let model = try withExtendedLifetime(upgraded) { try LedgerViewModel(context: upgraded.mainContext) }
         XCTAssertEqual(model.balances[id], Decimal(string: "73.58"))

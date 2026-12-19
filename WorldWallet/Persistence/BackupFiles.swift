@@ -160,9 +160,17 @@ struct BackupFiles: Sendable {
         try Task.checkCancellation()
         try FileManager.default.moveItem(at: staged, to: file)
         // Never rotate on a safety copy, an empty history, a clock reversal or a failed read.
-        if !safety, !value.entries.isEmpty, let copies = try? list().filter({ !$0.protected }),
+        if !safety, let copies = try? list().filter({ !$0.protected }),
            copies.first?.id == file {
-            for old in copies.dropFirst(max(1, keep)) {
+            // A wallet-only ledger must never displace the last transaction history.
+            var preserve: URL?
+            if value.entries.isEmpty {
+                for old in copies.dropFirst() {
+                    guard let prior = try? BackupCodec.decode(BackupCodec.read(old.id)) else { return file }
+                    if !prior.entries.isEmpty { preserve = old.id; break }
+                }
+            }
+            for old in copies.dropFirst(max(1, keep)) where old.id != preserve {
                 try? FileManager.default.removeItem(at: old.id)
             }
         }
