@@ -34,7 +34,9 @@ final class BackupTests: XCTestCase {
         let model = try fixture()
         let archive = try LedgerArchive(model.context, preferred: model.wallets[0].id)
         let phrase = UUID().uuidString + " 测试"
-        let data = try BackupCodec.seal(archive, phrase: phrase)
+        let file = try BackupCodec.export(archive, phrase: phrase)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let data = try BackupCodec.imported(file)
         XCTAssertNotEqual(try BackupCodec.seal(archive, phrase: phrase), data)
         XCTAssertThrowsError(try BackupCodec.open(data, phrase: UUID().uuidString))
         var tampered = data; tampered[tampered.count - 1] ^= 1
@@ -50,6 +52,7 @@ final class BackupTests: XCTestCase {
         try Data("broken".utf8).write(to: damaged)
         XCTAssertThrowsError(try choice.selected())
         let target = try await choice.stage(decoded)
+        XCTAssertEqual(try BackupCodec.read(file), data)
         XCTAssertThrowsError(try choice.selected()) // interrupted before publication
         _ = try choice.activate(target, expected: decoded)
         let selected = try XCTUnwrap(choice.selected())

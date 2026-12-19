@@ -47,6 +47,17 @@ if [[ "$mode" == ci || "$mode" == light || "$mode" == release ]]; then
   run_test ci -skip-testing:WorldWalletUITests/WalletShowcaseTests
   xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ci.xcresult" --output-path "$RUNNER_TEMP/ww-statement-check"
   python3 .github/scripts/check_statement.py "$RUNNER_TEMP/ww-statement-check"
+  # Preserve only named backup test screenshots for lightweight visual review.
+  python3 - "$RUNNER_TEMP/ww-statement-check" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+for test in json.loads((root / 'manifest.json').read_text()):
+    for item in test['attachments']:
+        for name in ('ww-backup-settings', 'ww-backup-home', 'ww-backup-emergency'):
+            if name in item['suggestedHumanReadableName']:
+                shutil.copyfile(root / Path(item['exportedFileName']).name, root.parent / (name + '.png'))
+PY
 fi
 
 if [[ "$mode" == light && -n "${WW_SCREENS:-}" ]]; then

@@ -53,5 +53,6 @@ jobs:
           name: iOS-diagnostics
           path: |
             ${{ runner.temp }}/ww-*.log
+            ${{ runner.temp }}/ww-backup-*.png
             ${{ runner.temp }}/*.xcresult
           retention-days: 14

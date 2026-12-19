@@ -46,8 +46,13 @@ final class WalletUITests: XCTestCase {
         }
         func tap(_ name: String) throws {
             let control = app.buttons[name].firstMatch
-            guard control.waitForExistence(timeout: 12) else { XCTFail("Missing " + name); throw CocoaError(.fileNoSuchFile) }
-            if !control.isHittable { app.swipeUp() }
+            if name == "backup.history" || name == "backup.restore" || name == "backup.now" {
+                if !control.waitForExistence(timeout: 3) || !control.isHittable { app.swipeUp() }
+            }
+            guard control.waitForExistence(timeout: 12), control.isHittable else {
+                XCTFail("Missing " + name + " in " + app.debugDescription)
+                throw CocoaError(.fileNoSuchFile)
+            }
             control.tap()
         }
         app.launch()
@@ -63,7 +68,7 @@ final class WalletUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.backup"].waitForExistence(timeout: 6))
         captureBackup("settings")
         try tap("settings.backup")
-        XCTAssertTrue(app.buttons["backup.now"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.navigationBars["Backup & Restore"].waitForExistence(timeout: 8))
         let verified = app.descendants(matching: .any)["backup.verified"].firstMatch
         XCTAssertTrue(verified.waitForExistence(timeout: 15))
         captureBackup("home")
